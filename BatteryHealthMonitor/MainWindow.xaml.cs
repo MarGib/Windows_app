@@ -10,6 +10,7 @@ using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Media.Imaging;
+using System.Windows.Navigation;
 using System.Windows.Threading;
 using BatteryHealthMonitor.Controls;
 using BatteryHealthMonitor.Models;
@@ -120,6 +121,16 @@ public partial class MainWindow : Window
     }
 
     private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e) => HideToTray();
+
+    private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true });
+        }
+        catch { }
+        e.Handled = true;
+    }
 
     private void BtnToggleLanguage_Click(object sender, RoutedEventArgs e) => LocalizationService.Toggle();
 

@@ -17,3 +17,6 @@ Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10
 ```powershell
 dotnet build BatteryHealthMonitor\BatteryHealthMonitor.csproj -c Release -o BatteryHealthMonitor\publish\ultra-portable
 ```
+
+---
+**Autor:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)
