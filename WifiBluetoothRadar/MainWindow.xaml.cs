@@ -206,10 +206,10 @@ public partial class MainWindow : Window
 
         TxtBest24.Text = best24;
         TxtBest5.Text = best5;
-        TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
+        UpdateDeviceCounters();
         TxtLiveSignalBadge.Text = conn.IsConnected
-            ? $"Wi-Fi {conn.SignalPercent}% ({conn.RssiDbm} dBm) • BT {_btDevices.Count}"
-            : $"Wi-Fi Offline • BT {_btDevices.Count}";
+            ? $"Wi-Fi {conn.SignalPercent}% ({conn.RssiDbm} dBm)"
+            : "Wi-Fi Offline";
         TxtTimestamp.Text = $"Updated: {DateTime.Now:HH:mm:ss}";
 
         // Walk Test readout + Geiger beep
@@ -272,6 +272,8 @@ public partial class MainWindow : Window
         GridWifi.ItemsSource = _networks.Where(n =>
             (band == "All Bands" || n.Band == band) &&
             (string.IsNullOrEmpty(q) || n.SearchableText.Contains(q))).ToList();
+        if (TxtWifiCount != null)
+            TxtWifiCount.Text = $"{GridWifi.Items.Count} / {_networks.Count} AP";
     }
 
     private void TxtWifiFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyWifiFilter();
@@ -470,7 +472,17 @@ public partial class MainWindow : Window
 
         BluetoothScannerService.MergeAndPersist(_btDevices, found, ChkBtAutoSave.IsChecked == true);
         ApplyBtFilter();
-        TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
+        UpdateDeviceCounters();
+    }
+
+    private void UpdateDeviceCounters()
+    {
+        int wifiCount = _networks.Count;
+        int btCount = _btDevices.Count;
+        if (TxtWifiBadge != null) TxtWifiBadge.Text = $"Wi-Fi: {wifiCount} AP";
+        if (TxtBtBadge != null) TxtBtBadge.Text = $"BT / BLE: {btCount}";
+        if (TabWifi != null) TabWifi.Header = $"{LocalizationService.T("TabWifi")} ({wifiCount})";
+        if (TabBluetooth != null) TabBluetooth.Header = $"Bluetooth / BLE ({btCount})";
     }
 
     private void ApplyBtFilter()
