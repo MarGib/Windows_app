@@ -2,7 +2,7 @@
 
 # System Inspector (SystemInspector)
 
-> **[⬇ Download SystemInspector.exe (Portable, ~164 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — runs instantly on **Windows 10 & Windows 11** using the built-in **`.NET Framework 4.8`**. Zero installer, zero WMI lag, scans **170+ hardware & driver properties in ~170 ms**.
+> **[⬇ Download SystemInspector.exe (Portable, ~185 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — runs instantly on **Windows 10 & Windows 11** using the built-in **`.NET Framework 4.8`**. Zero installer, zero WMI lag, scans **170+ hardware & driver properties in ~135 ms**.
 
 ## Screenshots
 
@@ -18,10 +18,13 @@
 ### Device Drivers (+ Open Folder)
 ![Drivers](screenshots/04-drivers.png)
 
-### Processes Manager (Search, Stats & End Process)
+### Processes Manager (CPU%, IO KB/s, Parent PID, End Tree, Priority)
 ![Processes](screenshots/06-processes.png)
 
-### PowerToys-Style Service Tools, Repair Commands & Wi-Fi Scanner
+### Network Adapters & Open TCP Ports
+![Network & Ports](screenshots/07-network-ports.png)
+
+### PowerToys-Style Service Tools, Repair Commands, Temp Cleaner & Wi-Fi Scanner
 ![Tools & Wi-Fi](screenshots/05-tools-wifi.png)
 
 ## What It Collects (Draft v0.1)

@@ -21,6 +21,7 @@ public sealed class ProcessItemInfo
     public string Name { get; set; } = string.Empty;
     public double CpuPercent { get; set; }
     public double MemoryMb { get; set; }
+    public double IoKbPerSec { get; set; }
     public int Threads { get; set; }
     public int Handles { get; set; }
     public string WindowTitle { get; set; } = string.Empty;
@@ -66,6 +67,21 @@ public static class ProcessAndBenchService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool CloseHandle(IntPtr hObject);
 
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetProcessIoCounters(IntPtr hProcess, out IO_COUNTERS lpIoCounters);
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct IO_COUNTERS
+    {
+        public ulong ReadOperationCount;
+        public ulong WriteOperationCount;
+        public ulong OtherOperationCount;
+        public ulong ReadTransferCount;
+        public ulong WriteTransferCount;
+        public ulong OtherTransferCount;
+    }
+
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct PROCESSENTRY32
     {
@@ -83,7 +99,14 @@ public static class ProcessAndBenchService
     }
 
     private static Dictionary<int, TimeSpan> _lastCpuTimes = new();
+    private static Dictionary<int, ulong> _lastIoBytes = new();
     private static DateTime _lastSnapshotTime = DateTime.MinValue;
+
+    public static void SetProcessPriority(int pid, ProcessPriorityClass priority)
+    {
+        using var proc = Process.GetProcessById(pid);
+        proc.PriorityClass = priority;
+    }
 
     public static Dictionary<int, int> ReadParentPidMap()
     {
@@ -143,6 +166,7 @@ public static class ProcessAndBenchService
         var parentMap = ReadParentPidMap();
         var namesByPid = new Dictionary<int, string>();
         var currentCpuTimes = new Dictionary<int, TimeSpan>();
+        var currentIoBytes = new Dictionary<int, ulong>();
 
         DateTime now = DateTime.UtcNow;
         double elapsedMs = _lastSnapshotTime == DateTime.MinValue
@@ -160,9 +184,23 @@ public static class ProcessAndBenchService
                 string title = string.Empty;
                 string path = string.Empty;
                 double cpuPct = 0;
+                double ioKbSec = 0;
 
                 try { title = proc.MainWindowTitle ?? string.Empty; } catch { }
                 try { path = proc.MainModule?.FileName ?? string.Empty; } catch { }
+                try
+                {
+                    if (GetProcessIoCounters(proc.Handle, out var ioc))
+                    {
+                        ulong totalIo = ioc.ReadTransferCount + ioc.WriteTransferCount;
+                        currentIoBytes[proc.Id] = totalIo;
+                        if (elapsedMs > 0 && _lastIoBytes.TryGetValue(proc.Id, out ulong prevIo) && totalIo >= prevIo)
+                        {
+                            ioKbSec = (totalIo - prevIo) / 1024.0 / (elapsedMs / 1000.0);
+                        }
+                    }
+                }
+                catch { }
                 try
                 {
                     TimeSpan total = proc.TotalProcessorTime;
@@ -190,6 +228,7 @@ public static class ProcessAndBenchService
                     Name = proc.ProcessName,
                     CpuPercent = cpuPct,
                     MemoryMb = memMb,
+                    IoKbPerSec = ioKbSec,
                     Threads = threads,
                     Handles = handles,
                     WindowTitle = title,
@@ -204,6 +243,7 @@ public static class ProcessAndBenchService
         }
 
         _lastCpuTimes = currentCpuTimes;
+        _lastIoBytes = currentIoBytes;
         _lastSnapshotTime = now;
 
         // Resolve parent names & child counts

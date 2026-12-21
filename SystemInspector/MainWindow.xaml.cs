@@ -22,10 +22,13 @@ namespace SystemInspector;
 public partial class MainWindow : Window
 {
     private readonly HardwareScannerService _scanner = new();
+    private readonly TrayService _tray = new();
     private readonly DispatcherTimer _liveTimer;
     private HardwareSnapshot _snapshot = new();
     private ProcessStatsSummary _processStats = new();
     private bool _isLightTheme;
+    private bool _procLiveEnabled = true;
+    private bool _isExiting;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -41,8 +44,38 @@ public partial class MainWindow : Window
 
         LoadThemePreference();
 
-        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        _liveTimer.Tick += (_, _) => UpdateLiveCpuRam();
+        _tray.RestoreRequested += () => Dispatcher.Invoke(() =>
+        {
+            Show();
+            ShowInTaskbar = true;
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Activate();
+        });
+        _tray.ExitRequested += () => Dispatcher.Invoke(() =>
+        {
+            _isExiting = true;
+            _liveTimer?.Stop();
+            _tray.Dispose();
+            System.Windows.Application.Current.Shutdown();
+        });
+        Closing += (_, e) =>
+        {
+            if (!_isExiting)
+            {
+                e.Cancel = true;
+                Hide();
+                ShowInTaskbar = false;
+            }
+        };
+        Closed += (_, _) => _tray.Dispose();
+
+        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _liveTimer.Tick += (_, _) =>
+        {
+            UpdateLiveCpuRam();
+            if (_procLiveEnabled && MainTabControl.SelectedIndex == 5)
+                RefreshProcesses();
+        };
 
         Loaded += async (_, _) =>
         {
@@ -62,6 +95,71 @@ public partial class MainWindow : Window
     {
         double cpu = AdvancedCollectorsService.ReadCpuUsagePercent();
         TxtLiveCpuRam.Text = $"CPU {cpu:0}% • RAM {_snapshot.RamUsagePercent:0}%";
+        _tray.Update(cpu, _snapshot.RamUsagePercent);
+    }
+
+    private void BtnToTray_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        ShowInTaskbar = false;
+    }
+
+    private void BtnToggleProcLive_Click(object sender, RoutedEventArgs e)
+    {
+        _procLiveEnabled = !_procLiveEnabled;
+        BtnToggleProcLive.Content = _procLiveEnabled ? "● Live" : "⏸ Paused";
+        if (_procLiveEnabled) RefreshProcesses();
+    }
+
+    private void BtnSetPriority_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is ProcessItemInfo p &&
+            sender is System.Windows.Controls.MenuItem mi &&
+            mi.Tag is string tag &&
+            Enum.TryParse<ProcessPriorityClass>(tag, out var prio))
+        {
+            try
+            {
+                ProcessAndBenchService.SetProcessPriority(p.Pid, prio);
+                TxtFooterStatus.Text = $"Set priority of {p.Name} ({p.Pid}) → {prio}";
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Priority", MessageBoxButton.OK, MessageBoxImage.Warning); }
+        }
+    }
+
+    private void BtnScanPorts_Click(object sender, RoutedEventArgs e)
+    {
+        var ports = NetworkPortsAndCleanService.GetActiveTcpConnections();
+        GridPorts.ItemsSource = ports;
+        TxtFooterStatus.Text = $"Found {ports.Count} active TCP connection(s)";
+    }
+
+    private void BtnCleanTemp_Click(object sender, RoutedEventArgs e)
+    {
+        var res = NetworkPortsAndCleanService.CleanTempFiles();
+        string msg = $"Deleted {res.DeletedFiles} temp file(s), freed {res.FreedMb:0.0} MB ({res.SkippedFiles} in use skipped).";
+        TxtFooterStatus.Text = msg;
+        MessageBox.Show(msg, "Temp Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnCompareCsv_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = "Select previous SystemInspector CSV snapshot",
+            Filter = "CSV (*.csv)|*.csv"
+        };
+        if (dlg.ShowDialog() != true) return;
+
+        try
+        {
+            var diffs = NetworkPortsAndCleanService.CompareWithCsv(dlg.FileName, _snapshot);
+            string msg = diffs.Count == 0
+                ? "No differences found compared to the selected snapshot."
+                : string.Join(Environment.NewLine, diffs.Take(25)) + (diffs.Count > 25 ? $"\n... (+{diffs.Count - 25} more)" : "");
+            MessageBox.Show(msg, $"Snapshot Compare ({diffs.Count} change(s))", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Compare", MessageBoxButton.OK, MessageBoxImage.Error); }
     }
 
     private void LoadThemePreference()
@@ -170,10 +268,16 @@ public partial class MainWindow : Window
 
     private void RefreshProcesses()
     {
+        int selectedPid = (GridProcesses.SelectedItem as ProcessItemInfo)?.Pid ?? -1;
         _processStats = ProcessAndBenchService.SnapshotProcesses();
         TxtProcessStats.Text =
             $"{_processStats.ProcessCount} processes • {_processStats.TotalThreads:N0} threads • {_processStats.TotalHandles:N0} handles • {_processStats.TotalMemoryMb / 1024.0:0.0} GB WS";
         ApplyProcessFilter();
+        if (selectedPid > 0)
+        {
+            var match = _processStats.Processes.FirstOrDefault(x => x.Pid == selectedPid);
+            if (match != null) GridProcesses.SelectedItem = match;
+        }
     }
 
     private void ApplyProcessFilter()
@@ -605,10 +709,17 @@ public partial class MainWindow : Window
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "06-processes.png"));
 
+        MainTabControl.SelectedIndex = 6;
+        GridPorts.ItemsSource = NetworkPortsAndCleanService.GetActiveTcpConnections();
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "07-network-ports.png"));
+
         MainTabControl.SelectedIndex = 7;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "05-tools-wifi.png"));
 
+        _isExiting = true;
+        _tray.Dispose();
         System.Windows.Application.Current.Shutdown();
     }
 
