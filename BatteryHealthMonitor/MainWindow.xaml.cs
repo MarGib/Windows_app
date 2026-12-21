@@ -350,7 +350,7 @@ public partial class MainWindow : Window
 
         var firstBat = s.Batteries.FirstOrDefault();
         string batModelDisplay = firstBat != null
-            ? firstBat.BestModelIdentifier
+            ? firstBat.DisplayModelWithSource
             : (!string.IsNullOrWhiteSpace(id.SmbiosBatteryName) ? id.SmbiosBatteryName : "Brak wykrytej baterii");
 
         TxtQuickDeviceLine.Text = $"Urządzenie: {deviceHeadline}";
@@ -359,7 +359,9 @@ public partial class MainWindow : Window
             : $"Bateria: {batModelDisplay}";
 
         TxtIdCompactMeta.Text = firstBat != null
-            ? $"Producent: {firstBat.Manufacturer} • S/N: {firstBat.SerialNumber} • {firstBat.DesignCapacityWh:0.0} Wh" + (firstBat.VoltageMv > 0 ? $" • {firstBat.VoltageV:0.0} V" : "")
+            ? (!string.IsNullOrWhiteSpace(firstBat.CompatiblePartNumber)
+                ? $"Z bazy zgodności: {firstBat.CompatiblePartNumber} (ACPI: {firstBat.DeviceName}) • {firstBat.DesignCapacityWh:0.0} Wh"
+                : $"Producent: {firstBat.Manufacturer} • S/N: {firstBat.SerialNumber} • {firstBat.DesignCapacityWh:0.0} Wh" + (firstBat.VoltageMv > 0 ? $" • {firstBat.VoltageV:0.0} V" : ""))
             : $"Komputer S/N: {id.SystemSerialNumber}";
 
         // Auto-populate the editable single search field if unchanged
@@ -444,9 +446,16 @@ public partial class MainWindow : Window
             TxtRemainingEnergy.Text = $"{s.TotalRemainingCapacityMwh:N0} / {s.TotalFullChargedCapacityMwh:N0} mWh";
 
             TxtKpiWear.Text = $"{wear:0.0}%";
-            TxtKpiWearSub.Text = s.TotalDesignCapacityMwh >= s.TotalFullChargedCapacityMwh
-                ? $"Utrata: {s.TotalDesignCapacityMwh - s.TotalFullChargedCapacityMwh:N0} mWh"
-                : "Pojemność powyżej projektowej";
+            if (s.NewBatteryRuntimeGainPercent >= 0.5)
+            {
+                double fullWh = s.TotalFullChargedCapacityMwh / 1000.0;
+                double designWh = s.TotalDesignCapacityMwh / 1000.0;
+                TxtKpiWearSub.Text = $"Z {fullWh:0.0} na {designWh:0.0} Wh (+{s.NewBatteryRuntimeGainPercent:0.#}% dłużej z nową)";
+            }
+            else
+            {
+                TxtKpiWearSub.Text = "Praktycznie pełna pojemność projektowa";
+            }
 
             if (s.IsOnAcPower && a.TimeToFullCharge.HasValue)
             {
@@ -483,9 +492,10 @@ public partial class MainWindow : Window
             ScoreBadge.BorderBrush = accentBrush;
             TxtAssessmentSummary.Text = a.Summary;
 
-            TxtBarDesignVal.Text = $"{s.TotalDesignCapacityMwh:N0} mWh (100%)";
-            TxtBarFullVal.Text = $"{s.TotalFullChargedCapacityMwh:N0} mWh ({health:0.0}%)";
-            TxtBarCurrentVal.Text = $"{s.TotalRemainingCapacityMwh:N0} mWh ({charge:0.0}%)";
+            TxtBarDesignVal.Text = $"{s.TotalDesignCapacityMwh:N0} mWh / {s.TotalDesignCapacityMwh / 1000.0:0.0} Wh (100%)";
+            TxtBarFullVal.Text = $"{s.TotalFullChargedCapacityMwh:N0} mWh / {s.TotalFullChargedCapacityMwh / 1000.0:0.0} Wh ({health:0.0}%)";
+            TxtBarCurrentVal.Text = $"{s.TotalRemainingCapacityMwh:N0} mWh / {s.TotalRemainingCapacityMwh / 1000.0:0.0} Wh ({charge:0.0}%)";
+            TxtNewBatteryGainHeadline.Text = s.NewBatteryComparisonText;
             BarHealthCompare.Value = Math.Clamp(health, 0, 100);
             BarHealthCompare.Foreground = accentBrush;
             BarChargeCompare.Value = Math.Clamp(s.TotalDesignCapacityMwh > 0
@@ -598,7 +608,10 @@ public partial class MainWindow : Window
             foreach (var b in s.Batteries)
             {
                 string prefix = s.Batteries.Count > 1 ? $"[Bateria {b.Index + 1}] " : "";
-                batRows.Add(new($"{prefix}Nazwa / Model baterii", b.BestModelIdentifier));
+                batRows.Add(new($"{prefix}Nazwa / Model baterii", b.DisplayModelWithSource));
+                if (!string.IsNullOrWhiteSpace(b.CompatiblePartNumber))
+                    batRows.Add(new($"{prefix}Model zamiennika (baza zgodności)", $"{b.CompatiblePartNumber} — {b.CompatibilityNote}"));
+                batRows.Add(new($"{prefix}Nazwa ACPI (firmware)", b.DeviceName));
                 batRows.Add(new($"{prefix}Producent", b.Manufacturer));
                 batRows.Add(new($"{prefix}Numer seryjny", b.SerialNumber));
                 if (!string.IsNullOrWhiteSpace(b.UniqueId))
@@ -608,6 +621,10 @@ public partial class MainWindow : Window
                 batRows.Add(new($"{prefix}Stan zasilania", b.PowerStateDisplay));
                 batRows.Add(new($"{prefix}Zdrowie baterii", $"{b.HealthPercent:0.00}%"));
                 batRows.Add(new($"{prefix}Zużycie baterii", $"{b.WearPercent:0.00}%"));
+                batRows.Add(new($"{prefix}Zysk czasu z nową baterią",
+                    b.NewBatteryRuntimeGainPercent >= 0.5
+                        ? $"ok. +{b.NewBatteryRuntimeGainPercent:0.#}% dłużej ({b.FullChargedCapacityWh:0.0} Wh → {b.DesignCapacityWh:0.0} Wh)"
+                        : "0% (pełna pojemność projektowa)"));
                 batRows.Add(new($"{prefix}Pojemność projektowa", $"{b.DesignCapacityMwh:N0} mWh ({b.DesignCapacityWh:0.0} Wh)"));
                 batRows.Add(new($"{prefix}Pojemność pełnego ładowania", $"{b.FullChargedCapacityMwh:N0} mWh"));
                 batRows.Add(new($"{prefix}Pozostała energia", $"{b.RemainingCapacityMwh:N0} mWh ({b.ChargePercent:0.0}%)"));

@@ -71,6 +71,8 @@ public sealed class BatteryTelemetryService
         try
         {
             var batteries = EnumeratePhysicalBatteries();
+            foreach (var bat in batteries)
+                BatteryCompatibilityService.EnrichBatteryIdentity(bat, summary.DeviceIdentity);
             summary.Batteries.AddRange(batteries);
             summary.HasPhysicalBattery = batteries.Count > 0;
 

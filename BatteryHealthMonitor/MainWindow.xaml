@@ -322,8 +322,9 @@
                                     <DataGridTextColumn Header="Scenariusz" Binding="{Binding Scenario}" Width="240" />
                                     <DataGridTextColumn Header="Opis obciążenia" Binding="{Binding Description}" Width="*" />
                                     <DataGridTextColumn Header="Śr. moc" Binding="{Binding PowerLabel}" Width="90" />
-                                    <DataGridTextColumn Header="Pozostały czas" Binding="{Binding RemainingLabel}" Width="140" />
-                                    <DataGridTextColumn Header="Od 100%" Binding="{Binding FromFullLabel}" Width="140" />
+                                    <DataGridTextColumn Header="Pozostały czas" Binding="{Binding RemainingLabel}" Width="125" />
+                                    <DataGridTextColumn Header="Obecna (100%)" Binding="{Binding FromFullLabel}" Width="125" />
+                                    <DataGridTextColumn Header="Nowa (100%)" Binding="{Binding FromDesignLabel}" Width="125" />
                                 </DataGrid.Columns>
                             </DataGrid>
                         </Grid>
@@ -389,7 +390,10 @@
 
                     <Border Grid.Row="2" Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="Porównanie pojemności projektowej z aktualną maksymalną" FontSize="13.5" FontWeight="SemiBold" Margin="0,0,0,8" />
+                            <Grid Margin="0,0,0,8">
+                                <TextBlock Text="Porównanie pojemności projektowej z aktualną maksymalną" FontSize="13.5" FontWeight="SemiBold" />
+                                <TextBlock x:Name="TxtNewBatteryGainHeadline" Text="" FontSize="12" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                            </Grid>
                             <Grid Margin="0,0,0,4">
                                 <TextBlock Text="Pojemność projektowa (nowa bateria — 100%)" FontSize="11.5" Foreground="{StaticResource TextSecondary}" />
                                 <TextBlock x:Name="TxtBarDesignVal" Text="— mWh" FontSize="11.5" FontWeight="SemiBold" HorizontalAlignment="Right" />

@@ -12,6 +12,8 @@ public sealed class BatteryDeviceInfo
     public string SerialNumber { get; set; } = "Nieznany";
     public string Chemistry { get; set; } = "Nieznana";
     public string UniqueId { get; set; } = string.Empty;
+    public string? CompatiblePartNumber { get; set; }
+    public string? CompatibilityNote { get; set; }
     public DateTime? ManufactureDate { get; set; }
 
     public uint Capabilities { get; set; }
@@ -69,6 +71,12 @@ public sealed class BatteryDeviceInfo
             ? Math.Clamp(100.0 - HealthPercent, 0.0, 100.0)
             : 0.0;
 
+    /// <summary>How many percent longer a brand-new battery would run compared to current max capacity.</summary>
+    public double NewBatteryRuntimeGainPercent =>
+        FullChargedCapacityMwh > 0 && DesignCapacityMwh > FullChargedCapacityMwh
+            ? ((double)DesignCapacityMwh / FullChargedCapacityMwh - 1.0) * 100.0
+            : 0.0;
+
     public double ChargePercent =>
         FullChargedCapacityMwh > 0
             ? Math.Clamp((double)RemainingCapacityMwh / FullChargedCapacityMwh * 100.0, 0.0, 100.0)
@@ -85,6 +93,8 @@ public sealed class BatteryDeviceInfo
     {
         get
         {
+            if (!string.IsNullOrWhiteSpace(CompatiblePartNumber))
+                return CompatiblePartNumber.Trim();
             if (!string.IsNullOrWhiteSpace(DeviceName) && !DeviceName.StartsWith("Bateria #", StringComparison.OrdinalIgnoreCase))
                 return DeviceName.Trim();
             if (!string.IsNullOrWhiteSpace(UniqueId))
@@ -92,6 +102,11 @@ public sealed class BatteryDeviceInfo
             return "Nieznany model baterii";
         }
     }
+
+    public string DisplayModelWithSource =>
+        !string.IsNullOrWhiteSpace(CompatiblePartNumber)
+            ? $"{CompatiblePartNumber} ({DeviceName})"
+            : BestModelIdentifier;
 
     public string PowerStateDisplay
     {
@@ -304,6 +319,30 @@ public sealed class SystemPowerSummary
             ? Math.Clamp(100.0 - OverallHealthPercent, 0.0, 100.0)
             : 0.0;
 
+    /// <summary>How many percent longer a brand-new battery would last compared to current max capacity.</summary>
+    public double NewBatteryRuntimeGainPercent =>
+        TotalFullChargedCapacityMwh > 0 && TotalDesignCapacityMwh > TotalFullChargedCapacityMwh
+            ? ((double)TotalDesignCapacityMwh / TotalFullChargedCapacityMwh - 1.0) * 100.0
+            : 0.0;
+
+    public string NewBatteryComparisonText
+    {
+        get
+        {
+            if (TotalDesignCapacityMwh == 0 || TotalFullChargedCapacityMwh == 0)
+                return "Brak danych o pojemności.";
+
+            double fullWh = TotalFullChargedCapacityMwh / 1000.0;
+            double designWh = TotalDesignCapacityMwh / 1000.0;
+            double gain = NewBatteryRuntimeGainPercent;
+
+            if (gain < 0.5)
+                return $"Bateria ma praktycznie pełną pojemność projektową ({fullWh:0.0} Wh / {designWh:0.0} Wh).";
+
+            return $"Z {fullWh:0.0} Wh na {designWh:0.0} Wh — nowa bateria działałaby o ok. {gain:0.#}% dłużej niż teraz.";
+        }
+    }
+
     public double OverallChargePercent =>
         TotalFullChargedCapacityMwh > 0
             ? Math.Clamp((double)TotalRemainingCapacityMwh / TotalFullChargedCapacityMwh * 100.0, 0.0, 100.0)
@@ -410,8 +449,10 @@ public sealed class RuntimeEstimate
     public double PowerWatts { get; set; }
     public TimeSpan EstimatedRemaining { get; set; }
     public TimeSpan EstimatedFromFull { get; set; }
+    public TimeSpan EstimatedFromDesign { get; set; }
     public string RemainingLabel => FormatDuration(EstimatedRemaining);
     public string FromFullLabel => FormatDuration(EstimatedFromFull);
+    public string FromDesignLabel => FormatDuration(EstimatedFromDesign);
     public string PowerLabel => $"{PowerWatts:0.0} W";
 
     public static string FormatDuration(TimeSpan span)

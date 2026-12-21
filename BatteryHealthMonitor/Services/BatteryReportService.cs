@@ -110,6 +110,9 @@ public sealed class BatteryReportService
         foreach (var b in summary.Batteries)
         {
             sb.AppendLine($"Bateria;Model baterii;{b.BestModelIdentifier}");
+            sb.AppendLine($"Bateria;Model baterii (ACPI);{b.DeviceName}");
+            if (!string.IsNullOrWhiteSpace(b.CompatiblePartNumber))
+                sb.AppendLine($"Bateria;Model z bazy zgodności;{b.CompatiblePartNumber} ({b.CompatibilityNote})");
             sb.AppendLine($"Bateria;Producent baterii;{b.Manufacturer}");
             sb.AppendLine($"Bateria;Numer seryjny baterii;{b.SerialNumber}");
             sb.AppendLine($"Bateria;Unique ID;{b.UniqueId}");
@@ -121,6 +124,8 @@ public sealed class BatteryReportService
         sb.AppendLine($"Ogólne;Ocena zdrowia;{assessment.Score:0.0} / 100 ({assessment.Grade})");
         sb.AppendLine($"Ogólne;Zdrowie baterii (%);{summary.OverallHealthPercent:0.00}");
         sb.AppendLine($"Ogólne;Zużycie baterii (%);{summary.OverallWearPercent:0.00}");
+        sb.AppendLine($"Ogólne;Zysk z nowej baterii (%);+{summary.NewBatteryRuntimeGainPercent:0.0}");
+        sb.AppendLine($"Ogólne;Porównanie z nową baterią;{summary.NewBatteryComparisonText}");
         sb.AppendLine($"Ogólne;Poziom naładowania (%);{summary.OverallChargePercent:0.00}");
         sb.AppendLine($"Ogólne;Pojemność projektowa (mWh);{summary.TotalDesignCapacityMwh}");
         sb.AppendLine($"Ogólne;Maksymalna aktualna pojemność (mWh);{summary.TotalFullChargedCapacityMwh}");

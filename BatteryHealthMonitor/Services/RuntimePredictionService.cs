@@ -87,6 +87,12 @@ public sealed class RuntimePredictionService
         // 2. Runtime Predictions (Scenarios)
         double remWh = summary.TotalRemainingCapacityMwh / 1000.0;
         double fullWh = summary.TotalFullChargedCapacityMwh / 1000.0;
+        double designWh = summary.TotalDesignCapacityMwh / 1000.0;
+
+        if (summary.NewBatteryRuntimeGainPercent >= 1.0)
+        {
+            assessment.Summary += $" Nowa bateria ({designWh:0.0} Wh zamiast {fullWh:0.0} Wh) działałaby o ok. {summary.NewBatteryRuntimeGainPercent:0.#}% dłużej niż teraz.";
+        }
 
         double currentWatts = _smoothedDischargeWatts > 0.8
             ? _smoothedDischargeWatts
@@ -102,29 +108,29 @@ public sealed class RuntimePredictionService
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Oszczędzanie / Lekka praca",
             "Niska jasność ekranu, edycja dokumentów, Wi-Fi",
-            remWh, fullWh, lightWatts));
+            remWh, fullWh, designWh, lightWatts));
 
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Wideo / Multimedia",
             "Odtwarzanie filmów lokalnie lub streaming HD",
-            remWh, fullWh, videoWatts));
+            remWh, fullWh, designWh, videoWatts));
 
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Praca biurowa / Przeglądarka",
             "Wiele kart, komunikatory, średnia jasność",
-            remWh, fullWh, officeWatts));
+            remWh, fullWh, designWh, officeWatts));
 
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Bieżące obciążenie (estymacja)",
             _smoothedDischargeWatts > 0.8
                 ? "Obliczone na podstawie uśrednionego poboru mocy na żywo"
                 : "Obliczone na podstawie danych historycznych / modelu",
-            remWh, fullWh, currentWatts));
+            remWh, fullWh, designWh, currentWatts));
 
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Wysokie obciążenie / Gry",
             "CPU/GPU pod dużym obciążeniem, pełna jasność",
-            remWh, fullWh, heavyWatts));
+            remWh, fullWh, designWh, heavyWatts));
 
         // 3. Time to Full Charge
         if (summary.IsOnAcPower && summary.TotalRateMw > 500 && summary.TotalFullChargedCapacityMwh > summary.TotalRemainingCapacityMwh)
@@ -149,7 +155,7 @@ public sealed class RuntimePredictionService
         return assessment;
     }
 
-    private static RuntimeEstimate BuildEstimate(string scenario, string description, double remWh, double fullWh, double watts)
+    private static RuntimeEstimate BuildEstimate(string scenario, string description, double remWh, double fullWh, double designWh, double watts)
     {
         return new RuntimeEstimate
         {
@@ -157,7 +163,8 @@ public sealed class RuntimePredictionService
             Description = description,
             PowerWatts = watts,
             EstimatedRemaining = watts > 0.1 ? TimeSpan.FromHours(remWh / watts) : TimeSpan.Zero,
-            EstimatedFromFull = watts > 0.1 ? TimeSpan.FromHours(fullWh / watts) : TimeSpan.Zero
+            EstimatedFromFull = watts > 0.1 ? TimeSpan.FromHours(fullWh / watts) : TimeSpan.Zero,
+            EstimatedFromDesign = watts > 0.1 ? TimeSpan.FromHours(designWh / watts) : TimeSpan.Zero
         };
     }
 
