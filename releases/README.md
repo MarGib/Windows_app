@@ -1,0 +1,7 @@
+# Ready-to-Run Portable Apps
+
+This folder contains compiled, standalone portable `.exe` builds for quick download and direct execution on **Windows 10 / 11** (built-in `.NET Framework 4.8` — no installation required).
+
+| File | App | Size | Download |
+|---|---|---|---|
+| `BatteryHealthMonitor.exe` | Battery Health Monitor | ~260 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
