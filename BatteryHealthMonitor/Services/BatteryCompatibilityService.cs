@@ -7,11 +7,11 @@ namespace BatteryHealthMonitor.Services;
 
 public sealed class CompatibilityEntry
 {
-    public string Brand { get; init; } = string.Empty;
-    public string[] ModelPatterns { get; init; } = Array.Empty<string>();
-    public string PartNumber { get; init; } = string.Empty;
-    public double? TypicalWh { get; init; }
-    public string Note { get; init; } = string.Empty;
+    public string Brand { get; set; } = string.Empty;
+    public string[] ModelPatterns { get; set; } = Array.Empty<string>();
+    public string PartNumber { get; set; } = string.Empty;
+    public double? TypicalWh { get; set; }
+    public string Note { get; set; } = string.Empty;
 }
 
 public static class BatteryCompatibilityService
@@ -193,14 +193,14 @@ public static class BatteryCompatibilityService
 
         // 1. Exact brand + model pattern match (+ optional Wh closeness)
         CompatibilityEntry? match = Database
-            .Where(e => brandText.Contains(e.Brand, StringComparison.OrdinalIgnoreCase) && e.ModelPatterns.Length > 0)
-            .Where(e => e.ModelPatterns.Any(p => modelText.Contains(p, StringComparison.OrdinalIgnoreCase)))
+            .Where(e => brandText.ContainsIgnoreCase(e.Brand) && e.ModelPatterns.Length > 0)
+            .Where(e => e.ModelPatterns.Any(p => modelText.ContainsIgnoreCase(p)))
             .OrderBy(e => e.TypicalWh.HasValue && designWh > 0 ? Math.Abs(e.TypicalWh.Value - designWh) : 999)
             .FirstOrDefault(e => !e.TypicalWh.HasValue || designWh <= 0 || Math.Abs(e.TypicalWh.Value - designWh) <= 10.0);
 
         // 2. Fallback: brand + close design capacity match (for ASUS 66-67 Wh -> C41N1904)
         match ??= Database
-            .Where(e => brandText.Contains(e.Brand, StringComparison.OrdinalIgnoreCase) && e.ModelPatterns.Length == 0)
+            .Where(e => brandText.ContainsIgnoreCase(e.Brand) && e.ModelPatterns.Length == 0)
             .FirstOrDefault(e => e.TypicalWh.HasValue && designWh > 0 && Math.Abs(e.TypicalWh.Value - designWh) <= 3.5);
 
         if (match != null)

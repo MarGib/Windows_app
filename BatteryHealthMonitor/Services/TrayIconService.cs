@@ -59,27 +59,30 @@ public sealed class TrayIconService : IDisposable
         int percent = summary.HasPhysicalBattery ? (int)Math.Round(summary.OverallChargePercent) : -1;
         UpdateIcon(summary, summary.IsOnAcPower, percent);
 
-        // Windows NotifyIcon.Text limit is 127 characters (63 on very old Windows; 127 on Win10/11).
+        // .NET Framework 4.8 NotifyIcon.Text enforces a strict 63-character limit.
         string tooltip;
         if (!summary.HasPhysicalBattery)
         {
-            tooltip = "Monitor Baterii\nBrak fizycznej baterii\nZasilanie sieciowe (AC)";
+            tooltip = "Monitor Baterii\nBrak baterii (Zasilacz AC)";
         }
         else
         {
             string source = summary.IsOnAcPower ? "AC" : "Bateria";
             double watts = Math.Abs(summary.TotalRateMw) / 1000.0;
             string sign = summary.TotalRateMw > 0 ? "+" : summary.TotalRateMw < 0 ? "-" : "";
-            string runtime = GetShortRuntime(summary, assessment);
+            string runtime = GetShortRuntime(summary, assessment)
+                .Replace(" godz. ", "g")
+                .Replace(" min", "m")
+                .Replace("Pozostało: ", "")
+                .Replace("Do pełna: ", "Full ");
 
             tooltip =
-                $"Bateria: {percent}% ({source})\n" +
-                $"Zdrowie: {summary.OverallHealthPercent:0.0}% | Zużycie: {summary.OverallWearPercent:0.0}%\n" +
-                $"Moc: {sign}{watts:0.0} W | {runtime}";
+                $"Bateria {percent}% ({source}) • {sign}{watts:0.0}W\n" +
+                $"Zdrowie {summary.OverallHealthPercent:0.0}% • {runtime}";
         }
 
-        if (tooltip.Length > 127)
-            tooltip = tooltip[..127];
+        if (tooltip.Length > 63)
+            tooltip = tooltip.Substring(0, 63);
 
         _notifyIcon.Text = tooltip;
     }
@@ -149,7 +152,7 @@ public sealed class TrayIconService : IDisposable
             // Small charge indicator bar along bottom inside badge
             if (percent >= 0)
             {
-                int barW = Math.Max(2, (int)(22 * Math.Clamp(percent, 0, 100) / 100.0));
+                int barW = Math.Max(2, (int)(22 * Compat.Clamp(percent, 0, 100) / 100.0));
                 using var barBrush = new SolidBrush(accent);
                 g.FillRectangle(barBrush, 5, 25, barW, 2);
             }

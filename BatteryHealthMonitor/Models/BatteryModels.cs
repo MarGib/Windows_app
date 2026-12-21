@@ -63,12 +63,12 @@ public sealed class BatteryDeviceInfo
 
     public double HealthPercent =>
         DesignCapacityMwh > 0
-            ? Math.Clamp((double)FullChargedCapacityMwh / DesignCapacityMwh * 100.0, 0.0, 120.0)
+            ? Compat.Clamp((double)FullChargedCapacityMwh / DesignCapacityMwh * 100.0, 0.0, 120.0)
             : 0.0;
 
     public double WearPercent =>
         DesignCapacityMwh > 0
-            ? Math.Clamp(100.0 - HealthPercent, 0.0, 100.0)
+            ? Compat.Clamp(100.0 - HealthPercent, 0.0, 100.0)
             : 0.0;
 
     /// <summary>How many percent longer a brand-new battery would run compared to current max capacity.</summary>
@@ -79,7 +79,7 @@ public sealed class BatteryDeviceInfo
 
     public double ChargePercent =>
         FullChargedCapacityMwh > 0
-            ? Math.Clamp((double)RemainingCapacityMwh / FullChargedCapacityMwh * 100.0, 0.0, 100.0)
+            ? Compat.Clamp((double)RemainingCapacityMwh / FullChargedCapacityMwh * 100.0, 0.0, 100.0)
             : 0.0;
 
     public double VoltageV => VoltageMv / 1000.0;
@@ -224,7 +224,7 @@ public sealed class DeviceIdentityInfo
         if (battery != null && !string.IsNullOrWhiteSpace(battery.BestModelIdentifier) &&
             !battery.BestModelIdentifier.StartsWith("Nieznany", StringComparison.OrdinalIgnoreCase))
         {
-            string cleanModel = battery.BestModelIdentifier.Replace(" (Demo)", "", StringComparison.OrdinalIgnoreCase).Trim();
+            string cleanModel = battery.BestModelIdentifier.ReplaceIgnoreCase(" (Demo)", "").Trim();
             if (!string.IsNullOrWhiteSpace(cleanModel))
                 terms.Add(cleanModel);
         }
@@ -311,12 +311,12 @@ public sealed class SystemPowerSummary
 
     public double OverallHealthPercent =>
         TotalDesignCapacityMwh > 0
-            ? Math.Clamp((double)TotalFullChargedCapacityMwh / TotalDesignCapacityMwh * 100.0, 0.0, 120.0)
+            ? Compat.Clamp((double)TotalFullChargedCapacityMwh / TotalDesignCapacityMwh * 100.0, 0.0, 120.0)
             : 0.0;
 
     public double OverallWearPercent =>
         TotalDesignCapacityMwh > 0
-            ? Math.Clamp(100.0 - OverallHealthPercent, 0.0, 100.0)
+            ? Compat.Clamp(100.0 - OverallHealthPercent, 0.0, 100.0)
             : 0.0;
 
     /// <summary>How many percent longer a brand-new battery would last compared to current max capacity.</summary>
@@ -345,7 +345,7 @@ public sealed class SystemPowerSummary
 
     public double OverallChargePercent =>
         TotalFullChargedCapacityMwh > 0
-            ? Math.Clamp((double)TotalRemainingCapacityMwh / TotalFullChargedCapacityMwh * 100.0, 0.0, 100.0)
+            ? Compat.Clamp((double)TotalRemainingCapacityMwh / TotalFullChargedCapacityMwh * 100.0, 0.0, 100.0)
             : (BatteryLifePercent <= 100 ? BatteryLifePercent : 0.0);
 
     public uint MaxCycleCount
@@ -400,9 +400,9 @@ public sealed class BatteryHistoryPoint
     public uint DesignCapacityMwh { get; set; }
     public double HealthPercent =>
         DesignCapacityMwh > 0
-            ? Math.Clamp((double)FullChargeCapacityMwh / DesignCapacityMwh * 100.0, 0.0, 120.0)
+            ? Compat.Clamp((double)FullChargeCapacityMwh / DesignCapacityMwh * 100.0, 0.0, 120.0)
             : 0.0;
-    public double WearPercent => Math.Clamp(100.0 - HealthPercent, 0.0, 100.0);
+    public double WearPercent => Compat.Clamp(100.0 - HealthPercent, 0.0, 100.0);
     public string DateLabel => Date.ToString("dd.MM.yyyy");
 }
 

@@ -104,7 +104,7 @@ public sealed class BatteryTelemetryService
         uint full = 48160; // ~84.5% health / 15.5% wear
         double baseCharge = 0.68 - (_demoTick % 30) * 0.002;
         if (isCharging) baseCharge += 0.06;
-        uint remaining = (uint)Math.Clamp(full * baseCharge, 5000, full);
+        uint remaining = (uint)Compat.Clamp(full * baseCharge, 5000, full);
 
         var summary = new SystemPowerSummary
         {
@@ -115,7 +115,7 @@ public sealed class BatteryTelemetryService
             StatusMessage = "Tryb demonstracyjny aktywny — wyświetlane są realistyczne dane przykładowe.",
             AcLineStatus = isCharging ? (byte)1 : (byte)0,
             BatteryFlag = isCharging ? (byte)8 : (byte)1,
-            BatteryLifePercent = (byte)Math.Clamp((int)(remaining * 100.0 / full), 0, 100),
+            BatteryLifePercent = (byte)Compat.Clamp((int)(remaining * 100.0 / full), 0, 100),
             SystemStatusFlag = 0,
             BatteryLifeTimeSeconds = isCharging ? 0xFFFFFFFF : (uint)(remaining * 3600.0 / Math.Abs(signedRateMw)),
             BatteryFullLifeTimeSeconds = (uint)(full * 3600.0 / Math.Max(1000, Math.Abs(signedRateMw))),

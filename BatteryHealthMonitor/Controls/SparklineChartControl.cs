@@ -123,7 +123,7 @@ public sealed class SparklineChartControl : FrameworkElement
             }
             if (_xLabels.Count >= 2)
             {
-                DrawXLabel(dc, _xLabels[^1], padLeft + plotW, padTop + plotH + 6, axisTypeface, labelBrush, dpi, alignRight: true);
+                DrawXLabel(dc, _xLabels[_xLabels.Count - 1], padLeft + plotW, padTop + plotH + 6, axisTypeface, labelBrush, dpi, alignRight: true);
             }
         }
 
@@ -138,7 +138,7 @@ public sealed class SparklineChartControl : FrameworkElement
             {
                 double x = count == 1 ? padLeft + plotW / 2 : padLeft + plotW * i / (count - 1);
                 double norm = (series.Values[i] - minY) / (maxY - minY);
-                double y = padTop + plotH * (1.0 - Math.Clamp(norm, 0.0, 1.0));
+                double y = padTop + plotH * (1.0 - Compat.Clamp(norm, 0.0, 1.0));
                 points.Add(new Point(x, y));
             }
 
@@ -151,7 +151,7 @@ public sealed class SparklineChartControl : FrameworkElement
                     ctx.LineTo(points[0], false, false);
                     for (int i = 1; i < points.Count; i++)
                         ctx.LineTo(points[i], false, false);
-                    ctx.LineTo(new Point(points[^1].X, padTop + plotH), false, false);
+                    ctx.LineTo(new Point(points[points.Count - 1].X, padTop + plotH), false, false);
                 }
 
                 var fillBrush = new LinearGradientBrush(
@@ -186,7 +186,7 @@ public sealed class SparklineChartControl : FrameworkElement
                 dc.DrawGeometry(null, linePen, lineGeo);
 
                 // Endpoint dot
-                dc.DrawEllipse(new SolidColorBrush(series.Color), null, points[^1], 3.5, 3.5);
+                dc.DrawEllipse(new SolidColorBrush(series.Color), null, points[points.Count - 1], 3.5, 3.5);
             }
         }
 

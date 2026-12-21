@@ -39,7 +39,7 @@ public sealed class BatteryReportService
             }
 
             string stderr = await process.StandardError.ReadToEndAsync();
-            await process.WaitForExitAsync();
+            await process.WaitForExitAsyncCompat();
 
             if (process.ExitCode != 0 || !File.Exists(tempXml))
             {
@@ -49,7 +49,7 @@ public sealed class BatteryReportService
                 return data;
             }
 
-            string xml = await File.ReadAllTextAsync(tempXml);
+            string xml = File.ReadAllText(tempXml);
             ParseReportXml(xml, data);
             data.IsLoaded = true;
             return data;
@@ -86,7 +86,7 @@ public sealed class BatteryReportService
             ?? throw new InvalidOperationException("Nie udało się uruchomić powercfg.exe.");
 
         string stderr = await process.StandardError.ReadToEndAsync();
-        await process.WaitForExitAsync();
+        await process.WaitForExitAsyncCompat();
 
         if (process.ExitCode != 0 || !File.Exists(destinationPath))
             throw new InvalidOperationException(string.IsNullOrWhiteSpace(stderr) ? "Nie udało się wygenerować raportu HTML." : stderr.Trim());
@@ -183,7 +183,7 @@ public sealed class BatteryReportService
             });
         }
         if (report.CapacityHistory.Count > 0)
-            report.CapacityHistory[^1].FullChargeCapacityMwh = 48160;
+            report.CapacityHistory[report.CapacityHistory.Count - 1].FullChargeCapacityMwh = 48160;
 
         var now = DateTime.Now;
         report.RecentUsage.AddRange(new[]
@@ -316,7 +316,7 @@ public sealed class BatteryReportService
                     Duration = dur,
                     State = statePl,
                     PowerSource = sourcePl,
-                    StartCapacityPercent = full > 0 ? Math.Clamp(cap / full * 100.0, 0, 100) : 0,
+                    StartCapacityPercent = full > 0 ? Compat.Clamp(cap / full * 100.0, 0, 100) : 0,
                     EnergyMwh = Math.Abs(discharge)
                 });
             }

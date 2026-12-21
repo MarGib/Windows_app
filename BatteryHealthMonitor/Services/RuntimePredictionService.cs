@@ -42,7 +42,7 @@ public sealed class RuntimePredictionService
         // 1. Health Score & Grade
         double health = summary.OverallHealthPercent;
         double wear = summary.OverallWearPercent;
-        double score = Math.Clamp(health, 0.0, 100.0);
+        double score = Compat.Clamp(health, 0.0, 100.0);
 
         // Slight penalty for very high cycle count or high temperature
         if (summary.MaxCycleCount > 800) score -= 5;
@@ -50,7 +50,7 @@ public sealed class RuntimePredictionService
 
         if (summary.MaxTemperatureC.HasValue && summary.MaxTemperatureC > 45) score -= 4;
 
-        score = Math.Clamp(score, 0, 100);
+        score = Compat.Clamp(score, 0, 100);
         assessment.Score = score;
 
         if (health >= 90)
@@ -100,10 +100,10 @@ public sealed class RuntimePredictionService
                 ? fullWh / report.EstimatedActiveRuntimeFull.Value.TotalHours
                 : 12.0);
 
-        double lightWatts = Math.Clamp(currentWatts * 0.58, 4.5, 9.0);
-        double officeWatts = Math.Clamp(currentWatts * 0.90, 8.0, 15.0);
-        double heavyWatts = Math.Clamp(currentWatts * 2.15, 22.0, 48.0);
-        double videoWatts = Math.Clamp(currentWatts * 0.72, 6.5, 13.0);
+        double lightWatts = Compat.Clamp(currentWatts * 0.58, 4.5, 9.0);
+        double officeWatts = Compat.Clamp(currentWatts * 0.90, 8.0, 15.0);
+        double heavyWatts = Compat.Clamp(currentWatts * 2.15, 22.0, 48.0);
+        double videoWatts = Compat.Clamp(currentWatts * 0.72, 6.5, 13.0);
 
         assessment.RuntimeEstimates.Add(BuildEstimate(
             "Oszczędzanie / Lekka praca",
@@ -316,7 +316,7 @@ public sealed class RuntimePredictionService
             }
         }
 
-        if (summary.ActivePowerSchemeName.Contains("Wysoka", StringComparison.OrdinalIgnoreCase) && !summary.IsOnAcPower)
+        if (summary.ActivePowerSchemeName.ContainsIgnoreCase("Wysoka") && !summary.IsOnAcPower)
         {
             assessment.Tips.Add(new DiagnosticTip
             {
