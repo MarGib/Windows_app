@@ -643,6 +643,8 @@ public static class WifiScannerService
         ["18:A6:F7"] = "TP-Link", ["C4:6E:1F"] = "TP-Link", ["F8:1A:67"] = "TP-Link", ["E0:D3:1A"] = "Cisco"
     };
 
+    public static string LookupVendorPublic(string mac) => LookupVendor(mac);
+
     private static string LookupVendor(string mac)
     {
         if (string.IsNullOrWhiteSpace(mac) || mac.Length < 8) return "—";
