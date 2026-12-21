@@ -39,9 +39,13 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtLiveCpuRam" Text="CPU —% • RAM —%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}" />
+                </Border>
                 <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
-                <Button Content="TXT" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="10,6" Click="BtnExportTxt_Click" ToolTip="Export full text report" />
-                <Button Content="CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="10,6" Click="BtnExportCsv_Click" ToolTip="Export full CSV inventory" />
+                <Button Content="HTML" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportHtml_Click" ToolTip="Export interactive HTML report" />
+                <Button Content="TXT" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportTxt_Click" ToolTip="Export full text report" />
+                <Button Content="CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportCsv_Click" ToolTip="Export full CSV inventory" />
                 <Button Content="Copy All" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopyAll_Click" ToolTip="Copy full report to clipboard" />
                 <Button Content="↻ Rescan" Style="{StaticResource PrimaryButton}" Click="BtnRescan_Click" />
             </StackPanel>
@@ -248,7 +252,42 @@
                 </Grid>
             </TabItem>
 
-            <!-- TAB 5: NETWORK -->
+            <!-- TAB 5: DRIVERS (with Open Folder!) -->
+            <TabItem Header="Drivers">
+                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="Device Drivers" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                            <TextBox x:Name="TxtDriverFilter" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
+                                     TextChanged="TxtDriverFilter_TextChanged" ToolTip="Filter by device, class, provider, version or INF..." />
+                            <Button Grid.Column="2" Content="📂 Open Folder" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnOpenDriverFolder_Click" />
+                            <Button Grid.Column="3" Content="🔍 Search Update" Style="{StaticResource PrimaryButton}" Click="BtnSearchDriverUpdate_Click" />
+                        </Grid>
+                        <DataGrid x:Name="GridDrivers" Grid.Row="1">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Class" Binding="{Binding ClassName}" Width="105" />
+                                <DataGridTextColumn Header="Device" Binding="{Binding DeviceName}" Width="260" />
+                                <DataGridTextColumn Header="Provider" Binding="{Binding Provider}" Width="155" />
+                                <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="125" />
+                                <DataGridTextColumn Header="Date" Binding="{Binding Date}" Width="95" />
+                                <DataGridTextColumn Header="INF File" Binding="{Binding InfPath}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 6: NETWORK -->
             <TabItem Header="Network">
                 <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
                     <DataGrid x:Name="GridNetwork">
@@ -263,6 +302,118 @@
                         </DataGrid.Columns>
                     </DataGrid>
                 </Border>
+            </TabItem>
+            <!-- TAB 7: SERVICE TOOLS & WI-FI -->
+            <TabItem Header="Tools &amp; Wi-Fi">
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- PowerToys-Style Categorized Windows Tools Launcher -->
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Group 1: System & Diagnostics -->
+                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                                <TextBlock Text="SYSTEM &amp; DIAGNOSTICS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <Button Content="Registry Editor" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="regedit.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Device Manager" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="devmgmt.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Task Manager" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="taskmgr.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="msinfo32" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="msinfo32.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Event Viewer" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="eventvwr.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Services" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="services.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Resource Monitor" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="resmon.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Group Policy" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="gpedit.msc" Click="BtnLaunchTool_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Group 2: Disks & Power -->
+                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
+                                <TextBlock Text="DISKS, POWER &amp; TERMINAL" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <Button Content="Disk Management" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="diskmgmt.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Defragment / Trim" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="dfrgui.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Disk Cleanup" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="cleanmgr.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Power Options" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="powercfg.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Terminal / CMD" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="cmd.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Copy OEM BIOS Key" Style="{StaticResource PrimaryButton}" Margin="0,0,5,5" Padding="9,5" Click="BtnCopyOemKey_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+
+                            <!-- Group 3: Network & Settings -->
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="NETWORK &amp; SETTINGS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,6" />
+                                <WrapPanel>
+                                    <Button Content="Network Adapters" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ncpa.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Firewall" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="wf.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Windows Update" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ms-settings:windowsupdate" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Installed Apps" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ms-settings:appsfeatures" Click="BtnLaunchTool_Click" />
+                                    <Button Content="System Properties" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="sysdm.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="Control Panel" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="control.exe" Click="BtnLaunchTool_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Grid Grid.Row="1">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Wi-Fi Scanner -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="Available Wi-Fi Networks" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                    <Button Content="↻ Scan Wi-Fi" Style="{StaticResource PrimaryButton}" Padding="10,4" HorizontalAlignment="Right" Click="BtnScanWifi_Click" />
+                                </Grid>
+                                <DataGrid x:Name="GridWifi" Grid.Row="1">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="SSID" Binding="{Binding Ssid}" Width="160" />
+                                        <DataGridTextColumn Header="Signal" Binding="{Binding Signal}" Width="70" />
+                                        <DataGridTextColumn Header="Radio" Binding="{Binding RadioType}" Width="90" />
+                                        <DataGridTextColumn Header="Ch" Binding="{Binding Channel}" Width="50" />
+                                        <DataGridTextColumn Header="Auth" Binding="{Binding Auth}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Startup Programs -->
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="Startup Programs (Run)" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                    <Button Content="📂 Open Location" Style="{StaticResource ActionButton}" Padding="10,4" HorizontalAlignment="Right" Click="BtnOpenStartupFolder_Click" />
+                                </Grid>
+                                <DataGrid x:Name="GridStartup" Grid.Row="1">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Scope" Binding="{Binding Scope}" Width="95" />
+                                        <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="150" />
+                                        <DataGridTextColumn Header="Command" Binding="{Binding Command}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
             </TabItem>
         </TabControl>
 

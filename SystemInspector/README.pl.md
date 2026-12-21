@@ -2,7 +2,7 @@
 
 # System Inspector (SystemInspector)
 
-> **[⬇ Pobierz SystemInspector.exe (Portable, ~120 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — działa od razu na **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, bez powolnego WMI — pełny skan ponad 100 parametrów sprzętu w ~180 ms.
+> **[⬇ Pobierz SystemInspector.exe (Portable, ~148 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — działa od razu na **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, bez powolnego WMI — pełny skan **ponad 170 parametrów sprzętu i sterowników w ~190 ms**.
 
 ## Podgląd interfejsu
 
@@ -14,6 +14,12 @@
 
 ### RAM i płyta główna (SMBIOS Type 17)
 ![RAM & Board](screenshots/03-ram-board.png)
+
+### Sterowniki (+ Otwórz folder)
+![Drivers](screenshots/04-drivers.png)
+
+### Narzędzia serwisowe (styl PowerToys) & Wi-Fi
+![Tools & Wi-Fi](screenshots/05-tools-wifi.png)
 
 ## Co zbiera (pierwszy draft v0.1)
 - **Komputer i system**: producent, dokładny model, seria/rodzina, SKU, numer seryjny, UUID, typ obudowy, Windows/build, data instalacji, uptime, Secure Boot, TPM.

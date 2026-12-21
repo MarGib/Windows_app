@@ -102,6 +102,57 @@ public sealed class BatteryBriefInfo
     public double ChargePercent => FullMwh > 0 ? Math.Min(100, (double)RemainingMwh / FullMwh * 100.0) : 0;
 }
 
+public sealed class DriverInfo
+{
+    public string ClassName { get; set; } = string.Empty;
+    public string DeviceName { get; set; } = string.Empty;
+    public string Provider { get; set; } = string.Empty;
+    public string Version { get; set; } = string.Empty;
+    public string Date { get; set; } = string.Empty;
+    public string InfPath { get; set; } = string.Empty;
+    public string FullFilePath { get; set; } = string.Empty;
+    public bool HasOpenablePath => !string.IsNullOrWhiteSpace(FullFilePath);
+    public string SearchableText => $"{ClassName} {DeviceName} {Provider} {Version} {InfPath} {FullFilePath}".ToLowerInvariant();
+}
+
+public sealed class MonitorEdidInfo
+{
+    public string ManufacturerCode { get; set; } = string.Empty;
+    public string ModelName { get; set; } = string.Empty;
+    public string Resolution { get; set; } = string.Empty;
+    public string DiagonalInches { get; set; } = string.Empty;
+    public string Manufactured { get; set; } = string.Empty;
+}
+
+public sealed class PhysicalDiskDetail
+{
+    public int Index { get; set; }
+    public string Model { get; set; } = string.Empty;
+    public string BusType { get; set; } = string.Empty;
+    public string SerialNumber { get; set; } = string.Empty;
+    public string Firmware { get; set; } = string.Empty;
+    public string Summary => $"[#{Index} {BusType}] {Model}" +
+        (!string.IsNullOrWhiteSpace(SerialNumber) ? $" • S/N: {SerialNumber}" : "") +
+        (!string.IsNullOrWhiteSpace(Firmware) ? $" • FW: {Firmware}" : "");
+}
+
+public sealed class StartupItemInfo
+{
+    public string Scope { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
+    public string Command { get; set; } = string.Empty;
+    public string ExecutablePath { get; set; } = string.Empty;
+}
+
+public sealed class WifiNetworkInfo
+{
+    public string Ssid { get; set; } = string.Empty;
+    public string Signal { get; set; } = string.Empty;
+    public string Auth { get; set; } = string.Empty;
+    public string RadioType { get; set; } = string.Empty;
+    public string Channel { get; set; } = string.Empty;
+}
+
 public sealed class HardwareSnapshot
 {
     public DateTime CapturedAt { get; set; } = DateTime.Now;
@@ -168,6 +219,11 @@ public sealed class HardwareSnapshot
     public List<VoltageProbeInfo> VoltageProbes { get; set; } = new();
     public List<string> AudioDevices { get; set; } = new();
     public List<string> MonitorNames { get; set; } = new();
+    public List<MonitorEdidInfo> MonitorsDetailed { get; set; } = new();
+    public List<PhysicalDiskDetail> PhysicalDisksDetailed { get; set; } = new();
+    public List<DriverInfo> Drivers { get; set; } = new();
+    public List<StartupItemInfo> StartupItems { get; set; } = new();
+    public string OemProductKey { get; set; } = string.Empty;
     public BatteryBriefInfo Battery { get; set; } = new();
 
     public double TotalRamGb => TotalPhysicalMemoryBytes / (1024.0 * 1024.0 * 1024.0);
