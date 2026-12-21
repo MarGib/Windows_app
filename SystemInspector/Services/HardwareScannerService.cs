@@ -910,7 +910,13 @@ public sealed class HardwareScannerService
 
     private static string MapFormFactor(byte f) => f switch
     {
-        9 => "DIMM", 12 => "SODIMM", 13 => "SRIMM", 15 => "FB-DIMM", 16 => "Soldered / Onboard", _ => $"FF #{f}"
+        9 => "DIMM",
+        11 => "Soldered (Row of chips)",
+        12 => "SODIMM (Upgradeable)",
+        13 => "SRIMM",
+        15 => "FB-DIMM",
+        16 => "Soldered / Onboard",
+        _ => $"FF #{f}"
     };
 
     private static string MapSlotType(byte t) => t switch
