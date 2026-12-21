@@ -229,7 +229,10 @@
                                 </ContentPresenter.ContentTemplate>
                             </ContentPresenter>
                             <Popup Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}" AllowsTransparency="True" Focusable="False" PopupAnimation="Slide">
-                                <Border Background="{DynamicResource BgPopup}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="8" Margin="0,4,0,0" Padding="4" MinWidth="156">
+                                <Border Background="{DynamicResource BgPopup}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="8" Margin="0,4,0,0" Padding="4" MinWidth="168">
+                                    <Border.Effect>
+                                        <DropShadowEffect Color="#000000" BlurRadius="14" ShadowDepth="3" Opacity="0.24" />
+                                    </Border.Effect>
                                     <ScrollViewer MaxHeight="320" SnapsToDevicePixels="True">
                                         <StackPanel IsItemsHost="True" KeyboardNavigation.DirectionalNavigation="Contained" />
                                     </ScrollViewer>
