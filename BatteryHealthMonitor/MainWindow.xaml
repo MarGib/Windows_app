@@ -82,21 +82,25 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <ComboBox x:Name="CmbLanguage" Width="74" Height="30" Margin="0,0,6,0"
-                          VerticalContentAlignment="Center" FontSize="12" FontWeight="SemiBold"
-                          Background="#1E293B" Foreground="#F8FAFC" BorderBrush="#334155" BorderThickness="1"
+                <ComboBox x:Name="CmbLanguage" Width="82" Height="30" Margin="0,0,6,0"
+                          Style="{StaticResource DarkComboBoxStyle}"
                           SelectionChanged="CmbLanguage_SelectionChanged"
                           ToolTip="Select language / Wybierz język">
-                    <ComboBox.ItemContainerStyle>
-                        <Style TargetType="ComboBoxItem">
-                            <Setter Property="Background" Value="#162136" />
-                            <Setter Property="Foreground" Value="#F8FAFC" />
-                            <Setter Property="Padding" Value="8,5" />
-                        </Style>
-                    </ComboBox.ItemContainerStyle>
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌐 " FontSize="11.5" />
+                                <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="#F8FAFC" />
+                                <TextBlock Text="  " />
+                                <TextBlock Text="{Binding DisplayName}" Foreground="#CBD5E1" FontWeight="Normal" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
                 </ComboBox>
+                <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                <Button x:Name="BtnSaleCard" Content="PNG" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportSaleCard_Click" ToolTip="Export shareable Battery Health Card (PNG)" />
                 <Button x:Name="BtnToggleDemo" Content="Tryb Demo" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleDemo_Click" />
-                <Button x:Name="BtnExportCsv" Content="Eksport CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportCsv_Click" />
+                <Button x:Name="BtnExportCsv" Content="CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportCsv_Click" ToolTip="Export full stats (CSV)" />
                 <Button x:Name="BtnMinimizeTray" Content="Do zasobnika" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnMinimizeTray_Click" ToolTip="Ukrywa okno do zasobnika systemowego (ikona przy zegarze)" />
                 <Button x:Name="BtnRefresh" Content="↻ Odśwież" Style="{StaticResource PrimaryButton}" Click="BtnRefresh_Click" />
             </StackPanel>

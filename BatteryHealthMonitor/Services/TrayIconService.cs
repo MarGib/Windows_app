@@ -5,6 +5,7 @@ using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using System.Windows.Forms;
 using BatteryHealthMonitor.Models;
+using Microsoft.Win32;
 
 namespace BatteryHealthMonitor.Services;
 
@@ -13,15 +14,22 @@ public sealed class TrayIconService : IDisposable
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool DestroyIcon(IntPtr hIcon);
 
+    private const string RunKeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Run";
+    private const string AppRunName = "BatteryHealthMonitor";
+
     private readonly NotifyIcon _notifyIcon;
     private readonly ToolStripMenuItem _miOpen;
     private readonly ToolStripMenuItem _miRefresh;
     private readonly ToolStripMenuItem _miCopy;
     private readonly ToolStripMenuItem _miSearch;
+    private readonly ToolStripMenuItem _miAutoStart;
     private readonly ToolStripMenuItem _miExit;
     private Icon? _currentIcon;
     private bool _disposed;
     private bool _shownMinimizeHint;
+    private bool _alertedLow20;
+    private bool _alertedHigh80;
+    private bool _alertedHighTemp;
 
     public event Action? RestoreRequested;
     public event Action? RefreshRequested;
@@ -36,6 +44,10 @@ public sealed class TrayIconService : IDisposable
         _miRefresh = new ToolStripMenuItem(LocalizationService.T("TrayRefresh"), null, (_, _) => RefreshRequested?.Invoke());
         _miCopy = new ToolStripMenuItem(LocalizationService.T("TrayCopyModel"), null, (_, _) => CopyBatteryModelRequested?.Invoke());
         _miSearch = new ToolStripMenuItem(LocalizationService.T("TraySearch"), null, (_, _) => SearchReplacementRequested?.Invoke());
+        _miAutoStart = new ToolStripMenuItem(LocalizationService.IsEnglish ? "Start with Windows" : "Uruchamiaj z Windows", null, (_, _) => ToggleAutoStart())
+        {
+            Checked = IsAutoStartEnabled()
+        };
         _miExit = new ToolStripMenuItem(LocalizationService.T("TrayExit"), null, (_, _) => ExitRequested?.Invoke());
 
         menu.Items.Add(_miOpen);
@@ -43,6 +55,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(_miRefresh);
         menu.Items.Add(_miCopy);
         menu.Items.Add(_miSearch);
+        menu.Items.Add(_miAutoStart);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_miExit);
 
@@ -72,7 +85,42 @@ public sealed class TrayIconService : IDisposable
         _miRefresh.Text = LocalizationService.T("TrayRefresh");
         _miCopy.Text = LocalizationService.T("TrayCopyModel");
         _miSearch.Text = LocalizationService.T("TraySearch");
+        _miAutoStart.Text = LocalizationService.IsEnglish ? "Start with Windows" : "Uruchamiaj z Windows";
         _miExit.Text = LocalizationService.T("TrayExit");
+    }
+
+    private static bool IsAutoStartEnabled()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, false);
+            return key?.GetValue(AppRunName) is string s && !string.IsNullOrEmpty(s);
+        }
+        catch { return false; }
+    }
+
+    private void ToggleAutoStart()
+    {
+        try
+        {
+            using var key = Registry.CurrentUser.OpenSubKey(RunKeyPath, true)
+                ?? Registry.CurrentUser.CreateSubKey(RunKeyPath);
+            if (IsAutoStartEnabled())
+            {
+                key?.DeleteValue(AppRunName, false);
+                _miAutoStart.Checked = false;
+            }
+            else
+            {
+                string exePath = System.Diagnostics.Process.GetCurrentProcess().MainModule?.FileName ?? string.Empty;
+                if (!string.IsNullOrEmpty(exePath))
+                {
+                    key?.SetValue(AppRunName, $"\"{exePath}\"");
+                    _miAutoStart.Checked = true;
+                }
+            }
+        }
+        catch { }
     }
 
     public void Update(SystemPowerSummary summary, HealthAssessment assessment)
@@ -111,6 +159,47 @@ public sealed class TrayIconService : IDisposable
             tooltip = tooltip.Substring(0, 63);
 
         _notifyIcon.Text = tooltip;
+
+        // Smart one-shot threshold notifications (only for real hardware batteries)
+        if (summary.HasPhysicalBattery && !summary.IsSimulated)
+        {
+            double pct = summary.OverallChargePercent;
+            if (!summary.IsOnAcPower && pct <= 20 && pct > 0 && !_alertedLow20)
+            {
+                _alertedLow20 = true;
+                _notifyIcon.ShowBalloonTip(4000, LocalizationService.T("AppTitle"),
+                    en ? $"Battery is low ({pct:0}%). Consider plugging in." : $"Niski poziom baterii ({pct:0}%). Podłącz ładowarkę.",
+                    ToolTipIcon.Warning);
+            }
+            else if (summary.IsOnAcPower && pct >= 25)
+            {
+                _alertedLow20 = false;
+            }
+
+            if (summary.IsOnAcPower && summary.TotalRateMw > 250 && pct >= 80 && pct < 99 && !_alertedHigh80)
+            {
+                _alertedHigh80 = true;
+                _notifyIcon.ShowBalloonTip(4000, LocalizationService.T("AppTitle"),
+                    en ? $"Charged to {pct:0}%. Unplugging extends battery lifespan." : $"Naładowano do {pct:0}%. Odłączenie wydłuża żywotność ogniw.",
+                    ToolTipIcon.Info);
+            }
+            else if (!summary.IsOnAcPower && pct < 75)
+            {
+                _alertedHigh80 = false;
+            }
+
+            if (summary.MaxTemperatureC.HasValue && summary.MaxTemperatureC.Value >= 45.0 && !_alertedHighTemp)
+            {
+                _alertedHighTemp = true;
+                _notifyIcon.ShowBalloonTip(4500, LocalizationService.T("AppTitle"),
+                    en ? $"High battery temperature ({summary.MaxTemperatureC.Value:0.0} °C)!" : $"Wysoka temperatura baterii ({summary.MaxTemperatureC.Value:0.0} °C)!",
+                    ToolTipIcon.Warning);
+            }
+            else if (summary.MaxTemperatureC.HasValue && summary.MaxTemperatureC.Value < 40.0)
+            {
+                _alertedHighTemp = false;
+            }
+        }
     }
 
     public void ShowMinimizeHintOnce()
