@@ -14,6 +14,11 @@ public sealed class TrayIconService : IDisposable
     private static extern bool DestroyIcon(IntPtr hIcon);
 
     private readonly NotifyIcon _notifyIcon;
+    private readonly ToolStripMenuItem _miOpen;
+    private readonly ToolStripMenuItem _miRefresh;
+    private readonly ToolStripMenuItem _miCopy;
+    private readonly ToolStripMenuItem _miSearch;
+    private readonly ToolStripMenuItem _miExit;
     private Icon? _currentIcon;
     private bool _disposed;
     private bool _shownMinimizeHint;
@@ -27,20 +32,28 @@ public sealed class TrayIconService : IDisposable
     public TrayIconService()
     {
         var menu = new ContextMenuStrip();
-        menu.Items.Add("Otwórz Monitor Zdrowia Baterii", null, (_, _) => RestoreRequested?.Invoke());
+        _miOpen = new ToolStripMenuItem(LocalizationService.T("TrayOpen"), null, (_, _) => RestoreRequested?.Invoke());
+        _miRefresh = new ToolStripMenuItem(LocalizationService.T("TrayRefresh"), null, (_, _) => RefreshRequested?.Invoke());
+        _miCopy = new ToolStripMenuItem(LocalizationService.T("TrayCopyModel"), null, (_, _) => CopyBatteryModelRequested?.Invoke());
+        _miSearch = new ToolStripMenuItem(LocalizationService.T("TraySearch"), null, (_, _) => SearchReplacementRequested?.Invoke());
+        _miExit = new ToolStripMenuItem(LocalizationService.T("TrayExit"), null, (_, _) => ExitRequested?.Invoke());
+
+        menu.Items.Add(_miOpen);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Odśwież statystyki", null, (_, _) => RefreshRequested?.Invoke());
-        menu.Items.Add("Kopiuj model baterii", null, (_, _) => CopyBatteryModelRequested?.Invoke());
-        menu.Items.Add("Szukaj zamiennika w Google", null, (_, _) => SearchReplacementRequested?.Invoke());
+        menu.Items.Add(_miRefresh);
+        menu.Items.Add(_miCopy);
+        menu.Items.Add(_miSearch);
         menu.Items.Add(new ToolStripSeparator());
-        menu.Items.Add("Zakończ", null, (_, _) => ExitRequested?.Invoke());
+        menu.Items.Add(_miExit);
 
         _notifyIcon = new NotifyIcon
         {
-            Text = "Monitor Zdrowia Baterii",
+            Text = LocalizationService.T("AppTitle"),
             ContextMenuStrip = menu,
             Visible = true
         };
+
+        LocalizationService.LanguageChanged += RefreshMenuLanguage;
 
         _notifyIcon.DoubleClick += (_, _) => RestoreRequested?.Invoke();
         _notifyIcon.Click += (_, e) =>
@@ -52,6 +65,16 @@ public sealed class TrayIconService : IDisposable
         UpdateIcon(null, false, 0);
     }
 
+    public void RefreshMenuLanguage()
+    {
+        if (_disposed) return;
+        _miOpen.Text = LocalizationService.T("TrayOpen");
+        _miRefresh.Text = LocalizationService.T("TrayRefresh");
+        _miCopy.Text = LocalizationService.T("TrayCopyModel");
+        _miSearch.Text = LocalizationService.T("TraySearch");
+        _miExit.Text = LocalizationService.T("TrayExit");
+    }
+
     public void Update(SystemPowerSummary summary, HealthAssessment assessment)
     {
         if (_disposed) return;
@@ -59,26 +82,29 @@ public sealed class TrayIconService : IDisposable
         int percent = summary.HasPhysicalBattery ? (int)Math.Round(summary.OverallChargePercent) : -1;
         UpdateIcon(summary, summary.IsOnAcPower, percent);
 
+        bool en = LocalizationService.IsEnglish;
         // .NET Framework 4.8 NotifyIcon.Text enforces a strict 63-character limit.
         string tooltip;
         if (!summary.HasPhysicalBattery)
         {
-            tooltip = "Monitor Baterii\nBrak baterii (Zasilacz AC)";
+            tooltip = en
+                ? "Battery Monitor\nNo battery (AC Power)"
+                : "Monitor Baterii\nBrak baterii (Zasilacz AC)";
         }
         else
         {
-            string source = summary.IsOnAcPower ? "AC" : "Bateria";
+            string source = summary.IsOnAcPower ? "AC" : (en ? "Bat" : "Bateria");
             double watts = Math.Abs(summary.TotalRateMw) / 1000.0;
             string sign = summary.TotalRateMw > 0 ? "+" : summary.TotalRateMw < 0 ? "-" : "";
             string runtime = GetShortRuntime(summary, assessment)
-                .Replace(" godz. ", "g")
+                .Replace(" godz. ", en ? "h" : "g")
                 .Replace(" min", "m")
                 .Replace("Pozostało: ", "")
                 .Replace("Do pełna: ", "Full ");
 
-            tooltip =
-                $"Bateria {percent}% ({source}) • {sign}{watts:0.0}W\n" +
-                $"Zdrowie {summary.OverallHealthPercent:0.0}% • {runtime}";
+            tooltip = en
+                ? $"Battery {percent}% ({source}) • {sign}{watts:0.0}W\nHealth {summary.OverallHealthPercent:0.0}% • {runtime}"
+                : $"Bateria {percent}% ({source}) • {sign}{watts:0.0}W\nZdrowie {summary.OverallHealthPercent:0.0}% • {runtime}";
         }
 
         if (tooltip.Length > 63)
@@ -93,8 +119,8 @@ public sealed class TrayIconService : IDisposable
         _shownMinimizeHint = true;
         _notifyIcon.ShowBalloonTip(
             2800,
-            "Monitor Zdrowia Baterii",
-            "Aplikacja działa w zasobniku systemowym. Najedź myszką na ikonę, aby zobaczyć stan baterii.",
+            LocalizationService.T("TrayHintTitle"),
+            LocalizationService.T("TrayHintText"),
             ToolTipIcon.Info);
     }
 

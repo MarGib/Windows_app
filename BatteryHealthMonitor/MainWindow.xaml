@@ -3,6 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="clr-namespace:BatteryHealthMonitor.Controls"
         Title="Monitor Zdrowia Baterii — Windows"
+        Icon="Assets/app.ico"
         Width="1200" Height="740"
         MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
@@ -64,12 +65,10 @@
             </Grid.ColumnDefinitions>
 
             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="34" Height="34" CornerRadius="8" Background="#2563EB" Margin="0,0,11,0">
-                    <TextBlock Text="⚡" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                <Image Source="Assets/app.ico" Width="36" Height="36" Margin="0,0,11,0" RenderOptions.BitmapScalingMode="HighQuality" />
                 <StackPanel VerticalAlignment="Center">
                     <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="Monitor Zdrowia Baterii" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                        <TextBlock x:Name="TxtAppTitle" Text="Monitor Zdrowia Baterii" FontSize="18" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
                         <!-- Clean rectangular status indicator (no pill/egg!) -->
                         <Border x:Name="BadgePowerSource" Background="#162235" BorderBrush="#2A3A54" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -83,6 +82,7 @@
             </StackPanel>
 
             <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Button x:Name="BtnToggleLanguage" Content="EN" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="10,6" Click="BtnToggleLanguage_Click" ToolTip="Przełącz język aplikacji (Polski / English)" />
                 <Button x:Name="BtnToggleDemo" Content="Tryb Demo" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleDemo_Click" />
                 <Button x:Name="BtnExportCsv" Content="Eksport CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportCsv_Click" />
                 <Button x:Name="BtnMinimizeTray" Content="Do zasobnika" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnMinimizeTray_Click" ToolTip="Ukrywa okno do zasobnika systemowego (ikona przy zegarze)" />
@@ -107,7 +107,7 @@
                     SelectionChanged="MainTabControl_SelectionChanged">
 
             <!-- TAB 1: PRZEGLĄD (fits 100% of window height with zero scrolling!) -->
-            <TabItem Header="Przegląd">
+            <TabItem x:Name="TabOverview" Header="Przegląd">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1.15*" MinHeight="205" />
@@ -131,7 +131,7 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="ZDROWIE BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                <TextBlock x:Name="TxtHealthTitle" Grid.Row="0" Text="ZDROWIE BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                 <Viewbox Grid.Row="1" Stretch="Uniform" Margin="6,2">
                                     <controls:RingGaugeControl x:Name="GaugeHealth" Width="150" Height="150" StrokeThickness="13" CenterText="—" Subtitle="Zdrowie" />
                                 </Viewbox>
@@ -150,7 +150,7 @@
                                     <RowDefinition Height="*" />
                                     <RowDefinition Height="Auto" />
                                 </Grid.RowDefinitions>
-                                <TextBlock Grid.Row="0" Text="POZIOM NAŁADOWANIA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,4" />
+                                <TextBlock x:Name="TxtChargeTitle" Grid.Row="0" Text="POZIOM NAŁADOWANIA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,4" />
                                 <Viewbox Grid.Row="1" Stretch="Uniform" Margin="6,2">
                                     <controls:RingGaugeControl x:Name="GaugeCharge" Width="150" Height="150" StrokeThickness="13" CenterText="—" Subtitle="Poziom" />
                                 </Viewbox>
@@ -175,7 +175,7 @@
                             <!-- KPI 1: Wear -->
                             <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,10">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="ZUŻYCIE BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtWearTitle" Text="ZUŻYCIE BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
                                     <TextBlock x:Name="TxtKpiWear" Text="—" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,4,0,2" />
                                     <TextBlock x:Name="TxtKpiWearSub" Text="Utrata pojemności względem nowej" FontSize="11" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -193,7 +193,7 @@
                             <!-- KPI 3: Capacity -->
                             <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="POJEMNOŚĆ MAKS. / PROJEKTOWA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtCapacityTitle" Text="POJEMNOŚĆ MAKS. / PROJEKTOWA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
                                     <TextBlock x:Name="TxtKpiCapacity" Text="—" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,4,0,2" />
                                     <TextBlock x:Name="TxtKpiCycles" Text="Cykle ładowania: —" FontSize="11" Foreground="{StaticResource TextMuted}" />
                                 </StackPanel>
@@ -202,7 +202,7 @@
                             <!-- KPI 4: Power / Voltage / Temp -->
                             <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}">
                                 <StackPanel VerticalAlignment="Center">
-                                    <TextBlock Text="MOC / NAPIĘCIE / TEMPERATURA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtPowerVoltTempTitle" Text="MOC / NAPIĘCIE / TEMPERATURA" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
                                     <TextBlock x:Name="TxtKpiPower" Text="—" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" Margin="0,4,0,2" />
                                     <TextBlock x:Name="TxtKpiVoltageTemp" Text="Napięcie: — V  •  Temp.: —" FontSize="11" Foreground="{StaticResource TextMuted}" TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
@@ -224,7 +224,7 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Grid.Column="0" Text="IDENTYFIKACJA I WYSZUKIWANIE ZAMIENNIKA BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" VerticalAlignment="Center" />
+                                <TextBlock x:Name="TxtLookupTitle" Grid.Column="0" Text="IDENTYFIKACJA I WYSZUKIWANIE ZAMIENNIKA BATERII" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" VerticalAlignment="Center" />
                                 <TextBlock x:Name="TxtIdCompactMeta" Grid.Column="2" Text="—" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Margin="14,0,0,0" />
                             </Grid>
 
@@ -238,9 +238,9 @@
                                 <TextBox x:Name="TxtReplacementQuery" Grid.Column="0" Style="{StaticResource SearchFieldStyle}"
                                          Margin="0,0,8,0"
                                          ToolTip="Edytowalne pole z nazwą urządzenia, modelem urządzenia oraz modelem baterii — gotowe do skopiowania lub wyszukania w Google" />
-                                <Button Grid.Column="1" Content="Kopiuj pole" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopySearchField_Click" ToolTip="Kopiuje zawartość pola wyszukiwania" />
-                                <Button Grid.Column="2" Content="Kopiuj wszystko" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopyFullIdentity_Click" ToolTip="Kopiuje pełną specyfikację urządzenia i baterii" />
-                                <Button Grid.Column="3" Content="🔍 Szukaj w Google" Style="{StaticResource PrimaryButton}" Click="BtnSearchReplacement_Click" ToolTip="Otwiera Google z powyższym zapytaniem" />
+                                <Button x:Name="BtnCopyField" Grid.Column="1" Content="Kopiuj pole" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopySearchField_Click" ToolTip="Kopiuje zawartość pola wyszukiwania" />
+                                <Button x:Name="BtnCopyAll" Grid.Column="2" Content="Kopiuj wszystko" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopyFullIdentity_Click" ToolTip="Kopiuje pełną specyfikację urządzenia i baterii" />
+                                <Button x:Name="BtnSearchGoogle" Grid.Column="3" Content="🔍 Szukaj w Google" Style="{StaticResource PrimaryButton}" Click="BtnSearchReplacement_Click" ToolTip="Otwiera Google z powyższym zapytaniem" />
                             </Grid>
                         </Grid>
                     </Border>
@@ -266,7 +266,7 @@
                                         <TextBlock x:Name="TxtScoreNumber" Text="—" FontSize="18" FontWeight="Bold" Foreground="#22C55E" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                     </Border>
                                     <StackPanel VerticalAlignment="Center">
-                                        <TextBlock Text="Ocena ogólna" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                                        <TextBlock x:Name="TxtOverallScoreTitle" Text="Ocena ogólna" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
                                         <TextBlock x:Name="TxtActiveScheme" Text="Plan: —" FontSize="11" Foreground="{StaticResource TextSecondary}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </StackPanel>
@@ -288,7 +288,7 @@
                                     <RowDefinition Height="*" />
                                 </Grid.RowDefinitions>
                                 <Grid Grid.Row="0" Margin="0,0,0,4">
-                                    <TextBlock Text="Pobór / ładowanie mocy w czasie rzeczywistym (W)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                                    <TextBlock x:Name="TxtLiveChartTitle" Text="Pobór / ładowanie mocy w czasie rzeczywistym (W)" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
                                     <TextBlock x:Name="TxtChartSampleCount" Text="Próbki: 0" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
                                 </Grid>
                                 <controls:SparklineChartControl x:Name="ChartLivePower" Grid.Row="1" />
@@ -299,7 +299,7 @@
             </TabItem>
 
             <!-- TAB 2: CZAS PRACY I PROGNOZY -->
-            <TabItem Header="Czas pracy i prognozy">
+            <TabItem x:Name="TabRuntime" Header="Czas pracy i prognozy">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1.3*" />
@@ -421,7 +421,7 @@
             </TabItem>
 
             <!-- TAB 3: HISTORIA I RAPORT -->
-            <TabItem Header="Historia i raport">
+            <TabItem x:Name="TabHistory" Header="Historia i raport">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1*" />
@@ -492,7 +492,7 @@
             </TabItem>
 
             <!-- TAB 4: SZCZEGÓŁY I ZASILANIE -->
-            <TabItem Header="Szczegóły i zasilanie">
+            <TabItem x:Name="TabDetails" Header="Szczegóły i zasilanie">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1.3*" />
@@ -610,7 +610,7 @@
             </TabItem>
 
             <!-- TAB 5: PORADY I DIAGNOSTYKA -->
-            <TabItem Header="Porady i diagnostyka">
+            <TabItem x:Name="TabTips" Header="Porady i diagnostyka">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
