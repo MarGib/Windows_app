@@ -7,7 +7,7 @@
 ![Runtime: .NET Framework 4.8](https://img.shields.io/badge/Runtime-.NET%204.8%20(Built--in)-success.svg)
 ![Free & Portable](https://img.shields.io/badge/Price-100%25%20Free%20%26%20Portable-brightgreen.svg)
 
-> **[⬇ Download BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ Download SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)**  
+> **[⬇ BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar.exe (~115 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
 > **100% free, open-source, ultra-tiny portable utilities for Windows 10/11** — zero installer, zero ads, zero extra runtimes.
 
 Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. Both tools together take **less than 0.5 MB**.
@@ -18,12 +18,16 @@ Each application lives in its own folder and runs **directly out of the box** on
 |---|---|---|---|---|
 | **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a new battery would last (%)**, runtime & degradation forecasts, charger details, live power chart, **compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), Google replacement search, **system tray icon**, **10 languages**. | **~260 KB** | [User Guide](docs/BatteryHealthMonitor-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
+| **[WifiBluetoothRadar](WifiBluetoothRadar/)** | Native **Wi-Fi analyzer** (`wlanapi.dll`), **channel overlap spectrum & best free channel**, **live walk-test signal meter** (dBm, Rx/Tx Mbps, room checkpoints), **Bluetooth Live scanner** with `bt_history.csv` logger, Ping & saved profiles, **10 languages**. | **~115 KB** | [User Guide](docs/WifiBluetoothRadar-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
 
 ### Preview — Battery Health Monitor
 ![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/en/01-przeglad.png)
 
 ### Preview — System Inspector (Diagnostics)
 ![SystemInspector Diagnostics](SystemInspector/screenshots/08-diagnostics.png)
+
+### Preview — Wi-Fi & Bluetooth Radar (Channel Spectrum)
+![WifiBluetoothRadar Channel Radar](WifiBluetoothRadar/screenshots/02-channel-radar.png)
 
 ## Documentation & Guides
 

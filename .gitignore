@@ -18,3 +18,7 @@ publish/
 bateria_statystyki_*.csv
 RaportBaterii_*.html
 battery_history.csv
+
+# Personal Bluetooth scan log
+bt_history.csv
+releases/bt_history.csv

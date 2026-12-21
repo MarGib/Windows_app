@@ -1,0 +1,422 @@
+<Window x:Class="WifiBluetoothRadar.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:WifiBluetoothRadar.Controls"
+        Title="Wi-Fi &amp; Bluetooth Radar — Windows"
+        Icon="Assets/app.ico"
+        Width="1200" Height="740"
+        MinWidth="960" MinHeight="600"
+        WindowStartupLocation="CenterScreen"
+        Foreground="{DynamicResource TextPrimary}"
+        Background="{DynamicResource WindowBgGradient}"
+        FontFamily="Segoe UI">
+
+    <Grid Margin="18,14,18,10">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Grid Grid.Row="0" Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                <Image Source="Assets/app.ico" Width="36" Height="36" Margin="0,0,11,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Wi-Fi &amp; Bluetooth Radar" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                        <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="6" Padding="8,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="TxtHeaderBadge" Text="Initializing..." FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentBlue}" />
+                        </Border>
+                    </StackPanel>
+                    <TextBlock x:Name="TxtSubtitle" Text="Live Wi-Fi channel analyzer, walk-test signal meter &amp; Bluetooth logger" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,6,0" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtLiveSignalBadge" Text="Wi-Fi —% • BT —" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}" />
+                </Border>
+                <ComboBox x:Name="CmbLanguage" Width="92" Height="30" Margin="0,0,5,0"
+                          Style="{StaticResource DarkComboBoxStyle}"
+                          SelectionChanged="CmbLanguage_SelectionChanged"
+                          ToolTip="Select language / Wybierz język">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌐 " FontSize="11.5" Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
+                <Button x:Name="BtnGlobalScan" Content="↻ Scan Now" Style="{StaticResource PrimaryButton}" Click="BtnScanWifiNow_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- TABS -->
+        <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0">
+
+            <!-- TAB 1: WI-FI SCANNER -->
+            <TabItem x:Name="TabWifi" Header="Wi-Fi Scanner">
+                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="TxtWifiFilterLabel" Grid.Column="0" Text="FILTER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="TxtWifiFilter" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
+                                     TextChanged="TxtWifiFilter_TextChanged" ToolTip="Filter by SSID, BSSID, vendor, channel, band or security..." />
+                            <ComboBox x:Name="CmbBandFilter" Grid.Column="2" Width="98" Height="30" Margin="0,0,6,0"
+                                      Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="CmbBandFilter_SelectionChanged">
+                                <ComboBoxItem Content="All Bands" IsSelected="True" />
+                                <ComboBoxItem Content="2.4 GHz" />
+                                <ComboBoxItem Content="5 GHz" />
+                                <ComboBoxItem Content="6 GHz" />
+                            </ComboBox>
+                            <Button x:Name="BtnWifiLive" Grid.Column="3" Content="● Live" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleWifiLive_Click" ToolTip="Auto-refresh Wi-Fi every 2 s" />
+                            <Button Grid.Column="4" Content="Copy BSSID" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopyBssid_Click" />
+                            <Button Grid.Column="5" Content="CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportWifiCsv_Click" />
+                            <Button Grid.Column="6" Content="🔍 Vendor" Style="{StaticResource PrimaryButton}" Click="BtnSearchVendor_Click" />
+                        </Grid>
+
+                        <DataGrid x:Name="GridWifi" Grid.Row="1">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="SSID" Binding="{Binding Ssid}" Width="190" />
+                                <DataGridTextColumn Header="Signal %" Binding="{Binding SignalPercent, StringFormat={}{0}%}" Width="72" />
+                                <DataGridTextColumn Header="RSSI" Binding="{Binding RssiDbm, StringFormat={}{0} dBm}" Width="74" />
+                                <DataGridTextColumn Header="Band" Binding="{Binding Band}" Width="66" />
+                                <DataGridTextColumn Header="Ch" Binding="{Binding Channel}" Width="44" />
+                                <DataGridTextColumn Header="Overlap" Binding="{Binding OverlapDisplay}" Width="68" />
+                                <DataGridTextColumn Header="Radio" Binding="{Binding RadioType}" Width="130" />
+                                <DataGridTextColumn Header="Security" Binding="{Binding Security}" Width="106" />
+                                <DataGridTextColumn Header="Vendor" Binding="{Binding Vendor}" Width="134" />
+                                <DataGridTextColumn Header="BSSID (MAC)" Binding="{Binding Bssid}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 2: CHANNEL RADAR -->
+            <TabItem x:Name="TabChannels" Header="Channel Radar">
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1.15*" />
+                        <RowDefinition Height="1*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Best Free Channels Summary Banner -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Padding="12,9" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="BEST FREE 2.4 GHZ CHANNEL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
+                                <TextBlock x:Name="TxtBest24" Text="Calculating..." FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Padding="12,9" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="BEST FREE 5 GHZ CHANNEL" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" />
+                                <TextBlock x:Name="TxtBest5" Text="Calculating..." FontSize="15" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,2,0,0" />
+                            </StackPanel>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="12,9" VerticalAlignment="Stretch">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Button x:Name="BtnBand24" Content="2.4 GHz" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnShow24Spectrum_Click" />
+                                <Button x:Name="BtnBand5" Content="5 GHz" Style="{StaticResource ActionButton}" Click="BtnShow5Spectrum_Click" />
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Spectrum Graph -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="TxtSpectrumTitle" Grid.Row="0" Text="Channel Overlap &amp; Spectrum (2.4 GHz)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6" />
+                            <controls:ChannelSpectrumControl x:Name="SpectrumChart" Grid.Row="1" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Congestion Table -->
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Channel Congestion &amp; Interference Ranking" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6" />
+                            <DataGrid x:Name="GridChannels" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Band" Binding="{Binding Band}" Width="70" />
+                                    <DataGridTextColumn Header="Channel" Binding="{Binding Channel}" Width="66" />
+                                    <DataGridTextColumn Header="Direct APs" Binding="{Binding DirectApCount}" Width="76" />
+                                    <DataGridTextColumn Header="Overlapping" Binding="{Binding OverlappingApCount}" Width="86" />
+                                    <DataGridTextColumn Header="Strongest" Binding="{Binding StrongestRssi, StringFormat={}{0} dBm}" Width="86" />
+                                    <DataGridTextColumn Header="Noise Score" Binding="{Binding InterferenceScore, StringFormat={}{0}/100}" Width="86" />
+                                    <DataGridTextColumn Header="Rating" Binding="{Binding Rating}" Width="80" />
+                                    <DataGridTextColumn Header="Networks on Channel" Binding="{Binding ApList}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 3: LIVE WALK TEST -->
+            <TabItem x:Name="TabWalk" Header="Live Walk Test">
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1.15*" />
+                        <RowDefinition Height="0.9*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Top Live Gauge Row -->
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1.2*" />
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1.2*" />
+                        </Grid.ColumnDefinitions>
+
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="LIVE SIGNAL STRENGTH" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,4,0,4">
+                                    <TextBlock x:Name="TxtWalkSignalPct" Text="—%" FontSize="38" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                                    <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
+                                        <TextBlock x:Name="TxtWalkRssi" Text="— dBm" FontSize="16" FontWeight="SemiBold" Foreground="{DynamicResource AccentBlue}" />
+                                        <TextBlock x:Name="TxtWalkQuality" Text="Disconnected" FontSize="12" Foreground="{DynamicResource TextSecondary}" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <ProgressBar x:Name="BarWalkSignal" Height="10" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="{DynamicResource BgBadge}" Foreground="{DynamicResource AccentGreen}" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+                            <StackPanel>
+                                <TextBlock Text="CONNECTED ACCESS POINT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" />
+                                <TextBlock x:Name="TxtWalkSsid" Text="—" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,4,0,2" TextTrimming="CharacterEllipsis" />
+                                <TextBlock x:Name="TxtWalkMeta" Text="Band: — • Ch: — • BSSID: —" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" />
+                                <TextBlock x:Name="TxtWalkSpeed" Text="Rx: — Mbps  •  Tx: — Mbps" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentAmber}" Margin="0,6,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="WALK-TEST CONTROLS &amp; CHECKPOINT" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,6" />
+                                <Grid Margin="0,0,0,6">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox x:Name="TxtRoomName" Style="{StaticResource SearchFieldStyle}" Text="Living Room" Margin="0,0,6,0" ToolTip="Room or spot name to record" />
+                                    <Button x:Name="BtnMarkSpot" Grid.Column="1" Content="📍 Mark Spot" Style="{StaticResource PrimaryButton}" Click="BtnMarkSpot_Click" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <ComboBox x:Name="CmbWalkInterval" Width="88" Height="28" Margin="0,0,6,0"
+                                              Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="CmbWalkInterval_SelectionChanged">
+                                        <ComboBoxItem Content="0.5 s" Tag="500" />
+                                        <ComboBoxItem Content="1.0 s" Tag="1000" IsSelected="True" />
+                                        <ComboBoxItem Content="2.0 s" Tag="2000" />
+                                        <ComboBoxItem Content="3.0 s" Tag="3000" />
+                                    </ComboBox>
+                                    <Button x:Name="BtnWalkClear" Content="Clear Graph" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,6,0" Click="BtnWalkClear_Click" />
+                                    <Button Content="Clear Spots" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnClearSpots_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Live Scrolling Graph -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Live Signal Strength History (walk around to find peaks &amp; dead zones)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <controls:SignalHistoryControl x:Name="SignalChart" Grid.Row="1" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Room Checkpoints Table -->
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Recorded Room Checkpoints" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,6" />
+                            <DataGrid x:Name="GridCheckpoints" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Room / Spot" Binding="{Binding Room}" Width="180" />
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Timestamp}" Width="90" />
+                                    <DataGridTextColumn Header="SSID" Binding="{Binding Ssid}" Width="170" />
+                                    <DataGridTextColumn Header="Ch" Binding="{Binding Channel}" Width="46" />
+                                    <DataGridTextColumn Header="Signal %" Binding="{Binding SignalPercent, StringFormat={}{0}%}" Width="74" />
+                                    <DataGridTextColumn Header="RSSI" Binding="{Binding RssiDbm, StringFormat={}{0} dBm}" Width="76" />
+                                    <DataGridTextColumn Header="Rx Mbps" Binding="{Binding RxMbps}" Width="76" />
+                                    <DataGridTextColumn Header="Tx Mbps" Binding="{Binding TxMbps}" Width="76" />
+                                    <DataGridTextColumn Header="Quality" Binding="{Binding Quality}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 4: BLUETOOTH LIVE -->
+            <TabItem x:Name="TabBluetooth" Header="Bluetooth Live">
+                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+
+                        <Grid Grid.Row="0" Margin="0,0,0,8">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Grid.Column="0" Text="FILTER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                            <TextBox x:Name="TxtBtFilter" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
+                                     TextChanged="TxtBtFilter_TextChanged" ToolTip="Filter Bluetooth devices by name, MAC address, type or class..." />
+                            <CheckBox x:Name="ChkBtAutoSave" Grid.Column="2" Content="Auto-save bt_history.csv" IsChecked="True" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                            <Button x:Name="BtnBtLive" Grid.Column="3" Content="● Live" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleBtLive_Click" ToolTip="Auto-scan Bluetooth every 6 s" />
+                            <Button x:Name="BtnBtScanNow" Grid.Column="4" Content="↻ Scan BT" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnBtScanNow_Click" />
+                            <Button Grid.Column="5" Content="Export CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportBtCsv_Click" />
+                            <Button Grid.Column="6" Content="Clear Log" Style="{StaticResource ActionButton}" Click="BtnClearBtLog_Click" />
+                        </Grid>
+
+                        <DataGrid x:Name="GridBluetooth" Grid.Row="1">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="210" />
+                                <DataGridTextColumn Header="Address (MAC)" Binding="{Binding Address}" Width="140" />
+                                <DataGridTextColumn Header="Type" Binding="{Binding DeviceType}" Width="92" />
+                                <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="108" />
+                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="96" />
+                                <DataGridTextColumn Header="First Seen" Binding="{Binding FirstSeenText}" Width="82" />
+                                <DataGridTextColumn Header="Last Seen" Binding="{Binding LastSeenText}" Width="82" />
+                                <DataGridTextColumn Header="Seen #" Binding="{Binding SeenCount}" Width="58" />
+                                <DataGridTextColumn Header="Metadata / CoD / ID" Binding="{Binding ExtraInfo}" Width="*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 5: WI-FI TOOLS -->
+            <TabItem x:Name="TabTools" Header="Wi-Fi Tools">
+                <Grid Margin="0,4,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="1.1*" />
+                        <ColumnDefinition Width="1*" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- Left: Active Connection & Ping -->
+                    <StackPanel Grid.Column="0" Margin="0,0,10,0">
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <StackPanel>
+                                <TextBlock Text="ACTIVE WI-FI CONNECTION DETAILS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="TxtConnDetails" Text="Scanning..." FontSize="12.5" Foreground="{DynamicResource TextPrimary}" LineHeight="22" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Margin="0,12,0,0">
+                                    <Button Content="↻ Ping Gateway &amp; DNS" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnPingTest_Click" />
+                                    <Button Content="Copy Info" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopyConnInfo_Click" />
+                                    <Button Content="Net Adapters" Style="{StaticResource ActionButton}" Click="BtnOpenNetAdapters_Click" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtPingResult" Text="Ping results: click button to measure gateway &amp; 1.1.1.1 latency." FontSize="11.5" Foreground="{DynamicResource AccentGreen}" Margin="0,8,0,0" />
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="QUICK ACTIONS &amp; HISTORY LOGS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,8" />
+                                <TextBlock x:Name="TxtHistoryPath" Text="Bluetooth log: bt_history.csv" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,0,0,10" />
+                                <WrapPanel>
+                                    <Button Content="📂 Open Log Folder" Style="{StaticResource ActionButton}" Margin="0,0,6,6" Click="BtnOpenLogFolder_Click" />
+                                    <Button Content="Export Wi-Fi CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,6" Click="BtnExportWifiCsv_Click" />
+                                    <Button Content="Export BT CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,6" Click="BtnExportBtCsv_Click" />
+                                    <Button Content="Flush DNS" Style="{StaticResource ActionButton}" Margin="0,0,6,6" Click="BtnFlushDns_Click" />
+                                    <Button Content="Bluetooth Settings" Style="{StaticResource ActionButton}" Margin="0,0,6,6" Click="BtnOpenBtSettings_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- Right: Saved Wi-Fi Profiles -->
+                    <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="Saved Wi-Fi Profiles" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                <Button Content="↻ Refresh" Style="{StaticResource ActionButton}" Padding="9,4" HorizontalAlignment="Right" Click="BtnRefreshProfiles_Click" />
+                            </Grid>
+                            <DataGrid x:Name="GridProfiles" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Profile / SSID Name" Binding="{Binding Name}" Width="*" />
+                                    <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceName}" Width="100" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+        </TabControl>
+
+        <!-- FOOTER -->
+        <Grid Grid.Row="2" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtFooterStatus" Grid.Column="0" Text="Ready" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+            <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="14,0">
+                <Run x:Name="RunAuthorPrefix" Text="Author" />
+                <Run Text=": Mariusz Gibki (MarGib)  •  " />
+                <Hyperlink NavigateUri="https://github.com/MarGib/Windows_app" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">GitHub</Hyperlink>
+                <Run Text="  •  " />
+                <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
+            </TextBlock>
+            <TextBlock x:Name="TxtTimestamp" Grid.Column="2" Text="—" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+        </Grid>
+    </Grid>
+</Window>
