@@ -6,7 +6,9 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using System.Windows.Threading;
 using BatteryHealthMonitor.Controls;
 using BatteryHealthMonitor.Models;
@@ -102,6 +104,29 @@ public partial class MainWindow : Window
     }
 
     private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e) => HideToTray();
+
+    private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (e.Source != MainTabControl) return;
+        if (MainTabControl.Template?.FindName("PART_SelectedContentHost", MainTabControl) is FrameworkElement host)
+        {
+            host.Opacity = 0;
+            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            host.BeginAnimation(OpacityProperty, fade);
+
+            if (host.RenderTransform is TranslateTransform tt)
+            {
+                var slide = new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(240))
+                {
+                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                };
+                tt.BeginAnimation(TranslateTransform.YProperty, slide);
+            }
+        }
+    }
 
     private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {

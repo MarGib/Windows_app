@@ -20,13 +20,28 @@
         <SolidColorBrush x:Key="AccentAmber" Color="#F59E0B" />
         <SolidColorBrush x:Key="AccentRed" Color="#EF4444" />
 
-        <!-- Card Style -->
+        <!-- Modern Gradient Card Style with subtle hover highlight -->
+        <LinearGradientBrush x:Key="CardBgGradient" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#162136" Offset="0" />
+            <GradientStop Color="#101829" Offset="1" />
+        </LinearGradientBrush>
+
         <Style x:Key="CardStyle" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource BgCard}" />
-            <Setter Property="BorderBrush" Value="{StaticResource BorderSubtle}" />
+            <Setter Property="Background" Value="{StaticResource CardBgGradient}" />
+            <Setter Property="BorderBrush" Value="#25344E" />
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="CornerRadius" Value="12" />
             <Setter Property="Padding" Value="14" />
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="3" Opacity="0.28" />
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="BorderBrush" Value="#3A527A" />
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <!-- Primary Accent Button -->
@@ -124,6 +139,33 @@
             </Setter>
         </Style>
 
+        <!-- Modern Animated TabControl -->
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabControl">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TabPanel Grid.Row="0" IsItemsHost="True" Background="Transparent" Margin="0,0,0,4" />
+                            <ContentPresenter x:Name="PART_SelectedContentHost"
+                                              Grid.Row="1"
+                                              ContentSource="SelectedContent"
+                                              RenderTransformOrigin="0.5,0.5">
+                                <ContentPresenter.RenderTransform>
+                                    <TranslateTransform Y="0" />
+                                </ContentPresenter.RenderTransform>
+                            </ContentPresenter>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
         <!-- Modern TabItem -->
         <Style TargetType="TabItem">
             <Setter Property="Foreground" Value="{StaticResource TextSecondary}" />
@@ -136,17 +178,23 @@
                     <ControlTemplate TargetType="TabItem">
                         <Border x:Name="TabBorder"
                                 Background="Transparent"
-                                CornerRadius="9"
-                                Padding="16,9"
-                                Margin="0,0,0,6"
+                                CornerRadius="8"
+                                Padding="16,8"
+                                Margin="0,0,0,4"
                                 BorderThickness="1"
                                 BorderBrush="Transparent">
-                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <Grid>
+                                <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                <Rectangle x:Name="ActiveUnderline" Height="2.5" RadiusX="1.2" RadiusY="1.2"
+                                           Fill="{StaticResource AccentBlue}" VerticalAlignment="Bottom"
+                                           Margin="4,0,4,-5" Opacity="0" />
+                            </Grid>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="TabBorder" Property="Background" Value="#1E293B" />
-                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#334155" />
+                                <Setter TargetName="TabBorder" Property="Background" Value="#1B2840" />
+                                <Setter TargetName="TabBorder" Property="BorderBrush" Value="#334B72" />
+                                <Setter TargetName="ActiveUnderline" Property="Opacity" Value="1" />
                                 <Setter Property="Foreground" Value="{StaticResource TextPrimary}" />
                             </Trigger>
                             <MultiTrigger>

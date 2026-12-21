@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
 using Brush = System.Windows.Media.Brush;
 using Color = System.Windows.Media.Color;
 using FontFamily = System.Windows.Media.FontFamily;
@@ -16,7 +17,32 @@ public sealed class RingGaugeControl : FrameworkElement
 {
     public static readonly DependencyProperty ValueProperty =
         DependencyProperty.Register(nameof(Value), typeof(double), typeof(RingGaugeControl),
+            new FrameworkPropertyMetadata(0.0, OnValueChanged));
+
+    private static readonly DependencyProperty AnimatedValueProperty =
+        DependencyProperty.Register(nameof(AnimatedValue), typeof(double), typeof(RingGaugeControl),
             new FrameworkPropertyMetadata(0.0, FrameworkPropertyMetadataOptions.AffectsRender));
+
+    private static void OnValueChanged(DependencyObject d, DependencyPropertyChangedEventArgs e)
+    {
+        if (d is RingGaugeControl gauge)
+        {
+            double target = (double)e.NewValue;
+            var anim = new DoubleAnimation
+            {
+                To = target,
+                Duration = TimeSpan.FromMilliseconds(550),
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+            };
+            gauge.BeginAnimation(AnimatedValueProperty, anim);
+        }
+    }
+
+    private double AnimatedValue
+    {
+        get => (double)GetValue(AnimatedValueProperty);
+        set => SetValue(AnimatedValueProperty, value);
+    }
 
     public static readonly DependencyProperty MaximumProperty =
         DependencyProperty.Register(nameof(Maximum), typeof(double), typeof(RingGaugeControl),
@@ -102,10 +128,18 @@ public sealed class RingGaugeControl : FrameworkElement
         var trackPen = new Pen(TrackBrush, StrokeThickness);
         dc.DrawEllipse(null, trackPen, center, radius, radius);
 
-        // Active sweep arc
-        double ratio = Maximum > 0 ? Math.Clamp(Value / Maximum, 0.0, 1.0) : 0.0;
+        // Active sweep arc (smoothly animated with soft outer glow)
+        double ratio = Maximum > 0 ? Math.Clamp(AnimatedValue / Maximum, 0.0, 1.0) : 0.0;
         if (ratio > 0.001)
         {
+            Brush glowBrush = AccentBrush.Clone();
+            glowBrush.Opacity = 0.24;
+            var glowPen = new Pen(glowBrush, StrokeThickness + 8)
+            {
+                StartLineCap = PenLineCap.Round,
+                EndLineCap = PenLineCap.Round
+            };
+
             var accentPen = new Pen(AccentBrush, StrokeThickness)
             {
                 StartLineCap = PenLineCap.Round,
@@ -114,6 +148,7 @@ public sealed class RingGaugeControl : FrameworkElement
 
             if (ratio >= 0.999)
             {
+                dc.DrawEllipse(null, glowPen, center, radius, radius);
                 dc.DrawEllipse(null, accentPen, center, radius, radius);
             }
             else
@@ -135,6 +170,7 @@ public sealed class RingGaugeControl : FrameworkElement
 
                 var geometry = new PathGeometry();
                 geometry.Figures.Add(figure);
+                dc.DrawGeometry(null, glowPen, geometry);
                 dc.DrawGeometry(null, accentPen, geometry);
             }
         }

@@ -6,11 +6,49 @@
         Width="1200" Height="740"
         MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
-        Background="{StaticResource BgPrimary}"
         Foreground="{StaticResource TextPrimary}"
         FontFamily="Segoe UI">
 
-    <Grid Margin="18,14,18,10">
+    <Window.Background>
+        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#080E1C" Offset="0" />
+            <GradientStop Color="#0D1629" Offset="0.5" />
+            <GradientStop Color="#070C17" Offset="1" />
+        </LinearGradientBrush>
+    </Window.Background>
+
+    <Window.Triggers>
+        <EventTrigger RoutedEvent="FrameworkElement.Loaded">
+            <BeginStoryboard>
+                <Storyboard>
+                    <DoubleAnimation Storyboard.TargetName="MainRootGrid"
+                                     Storyboard.TargetProperty="Opacity"
+                                     From="0" To="1" Duration="0:0:0.42">
+                        <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseOut" />
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <DoubleAnimation Storyboard.TargetName="RootTranslate"
+                                     Storyboard.TargetProperty="Y"
+                                     From="14" To="0" Duration="0:0:0.42">
+                        <DoubleAnimation.EasingFunction>
+                            <CubicEase EasingMode="EaseOut" />
+                        </DoubleAnimation.EasingFunction>
+                    </DoubleAnimation>
+                    <!-- Gentle live breathing pulse on the power status dot -->
+                    <DoubleAnimation Storyboard.TargetName="DotPowerSource"
+                                     Storyboard.TargetProperty="Opacity"
+                                     From="1" To="0.35" Duration="0:0:1.25"
+                                     AutoReverse="True" RepeatBehavior="Forever" />
+                </Storyboard>
+            </BeginStoryboard>
+        </EventTrigger>
+    </Window.Triggers>
+
+    <Grid x:Name="MainRootGrid" Margin="18,14,18,10" Opacity="0">
+        <Grid.RenderTransform>
+            <TranslateTransform x:Name="RootTranslate" Y="14" />
+        </Grid.RenderTransform>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -64,8 +102,9 @@
             </Grid>
         </Border>
 
-        <!-- MAIN TABS (zero-scroll responsive grid layouts) -->
-        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0" Padding="0">
+        <!-- MAIN TABS (zero-scroll responsive grid layouts with animated transitions) -->
+        <TabControl x:Name="MainTabControl" Grid.Row="2" Background="Transparent" BorderThickness="0" Padding="0"
+                    SelectionChanged="MainTabControl_SelectionChanged">
 
             <!-- TAB 1: PRZEGLĄD (fits 100% of window height with zero scrolling!) -->
             <TabItem Header="Przegląd">
