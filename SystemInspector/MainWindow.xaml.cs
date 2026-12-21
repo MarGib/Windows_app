@@ -231,6 +231,47 @@ public partial class MainWindow : Window
         }
     }
 
+    private void BtnKillProcessTree_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is not ProcessItemInfo p) return;
+        var res = MessageBox.Show(
+            $"Terminate process tree for '{p.Name}' (PID: {p.Pid}, {p.ChildCount} child process(es))?\nAll descendant processes will also be stopped.",
+            "End Process Tree",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (res != MessageBoxResult.Yes) return;
+
+        int killed = ProcessAndBenchService.KillProcessTree(p.Pid, _processStats.Processes);
+        TxtFooterStatus.Text = $"Terminated {killed} process(es) in tree of {p.Name}";
+        RefreshProcesses();
+    }
+
+    private void BtnSelectParentProcess_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is not ProcessItemInfo p || p.ParentPid <= 0)
+        {
+            TxtFooterStatus.Text = "No parent process recorded";
+            return;
+        }
+        var parent = _processStats.Processes.FirstOrDefault(x => x.Pid == p.ParentPid);
+        if (parent != null)
+        {
+            GridProcesses.SelectedItem = parent;
+            GridProcesses.ScrollIntoView(parent);
+            TxtFooterStatus.Text = $"Selected parent: {parent.Name} (PID {parent.Pid})";
+        }
+        else
+        {
+            TxtFooterStatus.Text = $"Parent process PID {p.ParentPid} has already exited";
+        }
+    }
+
+    private void BtnCopyProcessPid_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is ProcessItemInfo p && TryCopy(p.Pid.ToString()))
+            TxtFooterStatus.Text = $"Copied PID: {p.Pid} ({p.Name})";
+    }
+
     private async void BtnRunBenchmark_Click(object sender, RoutedEventArgs e)
     {
         TxtFooterStatus.Text = "Running fast mini-benchmark (~2 s)...";
@@ -558,6 +599,9 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "04-drivers.png"));
 
         MainTabControl.SelectedIndex = 5;
+        await Task.Delay(500);
+        RefreshProcesses();
+        if (GridProcesses.Items.Count > 1) GridProcesses.SelectedIndex = 1;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "06-processes.png"));
 

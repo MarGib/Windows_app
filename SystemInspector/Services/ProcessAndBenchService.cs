@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.Drawing.Text;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using SystemInspector.Models;
 
@@ -14,13 +15,18 @@ namespace SystemInspector.Services;
 public sealed class ProcessItemInfo
 {
     public int Pid { get; set; }
+    public int ParentPid { get; set; }
+    public string ParentName { get; set; } = "—";
+    public int ChildCount { get; set; }
     public string Name { get; set; } = string.Empty;
+    public double CpuPercent { get; set; }
     public double MemoryMb { get; set; }
     public int Threads { get; set; }
     public int Handles { get; set; }
     public string WindowTitle { get; set; } = string.Empty;
     public string FilePath { get; set; } = string.Empty;
-    public string SearchableText => $"{Pid} {Name} {WindowTitle} {FilePath}".ToLowerInvariant();
+    public string ParentDisplay => ParentPid > 0 ? $"{ParentName} ({ParentPid})" : "—";
+    public string SearchableText => $"{Pid} {ParentPid} {ParentName} {Name} {WindowTitle} {FilePath}".ToLowerInvariant();
 }
 
 public sealed class ProcessStatsSummary
@@ -43,10 +49,106 @@ public sealed class MiniBenchmarkResult
 
 public static class ProcessAndBenchService
 {
+    private const uint TH32CS_SNAPPROCESS = 0x00000002;
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    private static extern IntPtr CreateToolhelp32Snapshot(uint dwFlags, uint th32ProcessID);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool Process32First(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool Process32Next(IntPtr hSnapshot, ref PROCESSENTRY32 lppe);
+
+    [DllImport("kernel32.dll", SetLastError = true)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool CloseHandle(IntPtr hObject);
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
+    private struct PROCESSENTRY32
+    {
+        public uint dwSize;
+        public uint cntUsage;
+        public uint th32ProcessID;
+        public IntPtr th32DefaultHeapID;
+        public uint th32ModuleID;
+        public uint cntThreads;
+        public uint th32ParentProcessID;
+        public int pcPriClassBase;
+        public uint dwFlags;
+        [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 260)]
+        public string szExeFile;
+    }
+
+    private static Dictionary<int, TimeSpan> _lastCpuTimes = new();
+    private static DateTime _lastSnapshotTime = DateTime.MinValue;
+
+    public static Dictionary<int, int> ReadParentPidMap()
+    {
+        var map = new Dictionary<int, int>();
+        IntPtr snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if (snap == new IntPtr(-1)) return map;
+        try
+        {
+            var entry = new PROCESSENTRY32 { dwSize = (uint)Marshal.SizeOf<PROCESSENTRY32>() };
+            if (Process32First(snap, ref entry))
+            {
+                do
+                {
+                    map[(int)entry.th32ProcessID] = (int)entry.th32ParentProcessID;
+                }
+                while (Process32Next(snap, ref entry));
+            }
+        }
+        finally { CloseHandle(snap); }
+        return map;
+    }
+
+    public static int KillProcessTree(int rootPid, List<ProcessItemInfo> allProcesses)
+    {
+        var toKill = new List<int>();
+        CollectDescendants(rootPid, allProcesses, toKill);
+        toKill.Add(rootPid);
+
+        int killed = 0;
+        foreach (int pid in toKill.Distinct())
+        {
+            try
+            {
+                using var p = Process.GetProcessById(pid);
+                p.Kill();
+                killed++;
+            }
+            catch { }
+        }
+        return killed;
+    }
+
+    private static void CollectDescendants(int parentPid, List<ProcessItemInfo> all, List<int> result)
+    {
+        foreach (var child in all.Where(p => p.ParentPid == parentPid && p.Pid != parentPid))
+        {
+            if (result.Contains(child.Pid)) continue;
+            CollectDescendants(child.Pid, all, result);
+            result.Add(child.Pid);
+        }
+    }
+
     public static ProcessStatsSummary SnapshotProcesses()
     {
         var summary = new ProcessStatsSummary();
         var list = new List<ProcessItemInfo>();
+        var parentMap = ReadParentPidMap();
+        var namesByPid = new Dictionary<int, string>();
+        var currentCpuTimes = new Dictionary<int, TimeSpan>();
+
+        DateTime now = DateTime.UtcNow;
+        double elapsedMs = _lastSnapshotTime == DateTime.MinValue
+            ? 0
+            : Math.Max(100, (now - _lastSnapshotTime).TotalMilliseconds);
+        int cpuCount = Math.Max(1, Environment.ProcessorCount);
 
         foreach (var proc in Process.GetProcesses())
         {
@@ -57,9 +159,25 @@ public static class ProcessAndBenchService
                 int handles = proc.HandleCount;
                 string title = string.Empty;
                 string path = string.Empty;
+                double cpuPct = 0;
 
                 try { title = proc.MainWindowTitle ?? string.Empty; } catch { }
                 try { path = proc.MainModule?.FileName ?? string.Empty; } catch { }
+                try
+                {
+                    TimeSpan total = proc.TotalProcessorTime;
+                    currentCpuTimes[proc.Id] = total;
+                    if (elapsedMs > 0 && _lastCpuTimes.TryGetValue(proc.Id, out var prev))
+                    {
+                        double deltaMs = (total - prev).TotalMilliseconds;
+                        if (deltaMs > 0)
+                            cpuPct = Math.Min(100.0, deltaMs / (elapsedMs * cpuCount) * 100.0);
+                    }
+                }
+                catch { }
+
+                int parentPid = parentMap.TryGetValue(proc.Id, out int pp) ? pp : 0;
+                namesByPid[proc.Id] = proc.ProcessName;
 
                 summary.TotalThreads += threads;
                 summary.TotalHandles += handles;
@@ -68,7 +186,9 @@ public static class ProcessAndBenchService
                 list.Add(new ProcessItemInfo
                 {
                     Pid = proc.Id,
+                    ParentPid = parentPid,
                     Name = proc.ProcessName,
+                    CpuPercent = cpuPct,
                     MemoryMb = memMb,
                     Threads = threads,
                     Handles = handles,
@@ -83,7 +203,26 @@ public static class ProcessAndBenchService
             }
         }
 
-        summary.Processes = list.OrderByDescending(p => p.MemoryMb).ToList();
+        _lastCpuTimes = currentCpuTimes;
+        _lastSnapshotTime = now;
+
+        // Resolve parent names & child counts
+        var childCounts = new Dictionary<int, int>();
+        foreach (var item in list)
+        {
+            if (item.ParentPid > 0)
+            {
+                item.ParentName = namesByPid.TryGetValue(item.ParentPid, out string? pn) ? pn : "exited";
+                childCounts[item.ParentPid] = childCounts.TryGetValue(item.ParentPid, out int cc) ? cc + 1 : 1;
+            }
+        }
+        foreach (var item in list)
+        {
+            if (childCounts.TryGetValue(item.Pid, out int c))
+                item.ChildCount = c;
+        }
+
+        summary.Processes = list.OrderByDescending(p => p.CpuPercent > 0.2 ? 100000 + p.CpuPercent * 100 : p.MemoryMb).ToList();
         summary.ProcessCount = list.Count;
         return summary;
     }
