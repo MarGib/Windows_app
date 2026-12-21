@@ -311,7 +311,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
 
-                    <!-- PowerToys-Style Categorized Windows Tools Launcher -->
+                    <!-- PowerToys-Style Categorized Windows Tools Launcher (Uniform Grid + Icons) -->
                     <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -321,44 +321,48 @@
                             </Grid.ColumnDefinitions>
 
                             <!-- Group 1: System & Diagnostics -->
-                            <StackPanel Grid.Column="0" Margin="0,0,10,0">
-                                <TextBlock Text="SYSTEM &amp; DIAGNOSTICS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
-                                <WrapPanel>
-                                    <Button Content="Registry Editor" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="regedit.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Device Manager" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="devmgmt.msc" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Task Manager" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="taskmgr.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="msinfo32" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="msinfo32.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Event Viewer" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="eventvwr.msc" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Services" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="services.msc" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Resource Monitor" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="resmon.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Group Policy" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="gpedit.msc" Click="BtnLaunchTool_Click" />
-                                </WrapPanel>
+                            <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                                <TextBlock Text="SYSTEM &amp; DIAGNOSTICS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,7" />
+                                <UniformGrid Columns="2">
+                                    <Button Content="🧾 Registry Editor" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="regedit.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🧩 Device Manager" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="devmgmt.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="📊 Task Manager" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="taskmgr.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="ℹ️ System Info" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="msinfo32.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="📋 Event Viewer" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="eventvwr.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="⚙️ Services" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="services.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="📈 Resource Mon." Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,0" Padding="9,6" Tag="resmon.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🛡️ Group Policy" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,0" Padding="9,6" Tag="gpedit.msc" Click="BtnLaunchTool_Click" />
+                                </UniformGrid>
                             </StackPanel>
 
-                            <!-- Group 2: Disks & Power -->
-                            <StackPanel Grid.Column="1" Margin="0,0,10,0">
-                                <TextBlock Text="DISKS, POWER &amp; TERMINAL" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
-                                <WrapPanel>
-                                    <Button Content="Disk Management" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="diskmgmt.msc" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Defragment / Trim" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="dfrgui.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Disk Cleanup" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="cleanmgr.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Power Options" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="powercfg.cpl" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Terminal / CMD" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="cmd.exe" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Copy OEM BIOS Key" Style="{StaticResource PrimaryButton}" Margin="0,0,5,5" Padding="9,5" Click="BtnCopyOemKey_Click" />
-                                </WrapPanel>
+                            <!-- Group 2: Disks, Power & Terminal -->
+                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                <TextBlock Text="DISKS, POWER &amp; TERMINAL" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,7" />
+                                <UniformGrid Columns="2">
+                                    <Button Content="💾 Disk Mgmt" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="diskmgmt.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🧹 Defrag / Trim" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="dfrgui.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🗑️ Disk Cleanup" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="cleanmgr.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🔋 Power Options" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="powercfg.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="⬛ Terminal / CMD" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="cmd.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🔑 Copy OEM Key" Style="{StaticResource PrimaryButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Click="BtnCopyOemKey_Click" />
+                                    <Button Content="🩺 Perf Monitor" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,0" Padding="9,6" Tag="perfmon.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🗂️ Disk Explorer" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,0" Padding="9,6" Tag="explorer.exe" Click="BtnLaunchTool_Click" />
+                                </UniformGrid>
                             </StackPanel>
 
                             <!-- Group 3: Network & Settings -->
                             <StackPanel Grid.Column="2">
-                                <TextBlock Text="NETWORK &amp; SETTINGS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,6" />
-                                <WrapPanel>
-                                    <Button Content="Network Adapters" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ncpa.cpl" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Firewall" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="wf.msc" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Windows Update" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ms-settings:windowsupdate" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Installed Apps" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="ms-settings:appsfeatures" Click="BtnLaunchTool_Click" />
-                                    <Button Content="System Properties" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="sysdm.cpl" Click="BtnLaunchTool_Click" />
-                                    <Button Content="Control Panel" Style="{StaticResource ActionButton}" Margin="0,0,5,5" Padding="9,5" Tag="control.exe" Click="BtnLaunchTool_Click" />
-                                </WrapPanel>
+                                <TextBlock Text="NETWORK &amp; SETTINGS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,7" />
+                                <UniformGrid Columns="2">
+                                    <Button Content="🌐 Net Adapters" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="ncpa.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🔥 Firewall" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="wf.msc" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🔄 Windows Update" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="ms-settings:windowsupdate" Click="BtnLaunchTool_Click" />
+                                    <Button Content="📦 Installed Apps" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="ms-settings:appsfeatures" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🖥️ System Props" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,5" Padding="9,6" Tag="sysdm.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🎛️ Control Panel" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,5" Padding="9,6" Tag="control.exe" Click="BtnLaunchTool_Click" />
+                                    <Button Content="🔊 Sound Settings" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,5,0" Padding="9,6" Tag="mmsys.cpl" Click="BtnLaunchTool_Click" />
+                                    <Button Content="📅 Date &amp; Time" Style="{StaticResource ActionButton}" HorizontalContentAlignment="Left" Margin="0,0,0,0" Padding="9,6" Tag="timedate.cpl" Click="BtnLaunchTool_Click" />
+                                </UniformGrid>
                             </StackPanel>
                         </Grid>
                     </Border>
