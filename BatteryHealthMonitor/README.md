@@ -1,40 +1,45 @@
-# Monitor Zdrowia Baterii (BatteryHealthMonitor)
+> 🇬🇧 **English** | [🇵🇱 Polski](README.pl.md)
 
-> **Ultralekka aplikacja portable (~163 KB bazowo / ~207 KB z ikoną `.ico` i PL/EN)** — działa od razu na każdym **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, zero pobierania runtime'ów, błyskawiczny start.
+# Battery Health Monitor (BatteryHealthMonitor)
 
-## Podgląd interfejsu
+> **Ultra-lightweight portable Windows utility (~208 KB)** — runs instantly on every **Windows 10 and Windows 11** PC using the built-in **`.NET Framework 4.8`**. Zero installer, zero runtime downloads, instant launch.
 
-### Przegląd
-![Przegląd](screenshots/01-przeglad.png)
+## Screenshots
 
-### Czas pracy i prognozy
-![Czas pracy i prognozy](screenshots/02-czas-pracy.png)
+### Overview
+![Overview](screenshots/01-przeglad.png)
 
-### Historia i raport
-![Historia i raport](screenshots/03-historia.png)
+### Runtime & Forecast
+![Runtime & Forecast](screenshots/02-czas-pracy.png)
 
-### Szczegóły i zasilanie
-![Szczegóły i zasilanie](screenshots/04-szczegoly.png)
+### History & Report
+![History & Report](screenshots/03-historia.png)
 
-## Najważniejsze funkcje
-- **Ocena zdrowia i zużycia baterii (%)** z płynnie animowanymi wskaźnikami pierścieniowymi.
-- **Zysk z nowej baterii** — pokazuje dokładnie, **o ile procent dłużej działałaby nowa bateria** (np. `Z 48,2 Wh na 57,0 Wh → +18,4% dłużej niż teraz`, `48,8 Wh → 67,0 Wh → +37,3%`).
-- **Baza zgodności modeli baterii** — gdy firmware/ACPI zwraca tylko ogólną nazwę (np. `ASUS Battery`), aplikacja automatycznie dopasowuje kod zamiennika (np. **`C41N1904`**, a także popularne serie ASUS, Dell, Lenovo i HP).
-- **Identyfikacja komputera i baterii** — odczyt przez **SMBIOS (`RSMB`)**, **Rejestr Windows** oraz **Win32 `IOCTL_BATTERY_*`** (producent, model, seria, SKU, S/N, płyta główna, BIOS, chemia, napięcie, Wh/mWh).
-- **Jedno pole do kopiowania i wyszukiwania zamiennika** — gotowe zapytanie + przyciski **Kopiuj pole**, **Kopiuj wszystko** oraz **Szukaj w Google**.
-- **Ikona w zasobniku systemowym (tray)** — dynamiczny procent naładowania, kolorowy wskaźnik i chmurka z parametrami po najechaniu myszką.
-- **Dwa języki: Polski / English** — wykrywane automatycznie na podstawie języka systemu Windows, z przełącznikiem **`EN / PL`** w prawym górnym rogu.
-- **Własna ikona aplikacji** (`Assets/app.ico`, rozdzielczości 16–256 px).
-- **Responsywny widok bez przewijania** dopasowujący się do rozmiaru okna.
-- **Prognozowanie czasu pracy i degradacji** — scenariusze (`Obecna 100%` vs `Nowa 100%`), czas do pełnego naładowania (CC/CV), tempo zużycia (%/rok, czas do 80%).
-- **Integracja z `powercfg /batteryreport /xml`** — historia pojemności, sesje zasilania, generowanie raportu HTML oraz eksport CSV.
-- **Tryb Demo** — do podglądu na komputerach stacjonarnych i maszynach wirtualnych bez baterii.
+### Details & Power
+![Details & Power](screenshots/04-szczegoly.png)
 
-## Polecana wersja (Portable — zero instalacji)
+## Key Features
+- **Battery health & wear (%)** with smoothly animated glowing ring gauges.
+- **New battery runtime gain** — shows exactly **how much longer a brand-new battery would last** (e.g. `48.8 Wh → 67.3 Wh → ~38% longer than now`).
+- **Battery compatibility database** — when ACPI firmware only reports a generic string (like `ASUS Battery`), the app automatically resolves common replacement part numbers (e.g. **`C41N1904`**, plus popular ASUS, Dell, Lenovo, and HP series).
+- **Full device & battery identity** — reads **SMBIOS (`RSMB`)**, **Windows Registry**, and **Win32 `IOCTL_BATTERY_*`** (manufacturer, model, family, SKU, serial number, motherboard, BIOS, chemistry, voltage, Wh/mWh).
+- **One-field replacement lookup** — editable pre-filled search box with device + battery model plus **Copy field**, **Copy all**, and **Search Google** buttons.
+- **System tray icon** — dynamic battery percentage icon with color status and hover tooltip.
+- **Bilingual UI (English / Polski)** — auto-detected from Windows UI language with a live **`EN / PL`** toggle button.
+- **Custom multi-size icon** (`Assets/app.ico`, 16–256 px).
+- **Zero-scroll responsive layout** that adapts automatically to the window size.
+- **Runtime & degradation forecasts** — usage scenarios (`Current 100%` vs `New 100%`), time to full charge (CC/CV), wear rate (%/year, projected time to 80%).
+- **Windows `powercfg /batteryreport /xml` integration** — capacity history curve, recent power sessions, HTML report generator, and CSV export.
+- **Demo Mode** — preview all charts and forecasts on desktop PCs or VMs without a physical battery.
+
+## Build (Portable — zero installation)
 
 ```powershell
 dotnet build BatteryHealthMonitor.csproj -c Release -o publish\ultra-portable
 ```
 
-Uruchom wygenerowany plik `publish\ultra-portable\BatteryHealthMonitor.exe` — to wszystko!  
-*(Wersja z ikoną i PL/EN zajmuje ok. **207 KB**, wcześniejsza wersja bez zasobów ikony i tłumaczeń **163 KB** — ponad **350–445× mniej** niż paczka self-contained .NET 9 ~74 MB.)*
+Run `publish\ultra-portable\BatteryHealthMonitor.exe` — that's it!  
+*(~208 KB including embedded `.ico` and EN/PL localization; earlier minimal build was 163 KB — over 350–445× smaller than a self-contained .NET 9 WPF bundle.)*
+
+---
+**Author:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)
