@@ -640,7 +640,21 @@ public static class WifiScannerService
         ["CC:50:E3"] = "Espressif ESP", ["D8:BF:C0"] = "Espressif ESP", ["24:62:AB"] = "Espressif ESP",
         ["30:B5:C2"] = "TP-Link", ["50:3E:AA"] = "TP-Link", ["98:48:27"] = "TP-Link", ["A4:2B:B0"] = "TP-Link",
         ["00:26:B6"] = "Askey / ISP", ["40:16:7E"] = "ASUS", ["78:24:AF"] = "ASUS", ["9C:5C:8E"] = "ASUS",
-        ["18:A6:F7"] = "TP-Link", ["C4:6E:1F"] = "TP-Link", ["F8:1A:67"] = "TP-Link", ["E0:D3:1A"] = "Cisco"
+        ["18:A6:F7"] = "TP-Link", ["C4:6E:1F"] = "TP-Link", ["F8:1A:67"] = "TP-Link", ["E0:D3:1A"] = "Cisco",
+        ["A0:D0:5B"] = "Samsung", ["30:13:8B"] = "HP / Consumer", ["D8:8C:79"] = "Google Nest / Chromecast",
+        ["00:1A:11"] = "Google", ["3C:5A:B4"] = "Google", ["F4:F5:E8"] = "Google", ["D4:F5:47"] = "Google",
+        ["00:16:6C"] = "Samsung", ["1C:AF:05"] = "Samsung", ["34:23:BA"] = "Samsung", ["5C:0A:5B"] = "Samsung", ["88:32:9B"] = "Samsung",
+        ["00:26:AB"] = "Seiko Epson", ["00:25:00"] = "Apple", ["28:CF:E9"] = "Apple", ["38:C9:86"] = "Apple", ["64:B0:A6"] = "Apple",
+        ["7C:6D:62"] = "Apple", ["A8:86:DD"] = "Apple", ["BC:92:6B"] = "Apple", ["D0:23:DB"] = "Apple", ["F4:37:B7"] = "Apple",
+        ["00:0C:E7"] = "MediaTek", ["00:1E:C2"] = "Apple", ["00:23:DF"] = "Apple", ["18:E7:F4"] = "Apple",
+        ["14:98:77"] = "Apple", ["84:38:35"] = "Apple", ["98:01:A7"] = "Apple", ["DC:A9:04"] = "Apple",
+        ["00:21:6A"] = "Intel", ["00:24:D6"] = "Intel", ["34:13:E8"] = "Intel", ["5C:51:4F"] = "Intel", ["80:86:F2"] = "Intel",
+        ["AC:FD:CE"] = "Intel", ["F8:63:3F"] = "Intel", ["40:EC:99"] = "Intel", ["D0:AB:D5"] = "Intel",
+        ["00:0F:E2"] = "H3C / HP", ["00:17:A4"] = "HP", ["3C:D9:2B"] = "HP", ["9C:B6:54"] = "HP", ["E4:11:5B"] = "HP",
+        ["00:1C:BF"] = "Intel", ["00:1D:E0"] = "Intel", ["10:BF:48"] = "ASUS", ["74:D0:2B"] = "ASUS", ["D4:5D:64"] = "ASUS",
+        ["00:08:9B"] = "QNAP NAS", ["00:11:32"] = "Synology NAS", ["90:09:D0"] = "Synology NAS",
+        ["B8:27:EB"] = "Raspberry Pi", ["2C:CF:67"] = "Raspberry Pi 5", ["D8:3A:DD"] = "Raspberry Pi",
+        ["00:E0:4C"] = "Realtek", ["54:04:A6"] = "ASUS", ["18:31:BF"] = "ASUS", ["B0:6E:BF"] = "ASUS"
     };
 
     public static string LookupVendorPublic(string mac) => LookupVendor(mac);
