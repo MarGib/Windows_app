@@ -608,6 +608,33 @@ public partial class MainWindow : Window
     private void BtnOpenLogFolder_Click(object sender, RoutedEventArgs e) { try { Process.Start("explorer.exe", AppDomain.CurrentDomain.BaseDirectory); } catch { } }
     private void BtnFlushDns_Click(object sender, RoutedEventArgs e) { try { Process.Start(new ProcessStartInfo("cmd.exe", "/k ipconfig /flushdns") { UseShellExecute = true }); } catch { } }
     private async void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e) => GridProfiles.ItemsSource = await Task.Run(() => WifiScannerService.GetSavedProfiles());
+
+    // SECURITY AUDIT & LAN ARP
+    private async Task RunSecurityAuditAsync()
+    {
+        WifiProfileDetails? activeProfile = null;
+        if (_connection.IsConnected && !string.IsNullOrWhiteSpace(_connection.ProfileName) && _connection.ProfileName != "—")
+        {
+            activeProfile = await Task.Run(() => WifiScannerService.GetProfileDetails(_connection.ProfileName));
+        }
+        var res = SecurityAuditService.RunAudit(_connection, _networks, activeProfile, _rogueWarnings);
+        TxtSecScore.Text = $"{res.Score} / 100";
+        TxtSecGrade.Text = $"Security Grade: {res.Grade}";
+        TxtSecSummary.Text = res.Summary;
+        GridSecurityFindings.ItemsSource = res.Findings;
+        await RefreshLanArpAsync();
+        TxtFooterStatus.Text = $"Security audit complete: {res.Score}/100 ({res.Grade})";
+    }
+
+    private async Task RefreshLanArpAsync()
+    {
+        var lan = await SecurityAuditService.GetLanArpDevicesAsync();
+        GridLanDevices.ItemsSource = lan;
+        TxtLanHeader.Text = $"Local Network Devices — ARP Neighbor Table ({lan.Count} device(s))";
+    }
+
+    private async void BtnRunSecurityAudit_Click(object sender, RoutedEventArgs e) => await RunSecurityAuditAsync();
+    private async void BtnRefreshLanArp_Click(object sender, RoutedEventArgs e) => await RefreshLanArpAsync();
     private void BtnToTray_Click(object sender, RoutedEventArgs e) { Hide(); ShowInTaskbar = false; }
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme, save: true);
 
@@ -711,6 +738,11 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "04-bluetooth-live.png"));
 
         MainTabControl.SelectedIndex = 5;
+        await RunSecurityAuditAsync();
+        await Task.Delay(350);
+        SavePng(Path.Combine(outDir, "09-security-audit.png"));
+
+        MainTabControl.SelectedIndex = 6;
         if (GridProfiles.Items.Count > 0) GridProfiles.SelectedIndex = 0;
         await Task.Delay(1000);
         SavePng(Path.Combine(outDir, "05-wifi-tools.png"));

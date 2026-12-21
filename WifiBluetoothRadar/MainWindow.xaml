@@ -386,7 +386,72 @@
                 </Grid>
             </TabItem>
 
-            <!-- TAB 6: WI-FI TOOLS, JITTER, BACKUP & QR -->
+            <!-- TAB 6: SECURITY AUDIT & LAN ARP -->
+            <TabItem x:Name="TabSecurity" Header="Security Audit">
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="1.2*" />
+                        <RowDefinition Height="0.9*" />
+                    </Grid.RowDefinitions>
+
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                        <DockPanel>
+                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                <Button Content="↻ Run Security Audit" Style="{StaticResource PrimaryButton}" Padding="11,5" Margin="0,0,6,0" Click="BtnRunSecurityAudit_Click" />
+                                <Button Content="↻ Refresh LAN (ARP)" Style="{StaticResource ActionButton}" Padding="10,5" Click="BtnRefreshLanArp_Click" />
+                            </WrapPanel>
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource AccentGreen}" BorderThickness="1.5" CornerRadius="8" Padding="12,5" Margin="0,0,12,0">
+                                    <TextBlock x:Name="TxtSecScore" Text="— / 100" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
+                                </Border>
+                                <StackPanel VerticalAlignment="Center">
+                                    <TextBlock x:Name="TxtSecGrade" Text="Click Run Security Audit to evaluate your Wi-Fi" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock x:Name="TxtSecSummary" Text="Checks encryption, cipher, password strength (local only), DNS, Rogue AP &amp; LAN devices." FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock Grid.Row="0" Text="Security Findings &amp; Hardening Checklist (Your Own Network)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="GridSecurityFindings" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="66" />
+                                    <DataGridTextColumn Header="Check" Binding="{Binding Check}" Width="190" />
+                                    <DataGridTextColumn Header="Details" Binding="{Binding Detail}" Width="290" />
+                                    <DataGridTextColumn Header="Recommendation" Binding="{Binding Recommendation}" Width="*" MinWidth="220" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+
+                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <TextBlock x:Name="TxtLanHeader" Grid.Row="0" Text="Local Network Devices (ARP Neighbor Table)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
+                            <DataGrid x:Name="GridLanDevices" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="IP Address" Binding="{Binding IpAddress}" Width="140" />
+                                    <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="155" />
+                                    <DataGridTextColumn Header="Vendor (OUI)" Binding="{Binding Vendor}" Width="220" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 7: WI-FI TOOLS, JITTER, BACKUP & QR -->
             <TabItem x:Name="TabTools" Header="Wi-Fi Tools">
                 <Grid Margin="0,4,0,0">
                     <Grid.ColumnDefinitions>
