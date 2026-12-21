@@ -299,7 +299,32 @@ public partial class MainWindow : Window
         ApplyFilter();
         ApplyDriverFilter();
         GridRam.ItemsSource = s.RamSticks;
-        GridSlots.ItemsSource = s.Slots;
+
+        bool allSoldered = populated.Count > 0 && populated.All(p => p.FormFactor.Contains("Soldered"));
+        int emptySlots = s.RamSticks.Count(p => !p.IsPopulated);
+        if (allSoldered)
+            TxtRamUpgradeNote.Text = $"⚠ RAM soldered onto motherboard ({populated.Count} chips × {populated[0].CapacityGb:0.#} GB) — not upgradeable";
+        else if (emptySlots > 0)
+            TxtRamUpgradeNote.Text = $"✓ {emptySlots} empty slot(s) available (Max: {s.MaxMemoryCapacityMb / 1024.0:0.#} GB)";
+        else
+            TxtRamUpgradeNote.Text = $"Max supported: {(s.MaxMemoryCapacityMb > 0 ? $"{s.MaxMemoryCapacityMb / 1024.0:0.#} GB" : "—")} • {populated.Count} module(s)";
+
+        if (s.Slots.Count > 0)
+        {
+            TxtSlotsHeader.Text = $"Expansion Slots (SMBIOS Type 9) — {s.Slots.Count} slot(s)";
+            GridSlots.ItemsSource = s.Slots;
+        }
+        else
+        {
+            TxtSlotsHeader.Text = "Motherboard & Firmware Details (OEM firmware does not publish SMBIOS Type 9 expansion slots)";
+            GridSlots.ItemsSource = new List<SystemSlotInfo>
+            {
+                new() { Designation = "Motherboard", SlotType = $"{s.BoardManufacturer} {s.BoardProduct}", Usage = $"S/N: {(string.IsNullOrWhiteSpace(s.BoardSerial) ? "—" : s.BoardSerial)}" },
+                new() { Designation = "BIOS / UEFI", SlotType = $"{s.BiosVendor} {s.BiosVersion}", Usage = $"Date: {s.BiosReleaseDate} • SMBIOS {s.SmbiosVersion}" },
+                new() { Designation = "Memory Controller", SlotType = $"{populated.FirstOrDefault()?.MemoryType ?? "RAM"} @ {populated.FirstOrDefault()?.SpeedMhz ?? 0} MT/s", Usage = $"Max array: {(s.MaxMemoryCapacityMb > 0 ? $"{s.MaxMemoryCapacityMb / 1024.0:0.#} GB" : "—")}" },
+                new() { Designation = "Storage Interface", SlotType = s.PhysicalDisksDetailed.FirstOrDefault()?.BusType ?? "NVMe / SATA", Usage = s.PhysicalDisksDetailed.FirstOrDefault()?.Model ?? "—" }
+            };
+        }
         GridVolumes.ItemsSource = s.Volumes;
         GridGpus.ItemsSource = s.Gpus;
         GridNetwork.ItemsSource = s.NetworkAdapters;
