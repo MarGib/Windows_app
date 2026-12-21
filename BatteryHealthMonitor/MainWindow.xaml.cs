@@ -43,6 +43,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        ApplyLanguage();
+        LocalizationService.LanguageChanged += () => Dispatcher.Invoke(() =>
+        {
+            ApplyLanguage();
+            UpdateUi();
+            _trayService.Update(_currentSummary, _currentAssessment);
+        });
 
         _trayService.RestoreRequested += () => Dispatcher.Invoke(RestoreFromTray);
         _trayService.RefreshRequested += () => Dispatcher.Invoke(async () =>
@@ -113,6 +120,39 @@ public partial class MainWindow : Window
     }
 
     private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e) => HideToTray();
+
+    private void BtnToggleLanguage_Click(object sender, RoutedEventArgs e) => LocalizationService.Toggle();
+
+    private void ApplyLanguage()
+    {
+        Title = LocalizationService.T("WindowTitle");
+        TxtAppTitle.Text = LocalizationService.T("AppTitle");
+        BtnToggleLanguage.Content = LocalizationService.T("LangButton");
+        BtnToggleLanguage.ToolTip = LocalizationService.T("LangTooltip");
+        BtnToggleDemo.Content = _demoMode ? LocalizationService.T("DemoOn") : LocalizationService.T("DemoOff");
+        BtnExportCsv.Content = LocalizationService.T("ExportCsv");
+        BtnMinimizeTray.Content = LocalizationService.T("ToTray");
+        BtnRefresh.Content = LocalizationService.T("Refresh");
+
+        TabOverview.Header = LocalizationService.T("TabOverview");
+        TabRuntime.Header = LocalizationService.T("TabRuntime");
+        TabHistory.Header = LocalizationService.T("TabHistory");
+        TabDetails.Header = LocalizationService.T("TabDetails");
+        TabTips.Header = LocalizationService.T("TabTips");
+
+        TxtHealthTitle.Text = LocalizationService.T("HealthTitle");
+        TxtChargeTitle.Text = LocalizationService.T("ChargeTitle");
+        TxtWearTitle.Text = LocalizationService.T("WearTitle");
+        TxtCapacityTitle.Text = LocalizationService.T("CapacityTitle");
+        TxtPowerVoltTempTitle.Text = LocalizationService.T("PowerVoltTempTitle");
+        TxtLookupTitle.Text = LocalizationService.T("LookupTitle");
+        BtnCopyField.Content = LocalizationService.T("CopyField");
+        BtnCopyAll.Content = LocalizationService.T("CopyAll");
+        BtnSearchGoogle.Content = LocalizationService.T("SearchGoogle");
+        TxtOverallScoreTitle.Text = LocalizationService.T("OverallScore");
+        TxtLiveChartTitle.Text = LocalizationService.T("LiveChartTitle");
+        TxtFooterStatus.Text = LocalizationService.T("FooterReady");
+    }
 
     private bool _isCapturingScreenshots;
 
@@ -421,8 +461,8 @@ public partial class MainWindow : Window
         var s = _currentSummary;
         var a = _currentAssessment;
 
-        TxtLastUpdated.Text = $"Ostatnia aktualizacja: {s.CapturedAt:HH:mm:ss}";
-        TxtActiveScheme.Text = $"Plan: {s.ActivePowerSchemeName}";
+        TxtLastUpdated.Text = $"{LocalizationService.T("LastUpdated")}: {s.CapturedAt:HH:mm:ss}";
+        TxtActiveScheme.Text = $"{LocalizationService.T("PlanPrefix")}: {s.ActivePowerSchemeName}";
 
         // Clean rectangular header power source badge
         Color dotColor = s.IsOnAcPower
@@ -430,8 +470,8 @@ public partial class MainWindow : Window
             : (s.OverallChargePercent < 20 ? Color.FromRgb(0xEF, 0x44, 0x44) : Color.FromRgb(0x22, 0xC5, 0x5E));
         DotPowerSource.Fill = new SolidColorBrush(dotColor);
         TxtPowerSourceBadge.Text = s.IsSimulated
-            ? (s.IsOnAcPower ? "DEMO • Zasilacz AC" : "DEMO • Bateria")
-            : (s.IsOnAcPower ? "Zasilacz AC" : "Praca na baterii");
+            ? (s.IsOnAcPower ? LocalizationService.T("DemoAc") : LocalizationService.T("DemoDc"))
+            : (s.IsOnAcPower ? LocalizationService.T("AcSource") : LocalizationService.T("DcSource"));
 
         // Identification & single replacement search box
         var id = s.DeviceIdentity;
@@ -469,7 +509,9 @@ public partial class MainWindow : Window
         {
             BannerStatus.Visibility = Visibility.Visible;
             TxtBannerMessage.Text = s.StatusMessage;
-            BtnBannerAction.Content = _demoMode ? "Wróć do danych na żywo" : "Włącz tryb Demo";
+            BtnBannerAction.Content = _demoMode
+                ? LocalizationService.T("BannerReturnLive")
+                : LocalizationService.T("BannerEnableDemo");
         }
         else
         {
@@ -551,22 +593,26 @@ public partial class MainWindow : Window
 
             if (s.IsOnAcPower && a.TimeToFullCharge.HasValue)
             {
-                TxtKpiRuntimeTitle.Text = "CZAS DO PEŁNEGO NAŁADOWANIA";
+                TxtKpiRuntimeTitle.Text = LocalizationService.T("TimeToFullTitle");
                 TxtKpiRuntime.Text = RuntimeEstimate.FormatDuration(a.TimeToFullCharge.Value);
-                TxtKpiRuntimeSub.Text = "Z uwzględnieniem spowolnienia CC/CV";
+                TxtKpiRuntimeSub.Text = LocalizationService.IsEnglish ? "Including CC/CV taper" : "Z uwzględnieniem spowolnienia CC/CV";
             }
             else if (s.IsOnAcPower)
             {
-                TxtKpiRuntimeTitle.Text = "ZASILANIE SIECIOWE (AC)";
-                TxtKpiRuntime.Text = s.OverallChargePercent >= 98 ? "Naładowano" : "Podłączona";
-                TxtKpiRuntimeSub.Text = "Brak aktywnego rozładowywania";
+                TxtKpiRuntimeTitle.Text = LocalizationService.T("AcTitle");
+                TxtKpiRuntime.Text = s.OverallChargePercent >= 98
+                    ? (LocalizationService.IsEnglish ? "Full" : "Naładowano")
+                    : (LocalizationService.IsEnglish ? "Plugged in" : "Podłączona");
+                TxtKpiRuntimeSub.Text = LocalizationService.IsEnglish ? "Not actively discharging" : "Brak aktywnego rozładowywania";
             }
             else
             {
-                TxtKpiRuntimeTitle.Text = "SZACOWANY CZAS PRACY";
+                TxtKpiRuntimeTitle.Text = LocalizationService.T("RuntimeTitle");
                 var currentEst = a.RuntimeEstimates.FirstOrDefault(e => e.Scenario.StartsWith("Bieżące"));
                 TxtKpiRuntime.Text = currentEst?.RemainingLabel ?? "—";
-                TxtKpiRuntimeSub.Text = currentEst != null ? $"Przy obciążeniu ~{currentEst.PowerWatts:0.0} W" : "Obliczanie...";
+                TxtKpiRuntimeSub.Text = currentEst != null
+                    ? (LocalizationService.IsEnglish ? $"At ~{currentEst.PowerWatts:0.0} W load" : $"Przy obciążeniu ~{currentEst.PowerWatts:0.0} W")
+                    : "...";
             }
 
             TxtKpiCapacity.Text = $"{s.TotalFullChargedCapacityMwh:N0} / {s.TotalDesignCapacityMwh:N0} mWh";
