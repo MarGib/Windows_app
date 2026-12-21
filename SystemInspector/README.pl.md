@@ -2,7 +2,7 @@
 
 # System Inspector (SystemInspector)
 
-> **[⬇ Pobierz SystemInspector.exe (Portable, ~185 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — działa od razu na **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, bez powolnego WMI — pełny skan **ponad 170 parametrów sprzętu i sterowników w ~135 ms**.
+> **[⬇ Pobierz SystemInspector.exe (Portable, ~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — działa od razu na **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, bez powolnego WMI — pełny skan **ponad 170 parametrów sprzętu i sterowników w ~150 ms**.
 
 ## Podgląd interfejsu
 
@@ -20,6 +20,9 @@
 
 ### Menedżer procesów (CPU%, IO KB/s, Parent PID, End Tree, priorytety)
 ![Processes](screenshots/06-processes.png)
+
+### Diagnostyka (zdrowie dysków, test pamięci RAM, test prędkości sieci)
+![Diagnostics](screenshots/08-diagnostics.png)
 
 ### Karty sieciowe i otwarte porty TCP
 ![Network & Ports](screenshots/07-network-ports.png)

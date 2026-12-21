@@ -120,6 +120,7 @@ public partial class MainWindow : Window
         TabStorageGpu.Header = LocalizationService.T("TabStorageGpu");
         TabDrivers.Header = LocalizationService.T("TabDrivers");
         TabProcesses.Header = LocalizationService.T("TabProcesses");
+        TabDiagnostics.Header = LocalizationService.T("TabDiagnostics");
         TabNetwork.Header = LocalizationService.T("TabNetwork");
         TabTools.Header = LocalizationService.T("TabTools");
 
@@ -174,6 +175,82 @@ public partial class MainWindow : Window
         var ports = NetworkPortsAndCleanService.GetActiveTcpConnections();
         GridPorts.ItemsSource = ports;
         TxtFooterStatus.Text = $"Found {ports.Count} active TCP connection(s)";
+    }
+
+    private async void BtnCheckDisks_Click(object sender, RoutedEventArgs e)
+    {
+        BtnCheckDisks.IsEnabled = false;
+        TxtFooterStatus.Text = "Checking physical disks & volume health...";
+        try
+        {
+            var items = await DiagnosticsService.CheckDiskHealthAsync(_snapshot);
+            GridDiskHealth.ItemsSource = items;
+            TxtFooterStatus.Text = $"Checked {items.Count} disk/volume entry(ies)";
+        }
+        finally
+        {
+            BtnCheckDisks.IsEnabled = true;
+        }
+    }
+
+    private async void BtnRunRamTest_Click(object sender, RoutedEventArgs e)
+    {
+        BtnRunRamTest.IsEnabled = false;
+        TxtRamTestResult.Text = "Testing 64 MB buffer with 3 bit patterns (0xAA, 0x55, XOR)...";
+        try
+        {
+            var res = await DiagnosticsService.RunQuickRamCheckAsync(64);
+            TxtRamTestResult.Text = res.Summary;
+            TxtFooterStatus.Text = res.Summary;
+        }
+        finally
+        {
+            BtnRunRamTest.IsEnabled = true;
+        }
+    }
+
+    private void BtnLaunchMdsched_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            Process.Start(new ProcessStartInfo("mdsched.exe") { UseShellExecute = true });
+            TxtFooterStatus.Text = "Launched Windows Memory Diagnostic (mdsched.exe)";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Windows Memory Diagnostic", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async void BtnRunSpeedTest_Click(object sender, RoutedEventArgs e)
+    {
+        BtnRunSpeedTest.IsEnabled = false;
+        TxtSpeedMbps.Text = "...";
+        TxtSpeedMbSec.Text = "";
+        TxtSpeedPing.Text = "Ping: ...";
+        var progress = new Progress<string>(msg => TxtSpeedStatus.Text = msg);
+        try
+        {
+            var res = await DiagnosticsService.RunSpeedTestAsync(progress);
+            if (res.Success)
+            {
+                TxtSpeedPing.Text = res.PingMs >= 0 ? $"Ping: {res.PingMs:0} ms" : "Ping: n/a";
+                TxtSpeedMbps.Text = $"{res.DownloadMbps:0.0} Mbps";
+                TxtSpeedMbSec.Text = $"({res.DownloadMbPerSec:0.0} MB/s)";
+                TxtSpeedStatus.Text = $"Downloaded {res.DownloadedMb:0.0} MB in {res.DurationMs / 1000.0:0.0} s • {res.Server}";
+                TxtFooterStatus.Text = $"Speed test: {res.DownloadMbps:0.0} Mbps, Ping {(res.PingMs >= 0 ? $"{res.PingMs:0} ms" : "n/a")}";
+            }
+            else
+            {
+                TxtSpeedMbps.Text = "Offline";
+                TxtSpeedStatus.Text = res.ErrorMessage;
+                TxtFooterStatus.Text = $"Speed test failed: {res.ErrorMessage}";
+            }
+        }
+        finally
+        {
+            BtnRunSpeedTest.IsEnabled = true;
+        }
     }
 
     private void BtnCleanTemp_Click(object sender, RoutedEventArgs e)
@@ -261,6 +338,8 @@ public partial class MainWindow : Window
 
         TxtSumRam.Text = $"{s.TotalRamGb:0.0} GB RAM";
         BarRamUsage.Value = Math.Min(100, Math.Max(0, s.RamUsagePercent));
+        BarDiagRam.Value = BarRamUsage.Value;
+        TxtDiagRamUsage.Text = $"{s.UsedRamGb:0.0} / {s.TotalRamGb:0.0} GB ({s.RamUsagePercent:0}%)";
         var populated = s.RamSticks.Where(r => r.IsPopulated).ToList();
         string stickLine = populated.Count > 0
             ? string.Join(", ", populated.Select(p => $"{p.CapacityGb:0.#}GB {p.MemoryType}@{p.SpeedMhz}"))
@@ -781,11 +860,18 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "06-processes.png"));
 
         MainTabControl.SelectedIndex = 6;
+        GridDiskHealth.ItemsSource = await DiagnosticsService.CheckDiskHealthAsync(_snapshot);
+        var ramRes = await DiagnosticsService.RunQuickRamCheckAsync(64);
+        TxtRamTestResult.Text = ramRes.Summary;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "08-diagnostics.png"));
+
+        MainTabControl.SelectedIndex = 7;
         GridPorts.ItemsSource = NetworkPortsAndCleanService.GetActiveTcpConnections();
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "07-network-ports.png"));
 
-        MainTabControl.SelectedIndex = 7;
+        MainTabControl.SelectedIndex = 8;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "05-tools-wifi.png"));
 

@@ -374,7 +374,85 @@
                 </Border>
             </TabItem>
 
-            <!-- TAB 7: NETWORK & OPEN PORTS -->
+            <!-- TAB 7: DIAGNOSTICS (DISK HEALTH, RAM TEST, SPEED TEST) -->
+            <TabItem x:Name="TabDiagnostics" Header="Diagnostics">
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="1*" />
+                            <ColumnDefinition Width="1*" />
+                        </Grid.ColumnDefinitions>
+
+                        <!-- RAM Health & Pattern Test -->
+                        <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="RAM HEALTH &amp; INTEGRITY TEST" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtDiagRamUsage" Text="— / — GB" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <ProgressBar x:Name="BarDiagRam" Height="8" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="{DynamicResource BgBadge}" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,10" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <Button x:Name="BtnRunRamTest" Content="▶ Quick RAM Test (64 MB)" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnRunRamTest_Click" />
+                                    <Button Content="Windows Memory Diag." Style="{StaticResource ActionButton}" Click="BtnLaunchMdsched_Click" ToolTip="Launch built-in mdsched.exe (requires reboot)" />
+                                </StackPanel>
+                                <TextBlock x:Name="TxtRamTestResult" Text="Writes &amp; verifies 3 bit patterns (0xAA, 0x55, XOR) in a 64 MB buffer to detect memory errors and measure throughput." FontSize="11.5" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" LineHeight="17" />
+                            </StackPanel>
+                        </Border>
+
+                        <!-- Network Speed Test -->
+                        <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="NETWORK SPEED TEST" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="TxtSpeedPing" Text="Ping: — ms" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,8">
+                                    <TextBlock x:Name="TxtSpeedMbps" Text="— Mbps" FontSize="26" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Bottom" />
+                                    <TextBlock x:Name="TxtSpeedMbSec" Text="" FontSize="12.5" Foreground="{DynamicResource AccentBlue}" Margin="10,0,0,5" VerticalAlignment="Bottom" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                                    <Button x:Name="BtnRunSpeedTest" Content="▶ Run Speed Test (10 MB)" Style="{StaticResource PrimaryButton}" Margin="0,0,8,0" Click="BtnRunSpeedTest_Click" />
+                                    <TextBlock x:Name="TxtSpeedStatus" Text="Cloudflare Edge • TLS 1.2" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
+
+                    <!-- Disk Health & Space Status -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <TextBlock Text="Disk Health &amp; Volume Status (Physical + SMART + Free Space)" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                <Button x:Name="BtnCheckDisks" Content="↻ Check Disks" Style="{StaticResource PrimaryButton}" Padding="10,4" HorizontalAlignment="Right" Click="BtnCheckDisks_Click" />
+                            </Grid>
+                            <DataGrid x:Name="GridDiskHealth" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="ID" Binding="{Binding DeviceId}" Width="46" />
+                                    <DataGridTextColumn Header="Disk / Volume" Binding="{Binding Name}" Width="215" />
+                                    <DataGridTextColumn Header="Type / Bus" Binding="{Binding MediaBus}" Width="95" />
+                                    <DataGridTextColumn Header="Health" Binding="{Binding Health}" Width="82" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="92" />
+                                    <DataGridTextColumn Header="Size (GB)" Binding="{Binding SizeGb}" Width="76" />
+                                    <DataGridTextColumn Header="Temp" Binding="{Binding TempC}" Width="62" />
+                                    <DataGridTextColumn Header="Wear" Binding="{Binding WearPercent}" Width="58" />
+                                    <DataGridTextColumn Header="Note / Details" Binding="{Binding Note}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </TabItem>
+
+            <!-- TAB 8: NETWORK & OPEN PORTS -->
             <TabItem x:Name="TabNetwork" Header="Network">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>

@@ -104,7 +104,7 @@ public static class LocalizationService
             ["CopyAll"] = "Copy All", ["Rescan"] = "↻ Rescan", ["Bench"] = "⚡ Bench", ["Tray"] = "Tray",
             ["TabSummary"] = "Summary", ["TabAllSpecs"] = "All Specs (Search)", ["TabRamBoard"] = "RAM & Board",
             ["TabStorageGpu"] = "Storage & GPU", ["TabDrivers"] = "Drivers", ["TabProcesses"] = "Processes",
-            ["TabNetwork"] = "Network", ["TabTools"] = "Tools & Wi-Fi",
+            ["TabNetwork"] = "Network", ["TabDiagnostics"] = "Diagnostics", ["TabTools"] = "Tools & Wi-Fi",
             ["CardComputer"] = "COMPUTER & IDENTITY", ["CardCpu"] = "PROCESSOR (CPU)", ["CardRam"] = "MEMORY (RAM)",
             ["CardBoard"] = "MOTHERBOARD / BIOS / CMOS", ["CardStorageGpu"] = "STORAGE & GRAPHICS", ["CardOs"] = "OS / SECURITY / BATTERY",
             ["AuthorPrefix"] = "Author", ["Ready"] = "Ready"
@@ -115,7 +115,7 @@ public static class LocalizationService
             ["CopyAll"] = "Kopiuj wszystko", ["Rescan"] = "↻ Skanuj", ["Bench"] = "⚡ Test", ["Tray"] = "Zasobnik",
             ["TabSummary"] = "Podsumowanie", ["TabAllSpecs"] = "Wszystkie (Szukaj)", ["TabRamBoard"] = "RAM i płyta",
             ["TabStorageGpu"] = "Dyski i GPU", ["TabDrivers"] = "Sterowniki", ["TabProcesses"] = "Procesy",
-            ["TabNetwork"] = "Sieć i porty", ["TabTools"] = "Narzędzia i Wi-Fi",
+            ["TabNetwork"] = "Sieć i porty", ["TabDiagnostics"] = "Diagnostyka", ["TabTools"] = "Narzędzia i Wi-Fi",
             ["CardComputer"] = "KOMPUTER I IDENTYFIKACJA", ["CardCpu"] = "PROCESOR (CPU)", ["CardRam"] = "PAMIĘĆ (RAM)",
             ["CardBoard"] = "PŁYTA GŁÓWNA / BIOS / CMOS", ["CardStorageGpu"] = "DYSKI I GRAFIKA", ["CardOs"] = "SYSTEM / BEZPIECZEŃSTWO / BATERIA",
             ["AuthorPrefix"] = "Autor", ["Ready"] = "Gotowy"
@@ -126,7 +126,7 @@ public static class LocalizationService
             ["CopyAll"] = "Alles kop.", ["Rescan"] = "↻ Scannen", ["Bench"] = "⚡ Bench", ["Tray"] = "Tray",
             ["TabSummary"] = "Übersicht", ["TabAllSpecs"] = "Alle Daten", ["TabRamBoard"] = "RAM & Board",
             ["TabStorageGpu"] = "Speicher & GPU", ["TabDrivers"] = "Treiber", ["TabProcesses"] = "Prozesse",
-            ["TabNetwork"] = "Netzwerk", ["TabTools"] = "Tools & WLAN",
+            ["TabNetwork"] = "Netzwerk", ["TabDiagnostics"] = "Diagnose", ["TabTools"] = "Tools & WLAN",
             ["CardComputer"] = "COMPUTER & IDENTITÄT", ["CardCpu"] = "PROZESSOR (CPU)", ["CardRam"] = "ARBEITSSPEICHER (RAM)",
             ["CardBoard"] = "MAINBOARD / BIOS / CMOS", ["CardStorageGpu"] = "SPEICHER & GRAFIK", ["CardOs"] = "OS / SICHERHEIT / AKKU",
             ["AuthorPrefix"] = "Autor", ["Ready"] = "Bereit"
@@ -137,7 +137,7 @@ public static class LocalizationService
             ["CopyAll"] = "Tout copier", ["Rescan"] = "↻ Scanner", ["Bench"] = "⚡ Bench", ["Tray"] = "Tray",
             ["TabSummary"] = "Résumé", ["TabAllSpecs"] = "Tout voir", ["TabRamBoard"] = "RAM & Carte",
             ["TabStorageGpu"] = "Stockage & GPU", ["TabDrivers"] = "Pilotes", ["TabProcesses"] = "Processus",
-            ["TabNetwork"] = "Réseau", ["TabTools"] = "Outils & Wi-Fi",
+            ["TabNetwork"] = "Réseau", ["TabDiagnostics"] = "Diagnostic", ["TabTools"] = "Outils & Wi-Fi",
             ["CardComputer"] = "ORDINATEUR & IDENTITÉ", ["CardCpu"] = "PROCESSEUR (CPU)", ["CardRam"] = "MÉMOIRE (RAM)",
             ["CardBoard"] = "CARTE MÈRE / BIOS / CMOS", ["CardStorageGpu"] = "STOCKAGE & GRAPHIQUE", ["CardOs"] = "OS / SÉCURITÉ / BATTERIE",
             ["AuthorPrefix"] = "Auteur", ["Ready"] = "Prêt"
@@ -148,7 +148,7 @@ public static class LocalizationService
             ["CopyAll"] = "Copia tutto", ["Rescan"] = "↻ Scansiona", ["Bench"] = "⚡ Bench", ["Tray"] = "Tray",
             ["TabSummary"] = "Riepilogo", ["TabAllSpecs"] = "Tutte le spec.", ["TabRamBoard"] = "RAM & Scheda",
             ["TabStorageGpu"] = "Dischi & GPU", ["TabDrivers"] = "Driver", ["TabProcesses"] = "Processi",
-            ["TabNetwork"] = "Rete", ["TabTools"] = "Strumenti & Wi-Fi",
+            ["TabNetwork"] = "Rete", ["TabDiagnostics"] = "Diagnostica", ["TabTools"] = "Strumenti & Wi-Fi",
             ["CardComputer"] = "COMPUTER & IDENTITÀ", ["CardCpu"] = "PROCESSORE (CPU)", ["CardRam"] = "MEMORIA (RAM)",
             ["CardBoard"] = "SCHEDA MADRE / BIOS / CMOS", ["CardStorageGpu"] = "ARCHIVIAZIONE & GPU", ["CardOs"] = "OS / SICUREZZA / BATTERIA",
             ["AuthorPrefix"] = "Autore", ["Ready"] = "Pronto"
@@ -159,7 +159,7 @@ public static class LocalizationService
             ["CopyAll"] = "Copiar todo", ["Rescan"] = "↻ Escanear", ["Bench"] = "⚡ Bench", ["Tray"] = "Bandeja",
             ["TabSummary"] = "Resumen", ["TabAllSpecs"] = "Todo", ["TabRamBoard"] = "RAM y Placa",
             ["TabStorageGpu"] = "Discos y GPU", ["TabDrivers"] = "Controladores", ["TabProcesses"] = "Procesos",
-            ["TabNetwork"] = "Red", ["TabTools"] = "Herram. & Wi-Fi",
+            ["TabNetwork"] = "Red", ["TabDiagnostics"] = "Diagnóstico", ["TabTools"] = "Herram. & Wi-Fi",
             ["CardComputer"] = "EQUIPO E IDENTIDAD", ["CardCpu"] = "PROCESADOR (CPU)", ["CardRam"] = "MEMORIA (RAM)",
             ["CardBoard"] = "PLACA BASE / BIOS / CMOS", ["CardStorageGpu"] = "ALMACENAMIENTO Y GPU", ["CardOs"] = "SO / SEGURIDAD / BATERÍA",
             ["AuthorPrefix"] = "Autor", ["Ready"] = "Listo"
@@ -170,7 +170,7 @@ public static class LocalizationService
             ["CopyAll"] = "Alles kop.", ["Rescan"] = "↻ Scan", ["Bench"] = "⚡ Bench", ["Tray"] = "Tray",
             ["TabSummary"] = "Overzicht", ["TabAllSpecs"] = "Alle specs", ["TabRamBoard"] = "RAM & Bord",
             ["TabStorageGpu"] = "Opslag & GPU", ["TabDrivers"] = "Drivers", ["TabProcesses"] = "Processen",
-            ["TabNetwork"] = "Netwerk", ["TabTools"] = "Tools & Wi-Fi",
+            ["TabNetwork"] = "Netwerk", ["TabDiagnostics"] = "Diagnose", ["TabTools"] = "Tools & Wi-Fi",
             ["AuthorPrefix"] = "Auteur", ["Ready"] = "Klaar"
         },
         ["pt"] = new()
@@ -179,7 +179,7 @@ public static class LocalizationService
             ["CopyAll"] = "Copiar tudo", ["Rescan"] = "↻ Verificar", ["Bench"] = "⚡ Bench", ["Tray"] = "Bandeja",
             ["TabSummary"] = "Resumo", ["TabAllSpecs"] = "Tudo", ["TabRamBoard"] = "RAM & Placa",
             ["TabStorageGpu"] = "Discos & GPU", ["TabDrivers"] = "Drivers", ["TabProcesses"] = "Processos",
-            ["TabNetwork"] = "Rede", ["TabTools"] = "Ferram. & Wi-Fi",
+            ["TabNetwork"] = "Rede", ["TabDiagnostics"] = "Diagnóstico", ["TabTools"] = "Ferram. & Wi-Fi",
             ["AuthorPrefix"] = "Autor", ["Ready"] = "Pronto"
         },
         ["cs"] = new()
@@ -188,7 +188,7 @@ public static class LocalizationService
             ["CopyAll"] = "Kopírovat vše", ["Rescan"] = "↻ Skenovat", ["Bench"] = "⚡ Bench", ["Tray"] = "Lišta",
             ["TabSummary"] = "Přehled", ["TabAllSpecs"] = "Všechny údaje", ["TabRamBoard"] = "RAM & Deska",
             ["TabStorageGpu"] = "Disky & GPU", ["TabDrivers"] = "Ovladače", ["TabProcesses"] = "Procesy",
-            ["TabNetwork"] = "Síť & Porty", ["TabTools"] = "Nástroje & Wi-Fi",
+            ["TabNetwork"] = "Síť & Porty", ["TabDiagnostics"] = "Diagnostika", ["TabTools"] = "Nástroje & Wi-Fi",
             ["AuthorPrefix"] = "Autor", ["Ready"] = "Připraveno"
         },
         ["uk"] = new()
@@ -197,7 +197,7 @@ public static class LocalizationService
             ["CopyAll"] = "Копіювати все", ["Rescan"] = "↻ Сканувати", ["Bench"] = "⚡ Тест", ["Tray"] = "Трей",
             ["TabSummary"] = "Огляд", ["TabAllSpecs"] = "Усі параметри", ["TabRamBoard"] = "RAM & Плата",
             ["TabStorageGpu"] = "Диски & GPU", ["TabDrivers"] = "Драйвери", ["TabProcesses"] = "Процеси",
-            ["TabNetwork"] = "Мережа", ["TabTools"] = "Інструм. & Wi-Fi",
+            ["TabNetwork"] = "Мережа", ["TabDiagnostics"] = "Діагностика", ["TabTools"] = "Інструм. & Wi-Fi",
             ["AuthorPrefix"] = "Автор", ["Ready"] = "Готово"
         }
     };
