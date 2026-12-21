@@ -2,30 +2,55 @@
 
 # Windows_app
 
-> **[⬇ Pobierz BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ Pobierz SystemInspector.exe (~120 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — Windows 10/11, bez instalacji.
+![Licencja: GPL-3.0](https://img.shields.io/badge/Licencja-GPL--3.0-blue.svg)
+![System: Windows 10/11](https://img.shields.io/badge/System-Windows%2010%2F11-0078D6.svg)
+![Środowisko: .NET Framework 4.8](https://img.shields.io/badge/%C5%9Arodowisko-.NET%204.8%20(Wbudowane)-success.svg)
+![Za darmo & Portable](https://img.shields.io/badge/Cena-100%25%20Za%20darmo%20%26%20Portable-brightgreen.svg)
 
-Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10/11**. Każda aplikacja znajduje się we własnym katalogu i działa **portable od pierwszego kliknięcia** — na fabrycznie wbudowanym w Windows środowisku **`.NET Framework 4.8`**, bez instalowania czegokolwiek i bez wielomegabajtowych paczek.
+> **[⬇ Pobierz BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ Pobierz SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)**  
+> **W 100% darmowe, otwartoźródłowe i mikroskopijne aplikacje portable dla Windows 10/11** — bez instalatora, bez reklam, bez dodatkowych bibliotek.
+
+Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kliknięcia** na fabrycznie wbudowanym w Windows **`.NET Framework 4.8`**. Obie aplikacje razem zajmują **mniej niż 0,5 MB**.
 
 ## Aplikacje w repozytorium
 
-| Aplikacja | Opis | Rozmiar | Środowisko |
-|---|---|---|---|
-| **[BatteryHealthMonitor](BatteryHealthMonitor/README.pl.md)** | Ocena zdrowia i zużycia baterii (%), wyliczenie **o ile % dłużej działałaby nowa bateria**, prognoza czasu pracy i degradacji, wykresy na żywo, **baza zgodności baterii** (np. `ASUS Battery` → `C41N1904`), identyfikacja urządzenia, wyszukiwanie zamiennika w Google, **ikona w zasobniku (tray)**, **10 języków** (auto z OS). | **~260 KB** | `.NET Framework 4.8` |
-| **[SystemInspector](SystemInspector/README.pl.md)** | Ultraszybki inspektor całego komputera (~180 ms): SMBIOS, BIOS/UEFI/EC/CMOS, płyta główna, każda kość RAM (Part Number, S/N), CPU, dyski NVMe/partycje, GPU, sieć, bateria, wyszukiwarka globalna, eksport TXT/CSV. | **~120 KB** | `.NET Framework 4.8` |
+| Aplikacja | Do czego służy | Rozmiar | Poradnik | Pobierz |
+|---|---|---|---|---|
+| **[BatteryHealthMonitor](BatteryHealthMonitor/README.pl.md)** | Zdrowie i zużycie baterii (%), **o ile % dłużej działałaby nowa bateria**, prognozy czasu pracy, szczegóły ładowarki, wykres mocy na żywo, **baza zgodności baterii** (np. `ASUS Battery` → `C41N1904`), szukanie zamiennika w Google, **ikona w zasobniku (tray)**, **10 języków**. | **~260 KB** | [Poradnik](docs/BatteryHealthMonitor-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
+| **[SystemInspector](SystemInspector/README.pl.md)** | Ultraszybki inspektor sprzętu (**skan ~150 ms**, 170+ pól): SMBIOS, BIOS/UEFI/CMOS, RAM (rozpoznaje **wlutowany vs wolne sloty**), Sterowniki (+ otwieranie folderu), **Menedżer procesów** (CPU%, IO, Parent, End Tree), **Diagnostyka** (zdrowie dysków/SMART, test RAM, test prędkości sieci), **porty TCP**, menu **Narzędzia i Wi-Fi**, eksport **PNG/HTML/TXT/CSV**. | **~224 KB** | [Poradnik](docs/SystemInspector-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
 
-### Podgląd — BatteryHealthMonitor
-
+### Podgląd — Battery Health Monitor
 ![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
 
-## Gotowe pliki portable (`releases/`)
+### Podgląd — System Inspector (Diagnostyka)
+![Diagnostyka — SystemInspector](SystemInspector/screenshots/08-diagnostics.png)
 
-Skompilowane, samodzielne pliki `.exe` znajdują się w katalogu **[`releases/`](releases/)** oraz automatycznie w sekcji **[Releases](https://github.com/MarGib/Windows_app/releases/latest)** po prawej stronie repozytorium. Wystarczy pobrać i uruchomić — bez instalacji.
+## Dokumentacja i poradniki
 
-## Budowanie wersji portable
+- **[Battery Health Monitor — Poradnik (PL)](docs/BatteryHealthMonitor-Guide.pl.md)** • **[User Guide (EN)](docs/BatteryHealthMonitor-Guide.md)**
+- **[System Inspector — Poradnik (PL)](docs/SystemInspector-Guide.pl.md)** • **[User Guide (EN)](docs/SystemInspector-Guide.md)**
+- **[Tworzenie własnych tłumaczeń](BatteryHealthMonitor/lang/README.md)** — łatwe dodawanie plików `.lang`.
+- **[Gotowe pliki portable (`releases/`)](releases/README.md)** — bezpośrednie linki do `.exe` (także w sekcji **[Releases](https://github.com/MarGib/Windows_app/releases/latest)**).
+
+## Dlaczego są takie malutkie?
+
+Większość współczesnych programów narzędziowych waży 70–200 MB, bo dołącza w środku całe środowisko uruchomieniowe. Te aplikacje korzystają z **`.NET Framework 4.8`**, który jest już fabrycznie zainstalowany w każdym Windows 10 i Windows 11. Dzięki temu pliki `.exe` mają zaledwie **~224–260 KB**, uruchamiają się błyskawicznie i nie zaśmiecają systemu.
+
+## Budowanie ze źródeł
 
 ```powershell
 dotnet build BatteryHealthMonitor\BatteryHealthMonitor.csproj -c Release -o BatteryHealthMonitor\publish\ultra-portable
+dotnet build SystemInspector\SystemInspector.csproj -c Release -o SystemInspector\publish\ultra-portable
 ```
+
+## Licencja
+
+Projekt jest udostępniany na licencji **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
+
+**Dlaczego GPL-3.0?**
+- ✅ **100% za darmo** — każdy może pobierać, używać, udostępniać i modyfikować do celów prywatnych i firmowych.
+- ✅ **Zawsze pozostaje darmowy i otwarty** — każda zmodyfikowana wersja rozpowszechniana dalej musi pozostać open source na tej samej licencji GPL-3.0.
+- ✅ **Brak gwarancji („AS IS”)** — standardowa ochrona prawna autora.
 
 ---
 **Autor:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)
