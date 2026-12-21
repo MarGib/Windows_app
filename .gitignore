@@ -17,3 +17,4 @@ publish/
 *.log
 bateria_statystyki_*.csv
 RaportBaterii_*.html
+battery_history.csv
