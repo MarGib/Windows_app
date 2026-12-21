@@ -22,6 +22,7 @@ public sealed class TrayIconService : IDisposable
     private readonly ToolStripMenuItem _miRefresh;
     private readonly ToolStripMenuItem _miCopy;
     private readonly ToolStripMenuItem _miSearch;
+    private readonly ToolStripMenuItem _miDemo;
     private readonly ToolStripMenuItem _miAutoStart;
     private readonly ToolStripMenuItem _miExit;
     private Icon? _currentIcon;
@@ -35,6 +36,7 @@ public sealed class TrayIconService : IDisposable
     public event Action? RefreshRequested;
     public event Action? CopyBatteryModelRequested;
     public event Action? SearchReplacementRequested;
+    public event Action? DemoToggleRequested;
     public event Action? ExitRequested;
 
     public TrayIconService()
@@ -44,6 +46,7 @@ public sealed class TrayIconService : IDisposable
         _miRefresh = new ToolStripMenuItem(LocalizationService.T("TrayRefresh"), null, (_, _) => RefreshRequested?.Invoke());
         _miCopy = new ToolStripMenuItem(LocalizationService.T("TrayCopyModel"), null, (_, _) => CopyBatteryModelRequested?.Invoke());
         _miSearch = new ToolStripMenuItem(LocalizationService.T("TraySearch"), null, (_, _) => SearchReplacementRequested?.Invoke());
+        _miDemo = new ToolStripMenuItem(LocalizationService.T("DemoOff"), null, (_, _) => DemoToggleRequested?.Invoke());
         _miAutoStart = new ToolStripMenuItem(LocalizationService.IsEnglish ? "Start with Windows" : "Uruchamiaj z Windows", null, (_, _) => ToggleAutoStart())
         {
             Checked = IsAutoStartEnabled()
@@ -55,6 +58,7 @@ public sealed class TrayIconService : IDisposable
         menu.Items.Add(_miRefresh);
         menu.Items.Add(_miCopy);
         menu.Items.Add(_miSearch);
+        menu.Items.Add(_miDemo);
         menu.Items.Add(_miAutoStart);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_miExit);
@@ -85,8 +89,16 @@ public sealed class TrayIconService : IDisposable
         _miRefresh.Text = LocalizationService.T("TrayRefresh");
         _miCopy.Text = LocalizationService.T("TrayCopyModel");
         _miSearch.Text = LocalizationService.T("TraySearch");
+        _miDemo.Text = LocalizationService.T("DemoOff");
         _miAutoStart.Text = LocalizationService.IsEnglish ? "Start with Windows" : "Uruchamiaj z Windows";
         _miExit.Text = LocalizationService.T("TrayExit");
+    }
+
+    public void SetDemoChecked(bool isDemo)
+    {
+        if (_disposed) return;
+        _miDemo.Checked = isDemo;
+        _miDemo.Text = isDemo ? LocalizationService.T("DemoOn") : LocalizationService.T("DemoOff");
     }
 
     private static bool IsAutoStartEnabled()

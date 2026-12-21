@@ -30,6 +30,14 @@ public sealed class SparklineChartControl : FrameworkElement
     private double? _forcedMin;
     private double? _forcedMax;
 
+    private bool _isLightMode;
+
+    public void SetTheme(bool isLight)
+    {
+        _isLightMode = isLight;
+        InvalidateVisual();
+    }
+
     public void SetData(
         List<ChartSeries> series,
         List<string>? xLabels = null,
@@ -64,8 +72,8 @@ public sealed class SparklineChartControl : FrameworkElement
 
         double dpi = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         var axisTypeface = new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Normal, FontStretches.Normal);
-        var labelBrush = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
-        var gridPen = new Pen(new SolidColorBrush(Color.FromArgb(0x45, 0x47, 0x55, 0x69)), 1);
+        var labelBrush = new SolidColorBrush(_isLightMode ? Color.FromRgb(0x47, 0x55, 0x69) : Color.FromRgb(0x94, 0xA3, 0xB8));
+        var gridPen = new Pen(new SolidColorBrush(_isLightMode ? Color.FromArgb(0x50, 0x94, 0xA3, 0xB8) : Color.FromArgb(0x45, 0x47, 0x55, 0x69)), 1);
 
         var allValues = _series.SelectMany(s => s.Values).ToList();
         if (allValues.Count == 0)
@@ -199,7 +207,7 @@ public sealed class SparklineChartControl : FrameworkElement
 
             var txt = new FormattedText(
                 s.Label, CultureInfo.CurrentCulture, FlowDirection.LeftToRight,
-                axisTypeface, 10.5, new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)), dpi);
+                axisTypeface, 10.5, new SolidColorBrush(_isLightMode ? Color.FromRgb(0x33, 0x41, 0x55) : Color.FromRgb(0xCB, 0xD5, 0xE1)), dpi);
 
             legendX -= txt.Width;
             dc.DrawText(txt, new Point(legendX, 2));

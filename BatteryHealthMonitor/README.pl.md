@@ -6,8 +6,11 @@
 
 ## Podgląd interfejsu
 
-### Przegląd
-![Przegląd](screenshots/01-przeglad.png)
+### Przegląd (tryb ciemny)
+![Przegląd ciemny](screenshots/01-przeglad.png)
+
+### Przegląd (tryb jasny)
+![Przegląd jasny](screenshots/05-przeglad-light.png)
 
 ### Czas pracy i prognozy
 ![Czas pracy i prognozy](screenshots/02-czas-pracy.png)

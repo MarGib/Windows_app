@@ -6,8 +6,11 @@
 
 ## Screenshots
 
-### Overview
-![Overview](screenshots/01-przeglad.png)
+### Overview (Dark Mode)
+![Overview Dark](screenshots/01-przeglad.png)
+
+### Overview (Light Mode)
+![Overview Light](screenshots/05-przeglad-light.png)
 
 ### Runtime & Forecast
 ![Runtime & Forecast](screenshots/02-czas-pracy.png)

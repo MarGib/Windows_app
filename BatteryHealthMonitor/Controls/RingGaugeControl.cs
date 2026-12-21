@@ -61,6 +61,16 @@ public sealed class RingGaugeControl : FrameworkElement
             new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0x22, 0xC5, 0x5E)),
                 FrameworkPropertyMetadataOptions.AffectsRender));
 
+    public static readonly DependencyProperty TextBrushProperty =
+        DependencyProperty.Register(nameof(TextBrush), typeof(Brush), typeof(RingGaugeControl),
+            new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC)),
+                FrameworkPropertyMetadataOptions.AffectsRender));
+
+    public static readonly DependencyProperty SubTextBrushProperty =
+        DependencyProperty.Register(nameof(SubTextBrush), typeof(Brush), typeof(RingGaugeControl),
+            new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)),
+                FrameworkPropertyMetadataOptions.AffectsRender));
+
     public static readonly DependencyProperty TrackBrushProperty =
         DependencyProperty.Register(nameof(TrackBrush), typeof(Brush), typeof(RingGaugeControl),
             new FrameworkPropertyMetadata(new SolidColorBrush(Color.FromRgb(0x27, 0x32, 0x44)),
@@ -98,6 +108,18 @@ public sealed class RingGaugeControl : FrameworkElement
     {
         get => (Brush)GetValue(AccentBrushProperty);
         set => SetValue(AccentBrushProperty, value);
+    }
+
+    public Brush TextBrush
+    {
+        get => (Brush)GetValue(TextBrushProperty);
+        set => SetValue(TextBrushProperty, value);
+    }
+
+    public Brush SubTextBrush
+    {
+        get => (Brush)GetValue(SubTextBrushProperty);
+        set => SetValue(SubTextBrushProperty, value);
     }
 
     public Brush TrackBrush
@@ -184,7 +206,7 @@ public sealed class RingGaugeControl : FrameworkElement
             FlowDirection.LeftToRight,
             new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Bold, FontStretches.Normal),
             Math.Max(16, size * 0.20),
-            new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC)),
+            TextBrush,
             dpi);
 
         double mainY = string.IsNullOrEmpty(Subtitle)
@@ -201,7 +223,7 @@ public sealed class RingGaugeControl : FrameworkElement
                 FlowDirection.LeftToRight,
                 new Typeface(new FontFamily("Segoe UI"), FontStyles.Normal, FontWeights.Medium, FontStretches.Normal),
                 Math.Max(10, size * 0.08),
-                new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)),
+                SubTextBrush,
                 dpi);
             dc.DrawText(subText, new Point(center.X - subText.Width / 2.0, mainY + mainText.Height + 1));
         }
