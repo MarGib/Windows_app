@@ -2,30 +2,55 @@
 
 # Windows_app
 
-> **[⬇ Download BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ Download SystemInspector.exe (~120 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — Windows 10/11, no installation required.
+![License: GPL-3.0](https://img.shields.io/badge/License-GPL--3.0-blue.svg)
+![Platform: Windows 10/11](https://img.shields.io/badge/Platform-Windows%2010%2F11-0078D6.svg)
+![Runtime: .NET Framework 4.8](https://img.shields.io/badge/Runtime-.NET%204.8%20(Built--in)-success.svg)
+![Free & Portable](https://img.shields.io/badge/Price-100%25%20Free%20%26%20Portable-brightgreen.svg)
 
-A collection of lightweight, modern portable utilities for **Windows 10/11**. Each application lives in its own folder and runs **portably out of the box** on the built-in **`.NET Framework 4.8`** — no installer, no extra runtimes, instant startup.
+> **[⬇ Download BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ Download SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)**  
+> **100% free, open-source, ultra-tiny portable utilities for Windows 10/11** — zero installer, zero ads, zero extra runtimes.
+
+Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. Both tools together take **less than 0.5 MB**.
 
 ## Applications
 
-| App | Description | Size | Runtime |
-|---|---|---|---|
-| **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a brand-new battery would last (%)**, runtime & degradation forecasts, live power charts, **battery compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), full device/battery identity, one-click Google replacement search, **system tray icon**, **10 languages** (auto-detected from OS). | **~260 KB** | `.NET Framework 4.8` |
-| **[SystemInspector](SystemInspector/)** | Ultra-fast PC & laptop hardware inspector (~180 ms scan): SMBIOS, BIOS/UEFI/EC/CMOS probes, motherboard, per-module RAM (Part Number & S/N), CPU, NVMe/volumes, GPU, network, battery, instant global search, TXT/CSV export. | **~120 KB** | `.NET Framework 4.8` |
+| App | What It Does | Size | Guide | Download |
+|---|---|---|---|---|
+| **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a new battery would last (%)**, runtime & degradation forecasts, charger details, live power chart, **compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), Google replacement search, **system tray icon**, **10 languages**. | **~260 KB** | [User Guide](docs/BatteryHealthMonitor-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
+| **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
 
-### Preview — BatteryHealthMonitor
-
+### Preview — Battery Health Monitor
 ![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/en/01-przeglad.png)
 
-## Ready-to-Run Portable Builds (`releases/`)
+### Preview — System Inspector (Diagnostics)
+![SystemInspector Diagnostics](SystemInspector/screenshots/08-diagnostics.png)
 
-Pre-built, standalone `.exe` files are kept in the **[`releases/`](releases/)** folder and automatically published under **[Releases](https://github.com/MarGib/Windows_app/releases/latest)** on the right sidebar. Just download and run — no installation needed.
+## Documentation & Guides
 
-## Build the portable executable
+- **[Battery Health Monitor — User Guide (EN)](docs/BatteryHealthMonitor-Guide.md)** • **[Poradnik (PL)](docs/BatteryHealthMonitor-Guide.pl.md)**
+- **[System Inspector — User Guide (EN)](docs/SystemInspector-Guide.md)** • **[Poradnik (PL)](docs/SystemInspector-Guide.pl.md)**
+- **[Custom Language Packs Guide](BatteryHealthMonitor/lang/README.md)** — add your own translation with a simple `.lang` file.
+- **[Ready-to-Run Portable Builds (`releases/`)](releases/README.md)** — direct `.exe` downloads, also published under **[Releases](https://github.com/MarGib/Windows_app/releases/latest)**.
+
+## Why So Small?
+
+Most modern desktop utilities bundle a 70–200 MB runtime with every download. These apps target **`.NET Framework 4.8`**, which is already pre-installed on Windows 10 and Windows 11, so the compiled executables are only **~224–260 KB**, launch instantaneously, and leave no clutter behind.
+
+## Build From Source
 
 ```powershell
 dotnet build BatteryHealthMonitor\BatteryHealthMonitor.csproj -c Release -o BatteryHealthMonitor\publish\ultra-portable
+dotnet build SystemInspector\SystemInspector.csproj -c Release -o SystemInspector\publish\ultra-portable
 ```
+
+## License
+
+Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)**.
+
+**Why GPL-3.0?**
+- ✅ **100% free** to download, use, share, and modify for personal or commercial use.
+- ✅ **Always stays free & open** — any modified version redistributed to others must also remain open source under GPL-3.0.
+- ✅ **No warranty ("AS IS")** — standard open-source protection for the author.
 
 ---
 **Author:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)
