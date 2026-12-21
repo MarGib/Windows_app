@@ -45,9 +45,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
-        // Populate 10-language selector and pre-select auto-detected OS language
+        // Auto-fit window cleanly inside current screen work area (never clips on HiDPI laptops)
+        var work = SystemParameters.WorkArea;
+        if (Width > work.Width - 20) Width = Math.Max(MinWidth, work.Width - 20);
+        if (Height > work.Height - 20) Height = Math.Max(MinHeight, work.Height - 20);
+
+        // Populate 10-language selector (+ any external lang/*.lang files) and pre-select OS language
         CmbLanguage.ItemsSource = LocalizationService.SupportedLanguages;
-        CmbLanguage.DisplayMemberPath = "Label";
         CmbLanguage.SelectedValuePath = "Code";
         CmbLanguage.SelectedValue = LocalizationService.CurrentCode;
 
@@ -157,7 +161,7 @@ public partial class MainWindow : Window
         Title = LocalizationService.T("WindowTitle");
         TxtAppTitle.Text = LocalizationService.T("AppTitle");
         BtnToggleDemo.Content = _demoMode ? LocalizationService.T("DemoOn") : LocalizationService.T("DemoOff");
-        BtnExportCsv.Content = LocalizationService.T("ExportCsv");
+        BtnExportCsv.Content = "CSV";
         BtnMinimizeTray.Content = LocalizationService.T("ToTray");
         BtnRefresh.Content = LocalizationService.T("Refresh");
 
@@ -366,16 +370,86 @@ public partial class MainWindow : Window
         }
     }
 
+    private bool _isLightTheme;
+
+    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
+    {
+        _isLightTheme = !_isLightTheme;
+        var res = System.Windows.Application.Current.Resources;
+        if (_isLightTheme)
+        {
+            Background = new LinearGradientBrush(
+                Color.FromRgb(0xF1, 0xF5, 0xF9), Color.FromRgb(0xE2, 0xE8, 0xF0), 45);
+            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
+            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["CardBgGradient"] = new LinearGradientBrush(
+                Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xF8, 0xFA, 0xFC), 45);
+            Foreground = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+        }
+        else
+        {
+            Background = new LinearGradientBrush(
+                Color.FromRgb(0x08, 0x0E, 0x1C), Color.FromRgb(0x07, 0x0C, 0x17), 45);
+            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x20));
+            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0x13, 0x1C, 0x2E));
+            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["CardBgGradient"] = new LinearGradientBrush(
+                Color.FromRgb(0x16, 0x21, 0x36), Color.FromRgb(0x10, 0x18, 0x29), 45);
+            Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+        }
+    }
+
+    private void BtnExportSaleCard_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new SaveFileDialog
+        {
+            Title = LocalizationService.IsEnglish ? "Save Battery Health Card (PNG)" : "Zapisz kartę zdrowia baterii (PNG)",
+            Filter = "PNG Image (*.png)|*.png",
+            FileName = $"battery_card_{DateTime.Now:yyyyMMdd_HHmm}.png"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            try
+            {
+                SaleCardService.SavePngCard(dialog.FileName, _currentSummary, _currentAssessment);
+                TxtFooterStatus.Text = $"PNG saved: {Path.GetFileName(dialog.FileName)}";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, "PNG Export", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+    }
+
+    private static bool TrySetClipboard(string text)
+    {
+        try
+        {
+            Clipboard.SetText(text);
+            return true;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private void BtnCopySearchField_Click(object sender, RoutedEventArgs e)
     {
         string text = TxtReplacementQuery.Text.Trim();
         if (string.IsNullOrWhiteSpace(text))
         {
-            TxtFooterStatus.Text = "Pole wyszukiwania jest puste.";
+            TxtFooterStatus.Text = "—";
             return;
         }
-        Clipboard.SetText(text);
-        TxtFooterStatus.Text = $"Skopiowano pole wyszukiwania: {text}";
+        if (TrySetClipboard(text))
+            TxtFooterStatus.Text = $"{LocalizationService.T("CopyField")}: {text}";
     }
 
     private void CopyBatteryModel()
@@ -389,8 +463,8 @@ public partial class MainWindow : Window
         }
 
         string clean = model.ReplaceIgnoreCase(" (Demo)", "").Trim();
-        Clipboard.SetText(clean);
-        TxtFooterStatus.Text = $"Skopiowano model baterii: {clean}";
+        if (TrySetClipboard(clean))
+            TxtFooterStatus.Text = $"{LocalizationService.T("BatteryPrefix")}: {clean}";
     }
 
     private void BtnCopyFullIdentity_Click(object sender, RoutedEventArgs e)
@@ -433,8 +507,8 @@ public partial class MainWindow : Window
         }
 
         string text = string.Join(Environment.NewLine, lines);
-        Clipboard.SetText(text);
-        TxtFooterStatus.Text = "Skopiowano pełną identyfikację urządzenia i baterii do schowka.";
+        if (TrySetClipboard(text))
+            TxtFooterStatus.Text = LocalizationService.T("CopyAll") + " ✓";
     }
 
     private void BtnSearchReplacement_Click(object sender, RoutedEventArgs e) => SearchReplacement();
@@ -467,6 +541,7 @@ public partial class MainWindow : Window
         _currentAssessment = _predictionService.Evaluate(_currentSummary, _currentReport);
 
         RecordLiveSample(_currentSummary);
+        HealthHistoryStore.RecordDailySnapshot(_currentSummary);
         UpdateUi();
         _trayService.Update(_currentSummary, _currentAssessment);
     }
@@ -478,6 +553,18 @@ public partial class MainWindow : Window
         _currentReport = _demoMode
             ? _reportService.CreateDemoReport()
             : await _reportService.LoadSystemReportAsync();
+
+        if (!_demoMode)
+        {
+            var localHist = HealthHistoryStore.LoadLocalHistory();
+            foreach (var pt in localHist)
+            {
+                if (!_currentReport.CapacityHistory.Any(h => h.Date.Date == pt.Date.Date))
+                    _currentReport.CapacityHistory.Add(pt);
+            }
+            if (_currentReport.CapacityHistory.Count > 0 && !_currentReport.IsLoaded)
+                _currentReport.IsLoaded = true;
+        }
 
         _currentAssessment = _predictionService.Evaluate(_currentSummary, _currentReport);
         UpdateReportUi();
@@ -525,7 +612,8 @@ public partial class MainWindow : Window
         string deviceHeadline = !string.IsNullOrWhiteSpace(id.SystemFamily) && !id.ProductName.ContainsIgnoreCase(id.SystemFamily)
             ? $"{id.FullDeviceDisplay} ({id.SystemFamily})"
             : id.FullDeviceDisplay;
-        TxtSubtitle.Text = $"{deviceHeadline} • {id.ChassisType}";
+        var batInfoPrefix = s.Batteries.Count > 1 ? $" ({s.Batteries.Count} bat.)" : "";
+        TxtSubtitle.Text = $"{deviceHeadline} • {id.ChassisType}{batInfoPrefix}";
 
         var firstBat = s.Batteries.FirstOrDefault();
         string batModelDisplay = firstBat != null

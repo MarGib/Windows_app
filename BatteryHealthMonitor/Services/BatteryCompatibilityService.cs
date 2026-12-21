@@ -166,6 +166,59 @@ public static class BatteryCompatibilityService
         }
     };
 
+    static BatteryCompatibilityService()
+    {
+        LoadExternalDatabase();
+    }
+
+    /// <summary>
+    /// Loads optional user/contributor compatibility entries from compatibility.db beside the exe.
+    /// Format (UTF-8, one entry per line): Brand|Pattern1,Pattern2|PartNumber|TypicalWh|Note
+    /// </summary>
+    public static void LoadExternalDatabase()
+    {
+        try
+        {
+            string path = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "compatibility.db");
+            if (!System.IO.File.Exists(path)) return;
+
+            foreach (string raw in System.IO.File.ReadAllLines(path, System.Text.Encoding.UTF8))
+            {
+                string line = raw.Trim();
+                if (line.Length == 0 || line.StartsWith("#")) continue;
+
+                string[] parts = line.Split('|');
+                if (parts.Length < 3) continue;
+
+                string brand = parts[0].Trim().ToUpperInvariant();
+                string[] patterns = parts[1].Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Select(p => p.Trim()).Where(p => p.Length > 0).ToArray();
+                string partNumber = parts[2].Trim();
+                double? typicalWh = null;
+                if (parts.Length >= 4 && double.TryParse(parts[3].Trim().Replace(',', '.'),
+                        System.Globalization.NumberStyles.Any,
+                        System.Globalization.CultureInfo.InvariantCulture, out double wh))
+                {
+                    typicalWh = wh;
+                }
+                string note = parts.Length >= 5 ? parts[4].Trim() : string.Empty;
+
+                if (!string.IsNullOrEmpty(brand) && !string.IsNullOrEmpty(partNumber))
+                {
+                    Database.Insert(0, new CompatibilityEntry
+                    {
+                        Brand = brand,
+                        ModelPatterns = patterns,
+                        PartNumber = partNumber,
+                        TypicalWh = typicalWh,
+                        Note = note
+                    });
+                }
+            }
+        }
+        catch { }
+    }
+
     public static bool IsGenericBatteryName(string? name)
     {
         if (string.IsNullOrWhiteSpace(name))
