@@ -24,6 +24,7 @@ public partial class MainWindow : Window
     private readonly HardwareScannerService _scanner = new();
     private readonly DispatcherTimer _liveTimer;
     private HardwareSnapshot _snapshot = new();
+    private ProcessStatsSummary _processStats = new();
     private bool _isLightTheme;
 
     private static string SettingsPath => Path.Combine(
@@ -163,7 +164,120 @@ public partial class MainWindow : Window
         GridGpus.ItemsSource = s.Gpus;
         GridNetwork.ItemsSource = s.NetworkAdapters;
         GridStartup.ItemsSource = s.StartupItems;
+        RefreshProcesses();
         UpdateLiveCpuRam();
+    }
+
+    private void RefreshProcesses()
+    {
+        _processStats = ProcessAndBenchService.SnapshotProcesses();
+        TxtProcessStats.Text =
+            $"{_processStats.ProcessCount} processes • {_processStats.TotalThreads:N0} threads • {_processStats.TotalHandles:N0} handles • {_processStats.TotalMemoryMb / 1024.0:0.0} GB WS";
+        ApplyProcessFilter();
+    }
+
+    private void ApplyProcessFilter()
+    {
+        string q = (TxtProcessFilter.Text ?? "").Trim().ToLowerInvariant();
+        GridProcesses.ItemsSource = string.IsNullOrEmpty(q)
+            ? _processStats.Processes
+            : _processStats.Processes.Where(p => p.SearchableText.Contains(q)).ToList();
+    }
+
+    private void TxtProcessFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyProcessFilter();
+
+    private void BtnRefreshProcesses_Click(object sender, RoutedEventArgs e) => RefreshProcesses();
+
+    private void BtnOpenProcessFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is ProcessItemInfo p && !string.IsNullOrWhiteSpace(p.FilePath) && File.Exists(p.FilePath))
+        {
+            try { Process.Start("explorer.exe", $"/select,\"{p.FilePath}\""); } catch { }
+        }
+        else
+        {
+            TxtFooterStatus.Text = "Process path unavailable (protected system process)";
+        }
+    }
+
+    private void BtnSearchProcessGoogle_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is ProcessItemInfo p)
+        {
+            try { Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(p.Name + ".exe process windows")}") { UseShellExecute = true }); } catch { }
+        }
+    }
+
+    private void BtnKillProcess_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridProcesses.SelectedItem is not ProcessItemInfo p) return;
+        var res = MessageBox.Show(
+            $"Terminate process '{p.Name}' (PID: {p.Pid})?\nUnsaved data in that application may be lost.",
+            "End Process",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Warning);
+        if (res != MessageBoxResult.Yes) return;
+
+        try
+        {
+            using var proc = Process.GetProcessById(p.Pid);
+            proc.Kill();
+            TxtFooterStatus.Text = $"Terminated: {p.Name} (PID {p.Pid})";
+            RefreshProcesses();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "End Process", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async void BtnRunBenchmark_Click(object sender, RoutedEventArgs e)
+    {
+        TxtFooterStatus.Text = "Running fast mini-benchmark (~2 s)...";
+        var res = await ProcessAndBenchService.RunMiniBenchmarkAsync();
+        TxtFooterStatus.Text = res.Summary;
+        MessageBox.Show(res.Summary, "System Inspector — Mini Benchmark", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnExportPngCard_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Filter = "PNG Image (*.png)|*.png",
+            FileName = $"system_card_{_snapshot.ComputerName}_{DateTime.Now:yyyyMMdd}.png"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                ProcessAndBenchService.SaveSpecCardPng(dlg.FileName, _snapshot);
+                TxtFooterStatus.Text = $"Saved PNG card: {Path.GetFileName(dlg.FileName)}";
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Export PNG", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+    }
+
+    private void BtnRunAdminCmd_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string cmd)
+        {
+            try
+            {
+                var psi = new ProcessStartInfo
+                {
+                    FileName = "cmd.exe",
+                    Arguments = $"/k {cmd}",
+                    UseShellExecute = true,
+                    Verb = "runas"
+                };
+                Process.Start(psi);
+                TxtFooterStatus.Text = $"Launched (Admin): {cmd}";
+            }
+            catch (Exception ex)
+            {
+                TxtFooterStatus.Text = $"Admin command cancelled: {ex.Message}";
+            }
+        }
     }
 
     private void ApplyDriverFilter()
@@ -443,7 +557,11 @@ public partial class MainWindow : Window
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "04-drivers.png"));
 
-        MainTabControl.SelectedIndex = 6;
+        MainTabControl.SelectedIndex = 5;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "06-processes.png"));
+
+        MainTabControl.SelectedIndex = 7;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "05-tools-wifi.png"));
 
