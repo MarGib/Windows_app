@@ -39,6 +39,16 @@ public sealed class TrayService : IDisposable
         try { _icon.Text = text; } catch { }
     }
 
+    public void ShowAlert(string title, string message, ToolTipIcon icon = ToolTipIcon.Info)
+    {
+        try
+        {
+            if (message.Length > 200) message = message.Substring(0, 197) + "...";
+            _icon.ShowBalloonTip(3500, title, message, icon);
+        }
+        catch { }
+    }
+
     public void Dispose()
     {
         try

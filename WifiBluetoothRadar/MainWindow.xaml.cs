@@ -8,6 +8,7 @@ using System.Text;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Navigation;
@@ -17,6 +18,7 @@ using WifiBluetoothRadar.Services;
 using Clipboard = System.Windows.Clipboard;
 using Color = System.Windows.Media.Color;
 using MessageBox = System.Windows.MessageBox;
+using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
 using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
 
 namespace WifiBluetoothRadar;
@@ -30,24 +32,29 @@ public partial class MainWindow : Window
     private List<WifiNetworkEntry> _networks = new();
     private List<ChannelUsageInfo> _channels24 = new();
     private List<ChannelUsageInfo> _channels5 = new();
+    private List<string> _rogueWarnings = new();
     private readonly List<SignalSample> _signalSamples = new();
     private readonly ObservableCollection<WalkCheckpoint> _checkpoints = new();
     private readonly ObservableCollection<PresenceEventEntry> _presenceEvents = new();
     private Dictionary<string, BluetoothDeviceEntry> _btDevices = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _lastWifiKeys = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _lastBtKeys = new(StringComparer.OrdinalIgnoreCase);
+
     private bool _wifiBaselineCaptured;
     private bool _btBaselineCaptured;
     private WifiProfileDetails? _selectedProfile;
     private bool _showProfilePassword;
-
+    private string _best24 = "—";
+    private string _best5 = "—";
     private string _spectrumBand = "2.4 GHz";
     private bool _wifiLiveEnabled = true;
     private bool _btLiveEnabled = true;
+    private bool _audioEnabled;
     private bool _btScanning;
     private bool _isLightTheme;
     private bool _isExiting;
     private int _walkTickCounter;
+    private DateTime _lastWeakAlert = DateTime.MinValue;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -77,8 +84,7 @@ public partial class MainWindow : Window
 
         _tray.RestoreRequested += () => Dispatcher.Invoke(() =>
         {
-            Show();
-            ShowInTaskbar = true;
+            Show(); ShowInTaskbar = true;
             if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
             Activate();
         });
@@ -92,12 +98,7 @@ public partial class MainWindow : Window
         });
         Closing += (_, e) =>
         {
-            if (!_isExiting)
-            {
-                e.Cancel = true;
-                Hide();
-                ShowInTaskbar = false;
-            }
+            if (!_isExiting) { e.Cancel = true; Hide(); ShowInTaskbar = false; }
         };
         Closed += (_, _) => _tray.Dispose();
 
@@ -105,17 +106,14 @@ public partial class MainWindow : Window
         _walkTimer.Tick += async (_, _) =>
         {
             _walkTickCounter++;
-            bool doFullWifiRefresh = _wifiLiveEnabled && (_walkTickCounter % 2 == 0 || MainTabControl.SelectedIndex == 2);
-            if (doFullWifiRefresh || MainTabControl.SelectedIndex == 2)
-            {
+            if ((_wifiLiveEnabled && _walkTickCounter % 2 == 0) || MainTabControl.SelectedIndex == 2)
                 await RefreshWifiAsync(triggerHardwareScan: false);
-            }
         };
 
         _btTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(6) };
         _btTimer.Tick += async (_, _) =>
         {
-            if (_btLiveEnabled && MainTabControl.SelectedIndex == 3)
+            if (_btLiveEnabled && MainTabControl.SelectedIndex == 4)
                 await RefreshBluetoothAsync(issueInquiry: false);
         };
 
@@ -137,8 +135,7 @@ public partial class MainWindow : Window
 
     private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (CmbLanguage.SelectedValue is string code)
-            LocalizationService.SetLanguage(code);
+        if (CmbLanguage.SelectedValue is string code) LocalizationService.SetLanguage(code);
     }
 
     private void ApplyLanguage()
@@ -146,12 +143,11 @@ public partial class MainWindow : Window
         TabWifi.Header = LocalizationService.T("TabWifi");
         TabChannels.Header = LocalizationService.T("TabChannels");
         TabWalk.Header = LocalizationService.T("TabWalk");
-        TabBluetooth.Header = LocalizationService.T("TabBluetooth");
+        TabBluetooth.Header = "Bluetooth / BLE";
         TabTools.Header = LocalizationService.T("TabTools");
         BtnGlobalScan.Content = LocalizationService.T("ScanNow");
         BtnTray.Content = LocalizationService.T("Tray");
         BtnMarkSpot.Content = LocalizationService.T("MarkSpot");
-        ChkBtAutoSave.Content = LocalizationService.T("AutoSave");
         TxtWifiFilterLabel.Text = LocalizationService.T("SearchLabel");
         RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
         TxtFooterStatus.Text = LocalizationService.T("Ready");
@@ -166,14 +162,24 @@ public partial class MainWindow : Window
         var (c24, c5, best24, best5) = WifiScannerService.AnalyzeChannels(_networks);
         _channels24 = c24;
         _channels5 = c5;
+        _best24 = best24;
+        _best5 = best5;
 
-        // Track Wi-Fi AP appeared / disappeared events
+        // Rogue AP / Evil Twin detection
+        _rogueWarnings = ReportAndBackupService.DetectRogueAps(_networks);
+        if (_rogueWarnings.Count > 0)
+        {
+            TxtRogueAp.Text = "⚠ " + string.Join("   |   ", _rogueWarnings.Take(2));
+            BannerRogueAp.Visibility = Visibility.Visible;
+        }
+        else BannerRogueAp.Visibility = Visibility.Collapsed;
+
+        // Presence tracking (+ NEW / - LOST)
         var currentWifiKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var ap in _networks)
         {
             string k = string.IsNullOrWhiteSpace(ap.Bssid) ? $"{ap.Ssid}_ch{ap.Channel}" : ap.Bssid;
-            if (!currentWifiKeys.ContainsKey(k))
-                currentWifiKeys[k] = ap.Ssid;
+            if (!currentWifiKeys.ContainsKey(k)) currentWifiKeys[k] = ap.Ssid;
         }
         if (_wifiBaselineCaptured)
         {
@@ -202,7 +208,7 @@ public partial class MainWindow : Window
             : $"Wi-Fi Offline • BT {_btDevices.Count}";
         TxtTimestamp.Text = $"Updated: {DateTime.Now:HH:mm:ss}";
 
-        // Walk test readout + live history sample
+        // Walk Test readout + Geiger beep
         TxtWalkSignalPct.Text = conn.IsConnected ? $"{conn.SignalPercent}%" : "—%";
         TxtWalkRssi.Text = conn.IsConnected ? $"{conn.RssiDbm} dBm" : "— dBm";
         TxtWalkQuality.Text = conn.QualityLabel;
@@ -213,18 +219,23 @@ public partial class MainWindow : Window
 
         if (conn.IsConnected)
         {
-            _signalSamples.Add(new SignalSample
-            {
-                Timestamp = DateTime.Now,
-                SignalPercent = conn.SignalPercent,
-                RssiDbm = conn.RssiDbm,
-                RxMbps = conn.RxRateMbps
-            });
+            _signalSamples.Add(new SignalSample { Timestamp = DateTime.Now, SignalPercent = conn.SignalPercent, RssiDbm = conn.RssiDbm, RxMbps = conn.RxRateMbps });
             if (_signalSamples.Count > 60) _signalSamples.RemoveAt(0);
+
+            if (_audioEnabled && MainTabControl.SelectedIndex == 2)
+            {
+                int freq = Math.Max(300, Math.Min(1800, 300 + conn.SignalPercent * 14));
+                _ = Task.Run(() => { try { Console.Beep(freq, 55); } catch { } });
+            }
+
+            if (ChkAlertWeakWifi.IsChecked == true && conn.RssiDbm < -75 && (DateTime.Now - _lastWeakAlert).TotalSeconds > 30)
+            {
+                _lastWeakAlert = DateTime.Now;
+                _tray.ShowAlert("Weak Wi-Fi Signal", $"{conn.Ssid} dropped to {conn.RssiDbm} dBm ({conn.SignalPercent}%)", System.Windows.Forms.ToolTipIcon.Warning);
+            }
         }
         SignalChart.UpdateSamples(_signalSamples, _isLightTheme);
 
-        // Tools tab connection info
         TxtConnDetails.Text =
             $"SSID: {conn.Ssid}\n" +
             $"BSSID (AP MAC): {conn.Bssid}\n" +
@@ -251,28 +262,19 @@ public partial class MainWindow : Window
     {
         string q = (TxtWifiFilter.Text ?? "").Trim().ToLowerInvariant();
         string band = (CmbBandFilter.SelectedItem as ComboBoxItem)?.Content?.ToString() ?? "All Bands";
-
-        var filtered = _networks.Where(n =>
+        GridWifi.ItemsSource = _networks.Where(n =>
             (band == "All Bands" || n.Band == band) &&
             (string.IsNullOrEmpty(q) || n.SearchableText.Contains(q))).ToList();
-        GridWifi.ItemsSource = filtered;
     }
 
     private void TxtWifiFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyWifiFilter();
-    private void CmbBandFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (GridWifi != null) ApplyWifiFilter();
-    }
+    private void CmbBandFilter_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (GridWifi != null) ApplyWifiFilter(); }
 
     private async void BtnScanWifiNow_Click(object sender, RoutedEventArgs e)
     {
         BtnGlobalScan.IsEnabled = false;
         TxtFooterStatus.Text = "Scanning Wi-Fi spectrum...";
-        try
-        {
-            await RefreshWifiAsync(triggerHardwareScan: true);
-            TxtFooterStatus.Text = $"Found {_networks.Count} Wi-Fi access point(s)";
-        }
+        try { await RefreshWifiAsync(triggerHardwareScan: true); TxtFooterStatus.Text = $"Found {_networks.Count} Wi-Fi access point(s)"; }
         finally { BtnGlobalScan.IsEnabled = true; }
     }
 
@@ -280,6 +282,12 @@ public partial class MainWindow : Window
     {
         _wifiLiveEnabled = !_wifiLiveEnabled;
         BtnWifiLive.Content = _wifiLiveEnabled ? "● Live" : "⏸ Paused";
+    }
+
+    private void BtnToggleAudio_Click(object sender, RoutedEventArgs e)
+    {
+        _audioEnabled = !_audioEnabled;
+        BtnAudioBeep.Content = _audioEnabled ? "🔊 Audio" : "🔇 Audio";
     }
 
     private void BtnShow24Spectrum_Click(object sender, RoutedEventArgs e)
@@ -303,39 +311,58 @@ public partial class MainWindow : Window
         string room = string.IsNullOrWhiteSpace(TxtRoomName.Text) ? $"Spot #{_checkpoints.Count + 1}" : TxtRoomName.Text.Trim();
         _checkpoints.Insert(0, new WalkCheckpoint
         {
-            Room = room,
-            Timestamp = DateTime.Now.ToString("HH:mm:ss"),
-            Ssid = _connection.Ssid,
-            Channel = _connection.Channel,
-            SignalPercent = _connection.SignalPercent,
-            RssiDbm = _connection.RssiDbm,
-            RxMbps = _connection.RxRateMbps,
-            TxMbps = _connection.TxRateMbps,
+            Room = room, Timestamp = DateTime.Now.ToString("HH:mm:ss"),
+            Ssid = _connection.Ssid, Channel = _connection.Channel,
+            SignalPercent = _connection.SignalPercent, RssiDbm = _connection.RssiDbm,
+            RxMbps = _connection.RxRateMbps, TxMbps = _connection.TxRateMbps,
             Quality = _connection.QualityLabel
         });
-        if (_signalSamples.Count > 0)
-        {
-            _signalSamples[_signalSamples.Count - 1].Label = room;
-            SignalChart.UpdateSamples(_signalSamples, _isLightTheme);
-        }
+        if (_signalSamples.Count > 0) { _signalSamples[_signalSamples.Count - 1].Label = room; SignalChart.UpdateSamples(_signalSamples, _isLightTheme); }
         TxtFooterStatus.Text = $"Recorded '{room}': {_connection.SignalPercent}% ({_connection.RssiDbm} dBm)";
     }
 
     private void CmbWalkInterval_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_walkTimer == null) return;
-        if (CmbWalkInterval.SelectedItem is ComboBoxItem item && item.Tag is string tag && int.TryParse(tag, out int ms))
+        if (_walkTimer != null && CmbWalkInterval.SelectedItem is ComboBoxItem item && item.Tag is string tag && int.TryParse(tag, out int ms))
             _walkTimer.Interval = TimeSpan.FromMilliseconds(ms);
     }
 
-    private void BtnWalkClear_Click(object sender, RoutedEventArgs e)
-    {
-        _signalSamples.Clear();
-        SignalChart.UpdateSamples(_signalSamples, _isLightTheme);
-    }
-
+    private void BtnWalkClear_Click(object sender, RoutedEventArgs e) { _signalSamples.Clear(); SignalChart.UpdateSamples(_signalSamples, _isLightTheme); }
     private void BtnClearSpots_Click(object sender, RoutedEventArgs e) => _checkpoints.Clear();
 
+    // HEATMAP
+    private void HeatmapCanvas_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (HeatmapCanvas.ActualWidth <= 0 || HeatmapCanvas.ActualHeight <= 0) return;
+        var pos = e.GetPosition(HeatmapCanvas);
+        string lbl = string.IsNullOrWhiteSpace(TxtHeatLabel.Text) ? "" : TxtHeatLabel.Text.Trim();
+        HeatmapCanvas.AddPoint(pos.X / HeatmapCanvas.ActualWidth, pos.Y / HeatmapCanvas.ActualHeight, _connection.SignalPercent, _connection.RssiDbm, lbl);
+        TxtFooterStatus.Text = $"Pinned '{lbl}': {_connection.SignalPercent}% ({_connection.RssiDbm} dBm) on heatmap";
+    }
+
+    private void BtnLoadFloorplan_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Images (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp" };
+        if (dlg.ShowDialog() == true) HeatmapCanvas.SetFloorplan(dlg.FileName);
+    }
+
+    private void BtnClearHeatmapImage_Click(object sender, RoutedEventArgs e) => HeatmapCanvas.ClearImage();
+    private void BtnClearHeatmapPins_Click(object sender, RoutedEventArgs e) => HeatmapCanvas.ClearPoints();
+
+    private void BtnSaveHeatmapPng_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog { Filter = "PNG Image (*.png)|*.png", FileName = $"wifi_heatmap_{DateTime.Now:yyyyMMdd_HHmm}.png" };
+        if (dlg.ShowDialog() != true) return;
+        var rtb = new RenderTargetBitmap(Math.Max(1, (int)HeatmapCanvas.ActualWidth), Math.Max(1, (int)HeatmapCanvas.ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(HeatmapCanvas);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(dlg.FileName);
+        enc.Save(fs);
+        TxtFooterStatus.Text = $"Saved heatmap PNG: {Path.GetFileName(dlg.FileName)}";
+    }
+
+    // BLUETOOTH & BLE AIRTAG SCANNER
     private async Task RefreshBluetoothAsync(bool issueInquiry)
     {
         if (_btScanning) return;
@@ -343,36 +370,64 @@ public partial class MainWindow : Window
         try
         {
             var found = await BluetoothScannerService.ScanAsync(issueInquiry: issueInquiry, includePnp: true);
-
-            // Track Bluetooth device appeared / disappeared events
-            var currentBtKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var d in found)
-            {
-                string k = (!string.IsNullOrWhiteSpace(d.Address) && d.Address != "PnP") ? d.Address : d.Name;
-                if (!currentBtKeys.ContainsKey(k))
-                    currentBtKeys[k] = d.Name;
-            }
-            if (_btBaselineCaptured)
-            {
-                foreach (var kv in currentBtKeys)
-                    if (!_lastBtKeys.ContainsKey(kv.Key))
-                        LogPresenceEvent("BT", "+ NEW", kv.Value, kv.Key, "Device appeared");
-                foreach (var kv in _lastBtKeys)
-                    if (!currentBtKeys.ContainsKey(kv.Key))
-                        LogPresenceEvent("BT", "- LOST", kv.Value, kv.Key, "Device left range");
-            }
-            else if (currentBtKeys.Count > 0)
-            {
-                _btBaselineCaptured = true;
-                LogPresenceEvent("BT", "INIT", $"{currentBtKeys.Count} device(s) detected", "—", "Initial scan baseline");
-            }
-            _lastBtKeys = currentBtKeys;
-
-            BluetoothScannerService.MergeAndPersist(_btDevices, found, ChkBtAutoSave.IsChecked == true);
-            ApplyBtFilter();
-            TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
+            MergeBtResults(found, "BT");
         }
         finally { _btScanning = false; }
+    }
+
+    private async void BtnScanBleBeacons_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBleScan.IsEnabled = false;
+        TxtFooterStatus.Text = "Scanning live BLE beacons (Apple AirTag / Find My, SmartTag, Tile) for 4 s...";
+        try
+        {
+            var beacons = await BleAdvertisementService.ScanBeaconsAsync(4);
+            MergeBtResults(beacons, "BLE");
+            int trackers = beacons.Count(b => b.DeviceType == "TRACKER");
+            TxtFooterStatus.Text = $"BLE scan complete: {beacons.Count} beacon(s) heard" + (trackers > 0 ? $" ({trackers} tracker/AirTag candidate(s)!)" : "");
+        }
+        finally { BtnBleScan.IsEnabled = true; }
+    }
+
+    private void MergeBtResults(List<BluetoothDeviceEntry> found, string sourceTag)
+    {
+        var currentKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var d in found)
+        {
+            string k = (!string.IsNullOrWhiteSpace(d.Address) && d.Address != "PnP") ? d.Address : d.Name;
+            if (!currentKeys.ContainsKey(k)) currentKeys[k] = d.Name;
+        }
+        if (sourceTag == "BT")
+        {
+            if (_btBaselineCaptured)
+            {
+                foreach (var kv in currentKeys)
+                    if (!_lastBtKeys.ContainsKey(kv.Key))
+                    {
+                        LogPresenceEvent("BT", "+ NEW", kv.Value, kv.Key, "Device appeared");
+                        if (ChkAlertNew.IsChecked == true)
+                            _tray.ShowAlert("New Bluetooth Device", $"{kv.Value} ({kv.Key}) entered range");
+                    }
+                foreach (var kv in _lastBtKeys)
+                    if (!currentKeys.ContainsKey(kv.Key))
+                        LogPresenceEvent("BT", "- LOST", kv.Value, kv.Key, "Device left range");
+            }
+            else if (currentKeys.Count > 0)
+            {
+                _btBaselineCaptured = true;
+                LogPresenceEvent("BT", "INIT", $"{currentKeys.Count} device(s) detected", "—", "Initial scan baseline");
+            }
+            _lastBtKeys = currentKeys;
+        }
+        else
+        {
+            foreach (var d in found)
+                LogPresenceEvent("BLE", d.DeviceType == "TRACKER" ? "TRACKER" : "+ BLE", d.Name, d.Address, $"{d.DeviceClass} • {d.RssiDisplay}");
+        }
+
+        BluetoothScannerService.MergeAndPersist(_btDevices, found, ChkBtAutoSave.IsChecked == true);
+        ApplyBtFilter();
+        TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
     }
 
     private void ApplyBtFilter()
@@ -380,29 +435,40 @@ public partial class MainWindow : Window
         string q = (TxtBtFilter.Text ?? "").Trim().ToLowerInvariant();
         var list = _btDevices.Values
             .Where(d => string.IsNullOrEmpty(q) || d.SearchableText.Contains(q))
-            .OrderByDescending(d => d.IsConnected)
+            .OrderByDescending(d => d.DeviceType == "TRACKER")
+            .ThenByDescending(d => d.IsConnected)
             .ThenByDescending(d => d.LastSeen)
             .ToList();
         GridBluetooth.ItemsSource = list;
         if (TxtBtCount != null) TxtBtCount.Text = $"{list.Count} / {_btDevices.Count} BT";
     }
 
+    private void TxtBtFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyBtFilter();
+    private void BtnToggleBtLive_Click(object sender, RoutedEventArgs e) { _btLiveEnabled = !_btLiveEnabled; BtnBtLive.Content = _btLiveEnabled ? "● Live" : "⏸ Paused"; }
+
+    private async void BtnBtScanNow_Click(object sender, RoutedEventArgs e)
+    {
+        BtnBtScanNow.IsEnabled = false;
+        try { await RefreshBluetoothAsync(issueInquiry: true); TxtFooterStatus.Text = $"Bluetooth scan complete: {_btDevices.Count} device(s)"; }
+        finally { BtnBtScanNow.IsEnabled = true; }
+    }
+
+    private void BtnClearBtLog_Click(object sender, RoutedEventArgs e)
+    {
+        _btDevices.Clear();
+        ApplyBtFilter();
+        try { if (File.Exists(BluetoothScannerService.HistoryFilePath)) File.Delete(BluetoothScannerService.HistoryFilePath); } catch { }
+    }
+
     private void LogPresenceEvent(string source, string eventType, string name, string identifier, string details)
     {
-        _presenceEvents.Insert(0, new PresenceEventEntry
-        {
-            Time = DateTime.Now.ToString("HH:mm:ss"),
-            Source = source,
-            EventType = eventType,
-            Name = name,
-            Identifier = identifier,
-            Details = details
-        });
-        while (_presenceEvents.Count > 200) _presenceEvents.RemoveAt(_presenceEvents.Count - 1);
+        _presenceEvents.Insert(0, new PresenceEventEntry { Time = DateTime.Now.ToString("HH:mm:ss"), Source = source, EventType = eventType, Name = name, Identifier = identifier, Details = details });
+        while (_presenceEvents.Count > 250) _presenceEvents.RemoveAt(_presenceEvents.Count - 1);
     }
 
     private void BtnClearEvents_Click(object sender, RoutedEventArgs e) => _presenceEvents.Clear();
 
+    // PROFILES, PASSWORD & QR
     private async void GridProfiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (GridProfiles.SelectedItem is not SavedWifiProfile prof) return;
@@ -411,11 +477,7 @@ public partial class MainWindow : Window
         _selectedProfile = await Task.Run(() => WifiScannerService.GetProfileDetails(prof.Name));
         _showProfilePassword = false;
         UpdateProfilePasswordDisplay();
-        TxtProfileDetails.Text =
-            $"SSID: {_selectedProfile.Name}\n" +
-            $"Authentication: {_selectedProfile.Authentication}\n" +
-            $"Cipher: {_selectedProfile.Cipher}\n" +
-            $"Mode: {_selectedProfile.ConnectionMode}";
+        TxtProfileDetails.Text = $"SSID: {_selectedProfile.Name}\nAuth: {_selectedProfile.Authentication} • Cipher: {_selectedProfile.Cipher} • Mode: {_selectedProfile.ConnectionMode}";
     }
 
     private void UpdateProfilePasswordDisplay()
@@ -426,67 +488,97 @@ public partial class MainWindow : Window
             BtnTogglePassword.Content = "👁 Show";
             return;
         }
-        TxtProfilePassword.Text = _showProfilePassword
-            ? _selectedProfile.Password
-            : new string('•', Math.Max(8, Math.Min(16, _selectedProfile.Password.Length)));
+        TxtProfilePassword.Text = _showProfilePassword ? _selectedProfile.Password : new string('•', Math.Max(8, Math.Min(16, _selectedProfile.Password.Length)));
         BtnTogglePassword.Content = _showProfilePassword ? "🙈 Hide" : "👁 Show";
     }
 
-    private void BtnTogglePassword_Click(object sender, RoutedEventArgs e)
-    {
-        _showProfilePassword = !_showProfilePassword;
-        UpdateProfilePasswordDisplay();
-    }
+    private void BtnTogglePassword_Click(object sender, RoutedEventArgs e) { _showProfilePassword = !_showProfilePassword; UpdateProfilePasswordDisplay(); }
 
     private void BtnCopyPassword_Click(object sender, RoutedEventArgs e)
     {
         if (_selectedProfile != null && _selectedProfile.HasPassword && TryCopy(_selectedProfile.Password))
             TxtFooterStatus.Text = $"Copied password for '{_selectedProfile.Name}'";
-        else
-            TxtFooterStatus.Text = "No saved password to copy for selected profile";
     }
 
-    private void TxtBtFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyBtFilter();
-
-    private void BtnToggleBtLive_Click(object sender, RoutedEventArgs e)
+    private void BtnShowQr_Click(object sender, RoutedEventArgs e)
     {
-        _btLiveEnabled = !_btLiveEnabled;
-        BtnBtLive.Content = _btLiveEnabled ? "● Live" : "⏸ Paused";
-    }
-
-    private async void BtnBtScanNow_Click(object sender, RoutedEventArgs e)
-    {
-        BtnBtScanNow.IsEnabled = false;
-        TxtFooterStatus.Text = "Scanning Bluetooth & BLE devices...";
-        try
+        if (_selectedProfile == null) { MessageBox.Show("Select a saved Wi-Fi profile first.", "QR Code", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        string payload = QrCodeService.BuildWifiPayload(_selectedProfile.Name, _selectedProfile.Password, _selectedProfile.Authentication);
+        var win = new Window
         {
-            await RefreshBluetoothAsync(issueInquiry: true);
-            TxtFooterStatus.Text = $"Bluetooth scan complete: {_btDevices.Count} unique device(s) logged";
+            Title = $"Wi-Fi QR Code — {_selectedProfile.Name}",
+            Width = 340, Height = 390, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this,
+            Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A))
+        };
+        var panel = new StackPanel { Margin = new Thickness(18), HorizontalAlignment = System.Windows.HorizontalAlignment.Center };
+        panel.Children.Add(new TextBlock { Text = _selectedProfile.Name, FontSize = 15, FontWeight = FontWeights.Bold, Foreground = System.Windows.Media.Brushes.White, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 0, 0, 10) });
+        panel.Children.Add(QrCodeService.BuildQrVisual(payload, 6));
+        panel.Children.Add(new TextBlock { Text = "Scan with your phone camera to join this Wi-Fi.", FontSize = 11.5, Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)), HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 12, 0, 0) });
+        win.Content = panel;
+        win.ShowDialog();
+    }
+
+    // STABILITY PING (JITTER & PACKET LOSS)
+    private async void BtnPingTest_Click(object sender, RoutedEventArgs e)
+    {
+        TxtPingResult.Text = "Running 5-packet stability test (Gateway vs 1.1.1.1)...";
+        var gw = await RunStabilityPingAsync(_connection.Gateway);
+        var cf = await RunStabilityPingAsync("1.1.1.1");
+        TxtPingResult.Text = $"Gateway ({_connection.Gateway}): avg {gw.Avg} • jitter {gw.Jitter} • loss {gw.Loss}%\nCloudflare (1.1.1.1): avg {cf.Avg} • jitter {cf.Jitter} • loss {cf.Loss}%";
+    }
+
+    private static async Task<(string Avg, string Jitter, int Loss)> RunStabilityPingAsync(string host)
+    {
+        var rtts = new List<double>();
+        int sent = 5;
+        for (int i = 0; i < sent; i++)
+        {
+            double ms = await WifiScannerService.PingHostAsync(host);
+            if (ms >= 0) rtts.Add(ms);
+            await Task.Delay(80);
         }
-        finally { BtnBtScanNow.IsEnabled = true; }
+        int loss = (int)Math.Round((sent - rtts.Count) * 100.0 / sent);
+        if (rtts.Count == 0) return ("n/a", "n/a", 100);
+        double avg = rtts.Average();
+        double jitter = rtts.Count > 1 ? Enumerable.Range(1, rtts.Count - 1).Average(i => Math.Abs(rtts[i] - rtts[i - 1])) : 0;
+        return ($"{avg:0.0} ms", $"{jitter:0.0} ms", loss);
     }
 
-    private void BtnClearBtLog_Click(object sender, RoutedEventArgs e)
+    // EXPORTS & BACKUP
+    private void BtnExportHtmlReport_Click(object sender, RoutedEventArgs e)
     {
-        _btDevices.Clear();
-        ApplyBtFilter();
-        try { if (File.Exists(BluetoothScannerService.HistoryFilePath)) File.Delete(BluetoothScannerService.HistoryFilePath); } catch { }
-        TxtFooterStatus.Text = "Cleared Bluetooth device history log";
+        var dlg = new SaveFileDialog { Filter = "HTML Report (*.html)|*.html", FileName = $"wifi_bt_report_{DateTime.Now:yyyyMMdd_HHmm}.html" };
+        if (dlg.ShowDialog() != true) return;
+        ReportAndBackupService.ExportHtmlReport(dlg.FileName, _connection, _networks, _checkpoints.ToList(), _btDevices.Values.ToList(), _best24, _best5, _rogueWarnings);
+        try { Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
+        TxtFooterStatus.Text = $"Saved HTML report: {Path.GetFileName(dlg.FileName)}";
     }
 
-    private void BtnCopyBssid_Click(object sender, RoutedEventArgs e)
+    private void BtnBackupProfiles_Click(object sender, RoutedEventArgs e)
     {
-        if (GridWifi.SelectedItem is WifiNetworkEntry ap && TryCopy(ap.Bssid))
-            TxtFooterStatus.Text = $"Copied BSSID: {ap.Bssid}";
+        string folder = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, $"wifi_profiles_backup_{DateTime.Now:yyyyMMdd_HHmm}");
+        int count = ReportAndBackupService.BackupAllWifiProfiles(folder);
+        TxtFooterStatus.Text = $"Backed up {count} Wi-Fi profile(s) to {Path.GetFileName(folder)}";
+        try { Process.Start("explorer.exe", folder); } catch { }
     }
+
+    private void BtnRestoreProfile_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new OpenFileDialog { Filter = "Wi-Fi Profile XML (*.xml)|*.xml" };
+        if (dlg.ShowDialog() != true) return;
+        bool ok = ReportAndBackupService.RestoreWifiProfile(dlg.FileName);
+        MessageBox.Show(ok ? "Profile restored successfully!" : "Could not restore profile.", "Restore Wi-Fi Profile", MessageBoxButton.OK, ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        if (ok) BtnRefreshProfiles_Click(sender, e);
+    }
+
+    private void BtnCopyBssid_Click(object sender, RoutedEventArgs e) { if (GridWifi.SelectedItem is WifiNetworkEntry ap && TryCopy(ap.Bssid)) TxtFooterStatus.Text = $"Copied BSSID: {ap.Bssid}"; }
 
     private void BtnSearchVendor_Click(object sender, RoutedEventArgs e)
     {
         if (GridWifi.SelectedItem is WifiNetworkEntry ap)
         {
-            string q = !string.IsNullOrWhiteSpace(ap.Vendor) && ap.Vendor != "—" && ap.Vendor != "Randomized / LAA"
-                ? $"{ap.Vendor} router specs"
-                : $"MAC vendor lookup {ap.Bssid}";
+            string q = !string.IsNullOrWhiteSpace(ap.Vendor) && ap.Vendor != "—" && ap.Vendor != "Randomized / LAA" ? $"{ap.Vendor} router specs" : $"MAC vendor lookup {ap.Bssid}";
             try { Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(q)}") { UseShellExecute = true }); } catch { }
         }
     }
@@ -497,8 +589,7 @@ public partial class MainWindow : Window
         if (dlg.ShowDialog() != true) return;
         var sb = new StringBuilder();
         sb.AppendLine("SSID,BSSID,Vendor,Band,Channel,SignalPct,RSSI_dBm,RadioType,Security,Overlaps");
-        foreach (var n in _networks)
-            sb.AppendLine($"\"{n.Ssid}\",\"{n.Bssid}\",\"{n.Vendor}\",\"{n.Band}\",{n.Channel},{n.SignalPercent},{n.RssiDbm},\"{n.RadioType}\",\"{n.Security}\",{n.OverlappingCount}");
+        foreach (var n in _networks) sb.AppendLine($"\"{n.Ssid}\",\"{n.Bssid}\",\"{n.Vendor}\",\"{n.Band}\",{n.Channel},{n.SignalPercent},{n.RssiDbm},\"{n.RadioType}\",\"{n.Security}\",{n.OverlappingCount}");
         File.WriteAllText(dlg.FileName, sb.ToString(), Encoding.UTF8);
         TxtFooterStatus.Text = $"Saved Wi-Fi CSV: {Path.GetFileName(dlg.FileName)}";
     }
@@ -511,76 +602,23 @@ public partial class MainWindow : Window
         TxtFooterStatus.Text = $"Saved Bluetooth CSV: {Path.GetFileName(dlg.FileName)}";
     }
 
-    private async void BtnPingTest_Click(object sender, RoutedEventArgs e)
-    {
-        TxtPingResult.Text = "Pinging gateway & 1.1.1.1...";
-        double gw = await WifiScannerService.PingHostAsync(_connection.Gateway);
-        double cf = await WifiScannerService.PingHostAsync("1.1.1.1");
-        string gwText = gw >= 0 ? $"{gw:0} ms" : "n/a";
-        string cfText = cf >= 0 ? $"{cf:0} ms" : "offline";
-        TxtPingResult.Text = $"Gateway ({_connection.Gateway}): {gwText}   •   Cloudflare (1.1.1.1): {cfText}";
-    }
-
-    private void BtnCopyConnInfo_Click(object sender, RoutedEventArgs e)
-    {
-        if (TryCopy(TxtConnDetails.Text)) TxtFooterStatus.Text = "Copied Wi-Fi connection details";
-    }
-
-    private void BtnOpenNetAdapters_Click(object sender, RoutedEventArgs e)
-    {
-        try { Process.Start(new ProcessStartInfo("ncpa.cpl") { UseShellExecute = true }); } catch { }
-    }
-
-    private void BtnOpenBtSettings_Click(object sender, RoutedEventArgs e)
-    {
-        try { Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true }); } catch { }
-    }
-
-    private void BtnOpenLogFolder_Click(object sender, RoutedEventArgs e)
-    {
-        try { Process.Start("explorer.exe", AppDomain.CurrentDomain.BaseDirectory); } catch { }
-    }
-
-    private void BtnFlushDns_Click(object sender, RoutedEventArgs e)
-    {
-        try
-        {
-            Process.Start(new ProcessStartInfo("cmd.exe", "/k ipconfig /flushdns") { UseShellExecute = true });
-        }
-        catch { }
-    }
-
-    private async void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e)
-    {
-        GridProfiles.ItemsSource = await Task.Run(() => WifiScannerService.GetSavedProfiles());
-    }
-
-    private void BtnToTray_Click(object sender, RoutedEventArgs e)
-    {
-        Hide();
-        ShowInTaskbar = false;
-    }
-
+    private void BtnCopyConnInfo_Click(object sender, RoutedEventArgs e) { if (TryCopy(TxtConnDetails.Text)) TxtFooterStatus.Text = "Copied Wi-Fi connection details"; }
+    private void BtnOpenNetAdapters_Click(object sender, RoutedEventArgs e) { try { Process.Start(new ProcessStartInfo("ncpa.cpl") { UseShellExecute = true }); } catch { } }
+    private void BtnOpenBtSettings_Click(object sender, RoutedEventArgs e) { try { Process.Start(new ProcessStartInfo("ms-settings:bluetooth") { UseShellExecute = true }); } catch { } }
+    private void BtnOpenLogFolder_Click(object sender, RoutedEventArgs e) { try { Process.Start("explorer.exe", AppDomain.CurrentDomain.BaseDirectory); } catch { } }
+    private void BtnFlushDns_Click(object sender, RoutedEventArgs e) { try { Process.Start(new ProcessStartInfo("cmd.exe", "/k ipconfig /flushdns") { UseShellExecute = true }); } catch { } }
+    private async void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e) => GridProfiles.ItemsSource = await Task.Run(() => WifiScannerService.GetSavedProfiles());
+    private void BtnToTray_Click(object sender, RoutedEventArgs e) { Hide(); ShowInTaskbar = false; }
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme, save: true);
 
     private void LoadThemePreference()
     {
-        try
-        {
-            if (File.Exists(SettingsPath) && File.ReadAllText(SettingsPath).Contains("theme=light"))
-                ApplyTheme(true, save: false);
-        }
-        catch { }
+        try { if (File.Exists(SettingsPath) && File.ReadAllText(SettingsPath).Contains("theme=light")) ApplyTheme(true, save: false); } catch { }
     }
 
     private void SaveThemePreference()
     {
-        try
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            File.WriteAllText(SettingsPath, _isLightTheme ? "theme=light" : "theme=dark");
-        }
-        catch { }
+        try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!); File.WriteAllText(SettingsPath, _isLightTheme ? "theme=light" : "theme=dark"); } catch { }
     }
 
     private void ApplyTheme(bool isLight, bool save)
@@ -633,6 +671,7 @@ public partial class MainWindow : Window
         }
         SpectrumChart.UpdateData(_networks, _spectrumBand, _isLightTheme);
         SignalChart.UpdateSamples(_signalSamples, _isLightTheme);
+        HeatmapCanvas.SetTheme(_isLightTheme);
         if (save) SaveThemePreference();
     }
 
@@ -642,10 +681,7 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private static bool TryCopy(string text)
-    {
-        try { Clipboard.SetText(text); return true; } catch { return false; }
-    }
+    private static bool TryCopy(string text) { try { Clipboard.SetText(text); return true; } catch { return false; } }
 
     private async Task CaptureScreenshotsAsync(string outDir)
     {
@@ -658,31 +694,32 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "02-channel-radar.png"));
 
         MainTabControl.SelectedIndex = 2;
-        // Add a few realistic live samples so the walk-test graph renders nicely
-        for (int i = 0; i < 6; i++)
-        {
-            await RefreshWifiAsync(triggerHardwareScan: false);
-            await Task.Delay(180);
-        }
+        for (int i = 0; i < 4; i++) { await RefreshWifiAsync(triggerHardwareScan: false); await Task.Delay(150); }
         BtnMarkSpot_Click(this, new RoutedEventArgs());
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "03-walk-test.png"));
 
         MainTabControl.SelectedIndex = 3;
+        HeatmapCanvas.AddPoint(0.25, 0.35, 92, -52, "Router / Salon");
+        HeatmapCanvas.AddPoint(0.58, 0.42, 68, -69, "Korytarz");
+        HeatmapCanvas.AddPoint(0.82, 0.72, 41, -82, "Sypialnia");
+        await Task.Delay(300);
+        SavePng(Path.Combine(outDir, "07-heatmap.png"));
+
+        MainTabControl.SelectedIndex = 4;
         await Task.Delay(600);
         SavePng(Path.Combine(outDir, "04-bluetooth-live.png"));
 
-        MainTabControl.SelectedIndex = 4;
+        MainTabControl.SelectedIndex = 5;
         if (GridProfiles.Items.Count > 0) GridProfiles.SelectedIndex = 0;
-        await Task.Delay(1200);
+        await Task.Delay(1000);
         SavePng(Path.Combine(outDir, "05-wifi-tools.png"));
 
-        bool origLight = _isLightTheme;
-        ApplyTheme(!origLight, save: false);
-        MainTabControl.SelectedIndex = 1;
-        await Task.Delay(250);
-        SavePng(Path.Combine(outDir, "06-channel-radar-light.png"));
-        ApplyTheme(origLight, save: false);
+        // Narrow window responsiveness audit (960x620)
+        Width = 960; Height = 620;
+        MainTabControl.SelectedIndex = 4;
+        await Task.Delay(400);
+        SavePng(Path.Combine(outDir, "08-narrow-960px.png"));
 
         _isExiting = true;
         _tray.Dispose();

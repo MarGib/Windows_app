@@ -624,7 +624,23 @@ public static class WifiScannerService
         ["38:2C:4A"] = "ASUS", ["BC:EE:7B"] = "ASUS", ["00:1A:2B"] = "Cisco", ["F8:72:EA"] = "Cisco",
         ["DC:A6:32"] = "Raspberry Pi", ["B8:27:EB"] = "Raspberry Pi", ["E4:5F:01"] = "Raspberry Pi",
         ["F0:18:98"] = "Apple", ["A4:83:E7"] = "Apple", ["3C:22:FB"] = "Apple",
-        ["00:0C:43"] = "Ralink/MediaTek", ["78:44:76"] = "ZTE", ["60:E3:27"] = "TP-Link", ["14:CC:20"] = "TP-Link"
+        ["00:0C:43"] = "Ralink/MediaTek", ["78:44:76"] = "ZTE", ["60:E3:27"] = "TP-Link", ["14:CC:20"] = "TP-Link",
+        ["E8:D2:FF"] = "Orange / Sagemcom", ["3C:17:10"] = "Orange / FunBox", ["70:0B:01"] = "Orange / Sagemcom", ["64:75:DA"] = "Orange / Wi-Fi 7",
+        ["00:04:EA"] = "HP Printer", ["8C:DE:F9"] = "Xiaomi / Redmi", ["A0:F3:C1"] = "TP-Link",
+        ["34:31:C4"] = "AVM FRITZ!Box", ["5C:49:79"] = "AVM FRITZ!Box", ["9C:C7:A6"] = "AVM FRITZ!Box", ["E0:28:6D"] = "AVM FRITZ!Box",
+        ["00:18:E7"] = "D-Link", ["1C:7E:E5"] = "D-Link", ["28:10:7B"] = "D-Link", ["90:94:E4"] = "D-Link",
+        ["00:14:BF"] = "Linksys", ["C0:56:27"] = "Linksys", ["58:6D:8F"] = "Linksys", ["68:7F:74"] = "Linksys",
+        ["24:0A:C4"] = "Espressif ESP32", ["30:AE:A4"] = "Espressif ESP32", ["84:CC:A8"] = "Espressif ESP32", ["A4:CF:12"] = "Espressif ESP32",
+        ["00:17:88"] = "Philips Hue", ["00:0E:58"] = "Sonos", ["94:9F:3E"] = "Sonos", ["B8:E9:37"] = "Sonos",
+        ["00:15:5D"] = "Microsoft Hyper-V", ["00:50:56"] = "VMware", ["08:00:27"] = "VirtualBox",
+        ["3C:84:6A"] = "TP-Link", ["54:AF:97"] = "TP-Link", ["74:DA:88"] = "TP-Link", ["B4:B0:24"] = "TP-Link",
+        ["10:7B:44"] = "ASUS", ["70:8B:CD"] = "ASUS", ["04:42:1A"] = "ASUS", ["2C:4D:54"] = "ASUS",
+        ["D4:6E:0E"] = "TP-Link", ["E4:F0:42"] = "Google Nest", ["F4:F5:D8"] = "Google Nest", ["54:60:09"] = "Google Nest",
+        ["00:1E:58"] = "D-Link", ["00:24:01"] = "D-Link", ["48:5D:36"] = "Sagemcom", ["E8:F1:B0"] = "Sagemcom",
+        ["CC:50:E3"] = "Espressif ESP", ["D8:BF:C0"] = "Espressif ESP", ["24:62:AB"] = "Espressif ESP",
+        ["30:B5:C2"] = "TP-Link", ["50:3E:AA"] = "TP-Link", ["98:48:27"] = "TP-Link", ["A4:2B:B0"] = "TP-Link",
+        ["00:26:B6"] = "Askey / ISP", ["40:16:7E"] = "ASUS", ["78:24:AF"] = "ASUS", ["9C:5C:8E"] = "ASUS",
+        ["18:A6:F7"] = "TP-Link", ["C4:6E:1F"] = "TP-Link", ["F8:1A:67"] = "TP-Link", ["E0:D3:1A"] = "Cisco"
     };
 
     private static string LookupVendor(string mac)
