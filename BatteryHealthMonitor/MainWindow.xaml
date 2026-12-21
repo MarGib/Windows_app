@@ -672,8 +672,19 @@
 
         <!-- FOOTER -->
         <Grid Grid.Row="3" Margin="0,8,0,0">
-            <TextBlock x:Name="TxtFooterStatus" Text="Gotowy • Odświeżanie co 3 s • Zamknięcie okna minimalizuje do zasobnika" FontSize="11" Foreground="{StaticResource TextMuted}" />
-            <TextBlock x:Name="TxtLastUpdated" Text="Ostatnia aktualizacja: —" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" />
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtFooterStatus" Grid.Column="0" Text="Gotowy • Odświeżanie co 3 s • Zamknięcie okna minimalizuje do zasobnika" FontSize="11" Foreground="{StaticResource TextMuted}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock Grid.Column="1" FontSize="11" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="14,0">
+                <Run Text="Autor: Mariusz Gibki (MarGib)  •  " />
+                <Hyperlink NavigateUri="https://github.com/MarGib/Windows_app" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{StaticResource AccentBlue}" TextDecorations="None">GitHub</Hyperlink>
+                <Run Text="  •  " />
+                <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{StaticResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
+            </TextBlock>
+            <TextBlock x:Name="TxtLastUpdated" Grid.Column="2" Text="Ostatnia aktualizacja: —" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
         </Grid>
     </Grid>
 </Window>
