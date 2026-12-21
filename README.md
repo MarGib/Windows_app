@@ -12,7 +12,7 @@ A collection of lightweight, modern portable utilities for **Windows 10/11**. Ea
 
 ### Preview — BatteryHealthMonitor
 
-![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/01-przeglad.png)
+![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/en/01-przeglad.png)
 
 ## Build the portable executable
 
