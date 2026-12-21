@@ -1,18 +1,18 @@
 # Windows_app
 
-Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10/11 (x64)**. Każda aplikacja znajduje się we własnym katalogu i jest docelowo budowana jako samodzielny plik **portable (`.exe`)** niewymagający instalowania dodatkowych środowisk.
+Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10/11**. Każda aplikacja żyje we własnym katalogu i działa **portable od pierwszego kliknięcia** — na fabrycznie wbudowanym w Windows środowisku **`.NET Framework 4.8`**, bez instalowania czegokolwiek i bez wielomegabajtowych paczek.
 
 ## Aplikacje w repozytorium
 
-| Katalog | Opis | Technologia | Wersja portable |
+| Aplikacja | Opis | Rozmiar | Środowisko |
 |---|---|---|---|
-| [BatteryHealthMonitor](BatteryHealthMonitor/) | Ocena zdrowia baterii, zużycie %, zysk z nowej baterii, prognoza czasu pracy, wykresy na żywo, identyfikacja urządzenia i baza zgodności baterii (np. `ASUS Battery` → `C41N1904`), ikona w zasobniku systemowym. | C# / WPF (`.NET Framework 4.8` — wbudowany w Windows 10/11) | **163 KB** (`BatteryHealthMonitor/publish/ultra-portable/BatteryHealthMonitor.exe`) |
+| **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Ocena zdrowia i zużycia baterii (%), wyliczenie **o ile % dłużej działałaby nowa bateria**, prognoza czasu pracy i degradacji, wykresy na żywo, **baza zgodności baterii** (np. `ASUS Battery` → `C41N1904`), identyfikacja urządzenia, wyszukiwanie zamiennika w Google, **ikona w zasobniku (tray)**, **PL / EN** (auto z OS). | **~207 KB** *(bazowa 163 KB; z własną ikoną `.ico` i PL/EN)* | `.NET Framework 4.8` *(wbudowany w Windows 10/11)* |
 
 ### Podgląd — BatteryHealthMonitor
 
 ![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
 
-## Jak zbudować wersję portable (dowolnej aplikacji)
+## Budowanie wersji portable
 
 ```powershell
 dotnet build BatteryHealthMonitor\BatteryHealthMonitor.csproj -c Release -o BatteryHealthMonitor\publish\ultra-portable

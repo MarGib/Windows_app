@@ -1,6 +1,6 @@
 # Monitor Zdrowia Baterii (BatteryHealthMonitor)
 
-Natywna aplikacja desktopowa **WPF (.NET 9)** do oceny zdrowia baterii, procentowego zużycia, prognozowania czasu pracy oraz pełnej identyfikacji urządzenia i baterii w systemie Windows.
+> **Ultralekka aplikacja portable (~163 KB bazowo / ~207 KB z ikoną `.ico` i PL/EN)** — działa od razu na każdym **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, zero pobierania runtime'ów, błyskawiczny start.
 
 ## Podgląd interfejsu
 
@@ -16,23 +16,25 @@ Natywna aplikacja desktopowa **WPF (.NET 9)** do oceny zdrowia baterii, procento
 ### Szczegóły i zasilanie
 ![Szczegóły i zasilanie](screenshots/04-szczegoly.png)
 
-## Funkcje
-- **Ocena zdrowia i zużycia baterii (%)** z płynnie animowanymi wskaźnikami pierścieniowymi i informacją, **o ile procent dłużej działałaby nowa bateria** (np. `48,2 Wh → 57,0 Wh`, `+18,4%`).
+## Najważniejsze funkcje
+- **Ocena zdrowia i zużycia baterii (%)** z płynnie animowanymi wskaźnikami pierścieniowymi.
+- **Zysk z nowej baterii** — pokazuje dokładnie, **o ile procent dłużej działałaby nowa bateria** (np. `Z 48,2 Wh na 57,0 Wh → +18,4% dłużej niż teraz`, `48,8 Wh → 67,0 Wh → +37,3%`).
+- **Baza zgodności modeli baterii** — gdy firmware/ACPI zwraca tylko ogólną nazwę (np. `ASUS Battery`), aplikacja automatycznie dopasowuje kod zamiennika (np. **`C41N1904`**, a także popularne serie ASUS, Dell, Lenovo i HP).
+- **Identyfikacja komputera i baterii** — odczyt przez **SMBIOS (`RSMB`)**, **Rejestr Windows** oraz **Win32 `IOCTL_BATTERY_*`** (producent, model, seria, SKU, S/N, płyta główna, BIOS, chemia, napięcie, Wh/mWh).
+- **Jedno pole do kopiowania i wyszukiwania zamiennika** — gotowe zapytanie + przyciski **Kopiuj pole**, **Kopiuj wszystko** oraz **Szukaj w Google**.
+- **Ikona w zasobniku systemowym (tray)** — dynamiczny procent naładowania, kolorowy wskaźnik i chmurka z parametrami po najechaniu myszką.
+- **Dwa języki: Polski / English** — wykrywane automatycznie na podstawie języka systemu Windows, z przełącznikiem **`EN / PL`** w prawym górnym rogu.
+- **Własna ikona aplikacji** (`Assets/app.ico`, rozdzielczości 16–256 px).
 - **Responsywny widok bez przewijania** dopasowujący się do rozmiaru okna.
-- **Identyfikacja urządzenia i baterii (do zakupu zamiennika)**: dokładny model baterii (w tym **baza zgodności**, gdy firmware zwraca tylko ogólne `ASUS Battery` → np. `C41N1904`), producent, numer seryjny, `Unique ID`, chemia ogniwa, pojemność (mWh / Wh), napięcie, model komputera, seria/rodzina, SKU, płyta główna, BIOS.
-- **Szybkie wyszukiwanie zamiennika**: jedno edytowalne pole z nazwą urządzenia, modelem i modelem baterii + przyciski **Kopiuj pole**, **Kopiuj wszystko** oraz **Szukaj w Google**.
-- **Ikona w zasobniku systemowym (tray)** z dynamicznym procentem naładowania i chmurką po najechaniu myszką.
-- **Prognozowanie czasu pracy**: scenariusze użycia (`Obecna 100%` vs `Nowa 100%`), czas do pełnego naładowania (CC/CV) oraz trend degradacji (%/rok, czas do progu 80%).
-- **Raport i historia**: integracja z `powercfg /batteryreport /xml`, wykres krzywej degradacji, ostatnie sesje zasilania, raport HTML oraz eksport CSV.
-- **Tryb Demo** dla komputerów stacjonarnych i maszyn wirtualnych bez fizycznej baterii.
+- **Prognozowanie czasu pracy i degradacji** — scenariusze (`Obecna 100%` vs `Nowa 100%`), czas do pełnego naładowania (CC/CV), tempo zużycia (%/rok, czas do 80%).
+- **Integracja z `powercfg /batteryreport /xml`** — historia pojemności, sesje zasilania, generowanie raportu HTML oraz eksport CSV.
+- **Tryb Demo** — do podglądu na komputerach stacjonarnych i maszynach wirtualnych bez baterii.
 
-## Wersja portable (~163 KB — zero instalacji!)
-
-Aplikacja jest zbudowana pod **`.NET Framework 4.8`**, który jest **fabrycznie wbudowany w każdy Windows 10 i Windows 11**.  
-Efekt: **jeden plik `BatteryHealthMonitor.exe` (~163 KB / 0,16 MB)**, błyskawiczny start, zero dodatkowych plików i zero instalowania czegokolwiek!
+## Polecana wersja (Portable — zero instalacji)
 
 ```powershell
 dotnet build BatteryHealthMonitor.csproj -c Release -o publish\ultra-portable
 ```
 
-Gotowy plik: `publish\ultra-portable\BatteryHealthMonitor.exe`
+Uruchom wygenerowany plik `publish\ultra-portable\BatteryHealthMonitor.exe` — to wszystko!  
+*(Wersja z ikoną i PL/EN zajmuje ok. **207 KB**, wcześniejsza wersja bez zasobów ikony i tłumaczeń **163 KB** — ponad **350–445× mniej** niż paczka self-contained .NET 9 ~74 MB.)*
