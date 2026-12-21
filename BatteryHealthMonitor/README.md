@@ -7,19 +7,19 @@
 ## Screenshots
 
 ### Overview (Dark Mode)
-![Overview Dark](screenshots/01-przeglad.png)
+![Overview Dark](screenshots/en/01-przeglad.png)
 
 ### Overview (Light Mode)
-![Overview Light](screenshots/05-przeglad-light.png)
+![Overview Light](screenshots/en/05-overview-light.png)
 
 ### Runtime & Forecast
-![Runtime & Forecast](screenshots/02-czas-pracy.png)
+![Runtime & Forecast](screenshots/en/02-czas-pracy.png)
 
 ### History & Report
-![History & Report](screenshots/03-historia.png)
+![History & Report](screenshots/en/03-historia.png)
 
 ### Details & Power
-![Details & Power](screenshots/04-szczegoly.png)
+![Details & Power](screenshots/en/04-szczegoly.png)
 
 ## Key Features
 - **Battery health & wear (%)** with smoothly animated glowing ring gauges.

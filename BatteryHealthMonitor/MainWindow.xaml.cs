@@ -90,6 +90,15 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             var args = Environment.GetCommandLineArgs();
+            int langIdx = Array.IndexOf(args, "--lang");
+            if (langIdx >= 0 && langIdx + 1 < args.Length)
+            {
+                string code = args[langIdx + 1];
+                LocalizationService.SetLanguage(code);
+                CmbLanguage.SelectedValue = LocalizationService.CurrentCode;
+                ApplyLanguage();
+            }
+
             int capIdx = Array.IndexOf(args, "--capture-screenshots");
             if (capIdx >= 0 && capIdx + 1 < args.Length)
             {
