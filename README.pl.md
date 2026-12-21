@@ -16,6 +16,10 @@ Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10
 
 ![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
 
+## Gotowe pliki portable (`releases/`)
+
+Skompilowane, samodzielne pliki `.exe` znajdują się w katalogu **[`releases/`](releases/)** oraz automatycznie w sekcji **[Releases](https://github.com/MarGib/Windows_app/releases/latest)** po prawej stronie repozytorium. Wystarczy pobrać i uruchomić — bez instalacji.
+
 ## Budowanie wersji portable
 
 ```powershell

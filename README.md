@@ -16,6 +16,10 @@ A collection of lightweight, modern portable utilities for **Windows 10/11**. Ea
 
 ![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/en/01-przeglad.png)
 
+## Ready-to-Run Portable Builds (`releases/`)
+
+Pre-built, standalone `.exe` files are kept in the **[`releases/`](releases/)** folder and automatically published under **[Releases](https://github.com/MarGib/Windows_app/releases/latest)** on the right sidebar. Just download and run — no installation needed.
+
 ## Build the portable executable
 
 ```powershell
