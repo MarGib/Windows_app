@@ -7,7 +7,7 @@
 ![Środowisko: .NET Framework 4.8](https://img.shields.io/badge/%C5%9Arodowisko-.NET%204.8%20(Wbudowane)-success.svg)
 ![Za darmo & Portable](https://img.shields.io/badge/Cena-100%25%20Za%20darmo%20%26%20Portable-brightgreen.svg)
 
-> **[⬇ BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar.exe (~115 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
+> **[⬇ BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar.exe (~158 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
 > **W 100% darmowe, otwartoźródłowe i mikroskopijne aplikacje portable dla Windows 10/11** — bez instalatora, bez reklam, bez dodatkowych bibliotek.
 
 Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kliknięcia** na fabrycznie wbudowanym w Windows **`.NET Framework 4.8`**. Obie aplikacje razem zajmują **mniej niż 0,5 MB**.
@@ -18,7 +18,7 @@ Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kl
 |---|---|---|---|---|
 | **[BatteryHealthMonitor](BatteryHealthMonitor/README.pl.md)** | Zdrowie i zużycie baterii (%), **o ile % dłużej działałaby nowa bateria**, prognozy czasu pracy, szczegóły ładowarki, wykres mocy na żywo, **baza zgodności baterii** (np. `ASUS Battery` → `C41N1904`), szukanie zamiennika w Google, **ikona w zasobniku (tray)**, **10 języków**. | **~260 KB** | [Poradnik](docs/BatteryHealthMonitor-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | **[SystemInspector](SystemInspector/README.pl.md)** | Ultraszybki inspektor sprzętu (**skan ~150 ms**, 170+ pól): SMBIOS, BIOS/UEFI/CMOS, RAM (rozpoznaje **wlutowany vs wolne sloty**), Sterowniki (+ otwieranie folderu), **Menedżer procesów** (CPU%, IO, Parent, End Tree), **Diagnostyka** (zdrowie dysków/SMART, test RAM, test prędkości sieci), **porty TCP**, menu **Narzędzia i Wi-Fi**, eksport **PNG/HTML/TXT/CSV**. | **~224 KB** | [Poradnik](docs/SystemInspector-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
-| **[WifiBluetoothRadar](WifiBluetoothRadar/README.pl.md)** | Natywny **skaner i analizator Wi-Fi** (`wlanapi.dll`), **wykres zakłóceń i najlepszy wolny kanał**, **test sygnału na żywo** (dBm, Rx/Tx Mbps, punkty w pokojach), **Bluetooth Live** z autozapisem `bt_history.csv`, ping i profile, **10 języków**. | **~115 KB** | [Poradnik](docs/WifiBluetoothRadar-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
+| **[WifiBluetoothRadar](WifiBluetoothRadar/README.pl.md)** | Natywny **skaner i analizator Wi-Fi** (`wlanapi.dll`), **wykres zakłóceń i najlepszy wolny kanał**, **test sygnału na żywo** (dBm, Rx/Tx Mbps, punkty w pokojach), **Bluetooth Live** z autozapisem `bt_history.csv`, ping i profile, **10 języków**. | **~158 KB** | [Poradnik](docs/WifiBluetoothRadar-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
 
 ### Podgląd — Battery Health Monitor
 ![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
@@ -35,6 +35,10 @@ Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kl
 - **[System Inspector — Poradnik (PL)](docs/SystemInspector-Guide.pl.md)** • **[User Guide (EN)](docs/SystemInspector-Guide.md)**
 - **[Tworzenie własnych tłumaczeń](BatteryHealthMonitor/lang/README.md)** — łatwe dodawanie plików `.lang`.
 - **[Gotowe pliki portable (`releases/`)](releases/README.md)** — bezpośrednie linki do `.exe` (także w sekcji **[Releases](https://github.com/MarGib/Windows_app/releases/latest)**).
+
+## Wrzuć na pendrive i zabierz wszędzie
+
+Ponieważ każda aplikacja to **samodzielny, bezinstalacyjny plik portable `.exe`** (~158–260 KB każdy — **wszystkie trzy razem ważą mniej niż 0,7 MB!**), wystarczy skopiować je na **pendrive’a** i mieć cały zestaw narzędzi zawsze przy sobie. Podłączasz do dowolnego komputera z Windows 10/11, klikasz dwukrotnie i **od razu działa** — bez instalacji, bez zostawiania śladów w systemie.
 
 ## Dlaczego są takie malutkie?
 
