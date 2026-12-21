@@ -81,6 +81,12 @@ public sealed class ChannelSpectrumControl : FrameworkElement
             maxCh = 15;
             labelChannels = Enumerable.Range(1, 13).ToArray();
         }
+        else if (_band == "6 GHz")
+        {
+            minCh = 1;
+            maxCh = 233;
+            labelChannels = new[] { 5, 21, 37, 53, 69, 85, 101, 117, 133, 149, 165, 181, 197, 213, 229 };
+        }
         else
         {
             minCh = 32;

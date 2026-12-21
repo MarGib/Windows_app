@@ -6,4 +6,4 @@ This folder contains compiled, standalone portable `.exe` builds for quick downl
 |---|---|---|---|
 | `BatteryHealthMonitor.exe` | Battery Health Monitor | ~260 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | `SystemInspector.exe` | System Inspector (Diagnostics, Disk/RAM Health, Speed Test, Processes, TCP Ports, Drivers, Tools) | ~224 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
-| `WifiBluetoothRadar.exe` | Wi-Fi & Bluetooth Radar VIP (Heatmap, QR, BLE/AirTag, Geiger Audio, Rogue AP, Jitter, Backup) | ~158 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
+| `WifiBluetoothRadar.exe` | Wi-Fi & Bluetooth Radar Pro (Security Audit, LAN ARP Guard, 6 GHz, Heatmap, QR, BLE/AirTag, HUD) | ~208 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |

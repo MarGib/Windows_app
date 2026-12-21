@@ -26,6 +26,9 @@ namespace WifiBluetoothRadar;
 public partial class MainWindow : Window
 {
     private readonly TrayService _tray = new();
+    private WifiBluetoothRadar.Controls.MiniMeterWindow? _hud;
+    private SecurityAuditResult? _lastAudit;
+    private List<LanDeviceEntry> _lastLan = new();
     private readonly DispatcherTimer _walkTimer;
     private readonly DispatcherTimer _btTimer;
     private CurrentConnectionInfo _connection = new();
@@ -93,6 +96,7 @@ public partial class MainWindow : Window
             _isExiting = true;
             _walkTimer?.Stop();
             _btTimer?.Stop();
+            _hud?.Close();
             _tray.Dispose();
             System.Windows.Application.Current.Shutdown();
         });
@@ -249,6 +253,9 @@ public partial class MainWindow : Window
         ApplyWifiFilter();
         UpdateChannelViews();
         _tray.Update(conn.Ssid, conn.SignalPercent, conn.RssiDbm, _btDevices.Count);
+        _hud?.UpdateStats(conn.Ssid, conn.SignalPercent, conn.RssiDbm, conn.Channel, conn.RxRateMbps, conn.TxRateMbps, _btDevices.Count);
+        if (ChkSilentMonitorLog?.IsChecked == true && _walkTickCounter % 10 == 0)
+            ProExpansionService.AppendMonitorSample(conn, _networks.Count, _btDevices.Count);
     }
 
     private void UpdateChannelViews()
@@ -295,6 +302,7 @@ public partial class MainWindow : Window
         _spectrumBand = "2.4 GHz";
         BtnBand24.Style = (Style)FindResource("PrimaryButton");
         BtnBand5.Style = (Style)FindResource("ActionButton");
+        BtnBand6.Style = (Style)FindResource("ActionButton");
         UpdateChannelViews();
     }
 
@@ -303,7 +311,42 @@ public partial class MainWindow : Window
         _spectrumBand = "5 GHz";
         BtnBand5.Style = (Style)FindResource("PrimaryButton");
         BtnBand24.Style = (Style)FindResource("ActionButton");
+        BtnBand6.Style = (Style)FindResource("ActionButton");
         UpdateChannelViews();
+    }
+
+    private void BtnShow6Spectrum_Click(object sender, RoutedEventArgs e)
+    {
+        _spectrumBand = "6 GHz";
+        BtnBand6.Style = (Style)FindResource("PrimaryButton");
+        BtnBand24.Style = (Style)FindResource("ActionButton");
+        BtnBand5.Style = (Style)FindResource("ActionButton");
+        UpdateChannelViews();
+    }
+
+    private void BtnToggleHud_Click(object sender, RoutedEventArgs e)
+    {
+        if (_hud == null) _hud = new WifiBluetoothRadar.Controls.MiniMeterWindow();
+        if (_hud.IsVisible) _hud.Hide();
+        else
+        {
+            _hud.UpdateStats(_connection.Ssid, _connection.SignalPercent, _connection.RssiDbm, _connection.Channel, _connection.RxRateMbps, _connection.TxRateMbps, _btDevices.Count);
+            _hud.Show();
+        }
+    }
+
+    private async void BtnWalkSpeedTest_Click(object sender, RoutedEventArgs e)
+    {
+        TxtFooterStatus.Text = "Running quick 8 MB speed test...";
+        var res = await ProExpansionService.RunQuickSpeedTestAsync();
+        TxtFooterStatus.Text = $"Speed test: {res.Message}";
+        MessageBox.Show(res.Message, "Quick Wi-Fi Speed Test", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnRepeaterAdvice_Click(object sender, RoutedEventArgs e)
+    {
+        string advice = ProExpansionService.AnalyzeRepeaterPlacement(_checkpoints.ToList());
+        MessageBox.Show(advice, "Router / Repeater Placement Advisor", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     private void BtnMarkSpot_Click(object sender, RoutedEventArgs e)
@@ -609,28 +652,79 @@ public partial class MainWindow : Window
     private void BtnFlushDns_Click(object sender, RoutedEventArgs e) { try { Process.Start(new ProcessStartInfo("cmd.exe", "/k ipconfig /flushdns") { UseShellExecute = true }); } catch { } }
     private async void BtnRefreshProfiles_Click(object sender, RoutedEventArgs e) => GridProfiles.ItemsSource = await Task.Run(() => WifiScannerService.GetSavedProfiles());
 
-    // SECURITY AUDIT & LAN ARP
+    // SECURITY AUDIT PRO & LAN ARP
     private async Task RunSecurityAuditAsync()
     {
+        TxtFooterStatus.Text = "Running full pro security audit (encryption, ports, ARP guard, DNS, TLS, profiles)...";
         WifiProfileDetails? activeProfile = null;
         if (_connection.IsConnected && !string.IsNullOrWhiteSpace(_connection.ProfileName) && _connection.ProfileName != "—")
-        {
             activeProfile = await Task.Run(() => WifiScannerService.GetProfileDetails(_connection.ProfileName));
-        }
+
         var res = SecurityAuditService.RunAudit(_connection, _networks, activeProfile, _rogueWarnings);
+
+        var lan = await SecurityAuditService.GetLanArpDevicesAsync();
+        var trusted = SecurityProService.LoadTrustedMacs();
+        foreach (var d in lan)
+            d.Type = trusted.Contains(d.MacAddress) ? "Trusted ✓" : d.Type;
+        _lastLan = lan;
+
+        res.Findings.Add(SecurityProService.CheckGatewayMacPin(_connection.Gateway, lan));
+        res.Findings.AddRange(await SecurityProService.AuditGatewayPortsAsync(_connection.Gateway));
+        res.Findings.Add(await SecurityProService.BenchmarkDnsAsync(_connection.DnsServers));
+        res.Findings.Add(await SecurityProService.CheckWindowsFirewallAsync());
+        res.Findings.Add(await SecurityProService.CheckRouterTlsAsync(_connection.Gateway));
+
+        var profiles = await Task.Run(() => WifiScannerService.GetSavedProfiles());
+        res.Findings.Add(await SecurityProService.AuditAllSavedProfilesAsync(profiles));
+
+        SecurityProService.RecordScoreHistory(res.Score, res.Grade, _connection.Ssid);
+        _lastAudit = res;
+
         TxtSecScore.Text = $"{res.Score} / 100";
         TxtSecGrade.Text = $"Security Grade: {res.Grade}";
-        TxtSecSummary.Text = res.Summary;
+        TxtSecSummary.Text = $"{res.Findings.Count(f => f.Status == "PASS")} passed • {res.Findings.Count(f => f.Status == "WARN")} warn • {res.Findings.Count(f => f.Status == "FAIL")} critical • {lan.Count} LAN dev";
         GridSecurityFindings.ItemsSource = res.Findings;
-        await RefreshLanArpAsync();
-        TxtFooterStatus.Text = $"Security audit complete: {res.Score}/100 ({res.Grade})";
+        GridLanDevices.ItemsSource = lan;
+        TxtLanHeader.Text = $"Local Network Devices — ARP Table ({lan.Count} device(s), {trusted.Count} trusted)";
+        TxtFooterStatus.Text = $"Pro Security Audit complete: {res.Score}/100 ({res.Grade})";
     }
 
     private async Task RefreshLanArpAsync()
     {
         var lan = await SecurityAuditService.GetLanArpDevicesAsync();
+        var trusted = SecurityProService.LoadTrustedMacs();
+        foreach (var d in lan)
+            d.Type = trusted.Contains(d.MacAddress) ? "Trusted ✓" : d.Type;
+        _lastLan = lan;
         GridLanDevices.ItemsSource = lan;
-        TxtLanHeader.Text = $"Local Network Devices — ARP Neighbor Table ({lan.Count} device(s))";
+        TxtLanHeader.Text = $"Local Network Devices — ARP Table ({lan.Count} device(s), {trusted.Count} trusted)";
+    }
+
+    private void BtnTrustLanDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLanDevices.SelectedItem is not LanDeviceEntry dev) return;
+        SecurityProService.TrustMac(dev.MacAddress);
+        dev.Type = "Trusted ✓";
+        GridLanDevices.Items.Refresh();
+        TxtFooterStatus.Text = $"Marked {dev.IpAddress} ({dev.MacAddress}) as Trusted ✓";
+    }
+
+    private void BtnGenPassword_Click(object sender, RoutedEventArgs e)
+    {
+        string pw = SecurityProService.GenerateStrongPassword(20);
+        TryCopy(pw);
+        TxtFooterStatus.Text = "Generated strong 20-char password & copied to clipboard!";
+        MessageBox.Show($"Strong Password (copied to clipboard):\n\n{pw}\n\nGenerated locally with CSPRNG.", "Password Generator", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnExportSecurityReport_Click(object sender, RoutedEventArgs e)
+    {
+        if (_lastAudit == null) { MessageBox.Show("Run the Security Audit first.", "Export Report", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var dlg = new SaveFileDialog { Filter = "HTML Report (*.html)|*.html", FileName = $"security_audit_{DateTime.Now:yyyyMMdd_HHmm}.html" };
+        if (dlg.ShowDialog() != true) return;
+        SecurityProService.ExportSecurityReportHtml(dlg.FileName, _lastAudit, _connection, _lastLan);
+        try { Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
+        TxtFooterStatus.Text = $"Saved Security Report: {Path.GetFileName(dlg.FileName)}";
     }
 
     private async void BtnRunSecurityAudit_Click(object sender, RoutedEventArgs e) => await RunSecurityAuditAsync();

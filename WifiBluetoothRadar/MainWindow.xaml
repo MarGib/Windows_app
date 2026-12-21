@@ -57,6 +57,7 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="8,5" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                <Button x:Name="BtnHud" Content="📌 HUD" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="8,5" Click="BtnToggleHud_Click" ToolTip="Floating Always-on-Top Mini-Meter" />
                 <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,5" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
                 <Button x:Name="BtnGlobalScan" Content="↻ Scan Now" Style="{StaticResource PrimaryButton}" Padding="10,5" Click="BtnScanWifiNow_Click" />
             </WrapPanel>
@@ -146,8 +147,9 @@
                         </Border>
                         <Border Grid.Column="2" Style="{StaticResource CardStyle}" Padding="10,8">
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <Button x:Name="BtnBand24" Content="2.4 GHz" Style="{StaticResource PrimaryButton}" Padding="10,5" Margin="0,0,5,0" Click="BtnShow24Spectrum_Click" />
-                                <Button x:Name="BtnBand5" Content="5 GHz" Style="{StaticResource ActionButton}" Padding="10,5" Click="BtnShow5Spectrum_Click" />
+                                <Button x:Name="BtnBand24" Content="2.4 GHz" Style="{StaticResource PrimaryButton}" Padding="9,5" Margin="0,0,4,0" Click="BtnShow24Spectrum_Click" />
+                                <Button x:Name="BtnBand5" Content="5 GHz" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,4,0" Click="BtnShow5Spectrum_Click" />
+                                <Button x:Name="BtnBand6" Content="6 GHz" Style="{StaticResource ActionButton}" Padding="9,5" Click="BtnShow6Spectrum_Click" />
                             </StackPanel>
                         </Border>
                     </Grid>
@@ -242,6 +244,8 @@
                                         <ComboBoxItem Content="3.0 s" Tag="3000" />
                                     </ComboBox>
                                     <Button x:Name="BtnAudioBeep" Content="🔇 Audio" Style="{StaticResource ActionButton}" Padding="8,3" Margin="0,0,5,3" Click="BtnToggleAudio_Click" ToolTip="Geiger pitch beep based on signal strength" />
+                                    <Button Content="⚡ Speed" Style="{StaticResource ActionButton}" Padding="8,3" Margin="0,0,5,3" Click="BtnWalkSpeedTest_Click" ToolTip="Quick internet speed test for this room" />
+                                    <Button Content="📡 Repeater?" Style="{StaticResource ActionButton}" Padding="8,3" Margin="0,0,5,3" Click="BtnRepeaterAdvice_Click" ToolTip="Suggest best Mesh/repeater spot" />
                                     <Button Content="Clear Graph" Style="{StaticResource ActionButton}" Padding="8,3" Margin="0,0,5,3" Click="BtnWalkClear_Click" />
                                     <Button Content="Clear Spots" Style="{StaticResource ActionButton}" Padding="8,3" Margin="0,0,0,3" Click="BtnClearSpots_Click" />
                                 </WrapPanel>
@@ -398,8 +402,11 @@
                     <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
                         <DockPanel>
                             <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button Content="↻ Run Security Audit" Style="{StaticResource PrimaryButton}" Padding="11,5" Margin="0,0,6,0" Click="BtnRunSecurityAudit_Click" />
-                                <Button Content="↻ Refresh LAN (ARP)" Style="{StaticResource ActionButton}" Padding="10,5" Click="BtnRefreshLanArp_Click" />
+                                <Button Content="↻ Full Pro Audit" Style="{StaticResource PrimaryButton}" Padding="10,5" Margin="0,0,5,3" Click="BtnRunSecurityAudit_Click" />
+                                <Button Content="🔐 Gen PW" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnGenPassword_Click" ToolTip="Generate strong 20-char password" />
+                                <Button Content="✓ Trust MAC" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnTrustLanDevice_Click" ToolTip="Add selected LAN device to trusted whitelist" />
+                                <Button Content="📄 Report" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnExportSecurityReport_Click" />
+                                <Button Content="↻ LAN" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,0,3" Click="BtnRefreshLanArp_Click" />
                             </WrapPanel>
                             <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                                 <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource AccentGreen}" BorderThickness="1.5" CornerRadius="8" Padding="12,5" Margin="0,0,12,0">
@@ -487,6 +494,7 @@
                                         <Button Content="BT Settings" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,5" Click="BtnOpenBtSettings_Click" />
                                     </WrapPanel>
                                     <CheckBox x:Name="ChkAlertWeakWifi" Content="Notify in tray when Wi-Fi drops below -75 dBm" IsChecked="False" Foreground="{DynamicResource TextSecondary}" Margin="0,6,0,0" />
+                                    <CheckBox x:Name="ChkSilentMonitorLog" Content="Silent background log (monitor_log.csv)" IsChecked="False" Foreground="{DynamicResource TextSecondary}" Margin="0,4,0,0" />
                                 </StackPanel>
                             </Border>
                         </StackPanel>
