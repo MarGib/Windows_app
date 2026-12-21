@@ -59,6 +59,8 @@
 
 ## 3. Globalna wyszukiwarka komponentów
 
+![Globalna wyszukiwarka](../SystemInspector/screenshots/10-global-search.png)
+
 Znajduje się tuż pod górnym paskiem i jest widoczna niezależnie od aktywnej zakładki.
 
 - **Filtrowanie wielowyrazowe:** Wpisuj kilka słów oddzielonych spacją (np. `micron 4267`, `nvme sn730`, `bios date`, `tpm`, `mac`) — wynik musi pasować do wszystkich słów naraz (**AND**).
@@ -111,6 +113,8 @@ Stworzona po to, żeby odpowiedzieć na pytanie: **„Czy mogę dołożyć lub w
 ---
 
 ## 7. Zakładka 4 — Dyski i GPU
+
+![Dyski i GPU](../SystemInspector/screenshots/09-storage-gpu.png)
 
 - **Partycje logiczne:** Lista zamontowanych woluminów (`Drive`, `Label`, `FS`, `Total (GB)`, `Free (GB)`, `Used %`).
 - **Karty graficzne (GPU):** Lista układów zintegrowanych i dedykowanych (`GPU Name`, `Vendor`, `VRAM (GB)`, `Driver Version`, `Driver Date`).
@@ -222,6 +226,8 @@ Kliknięcie uruchamia **wiersz poleceń jako Administrator** (`cmd.exe /k ...`):
 ---
 
 ## 13. Zasobnik, motywy, języki i ustawienia
+
+![Motyw jasny](../SystemInspector/screenshots/11-summary-light.png)
 
 - **Zasobnik systemowy (Tray):** Kliknięcie **`Zasobnik`** lub przycisku zamknięcia (`×`) chowa program przy zegarku z dynamicznym podglądem `CPU % • RAM %`. Prawy przycisk myszy na ikonie pozwala **przywrócić okno** lub **całkowicie zamknąć** program.
 - **Zapis ustawień:** Wybrany motyw (`dark` / `light`) zapisuje się w `%LocalAppData%\SystemInspector\settings.ini`.

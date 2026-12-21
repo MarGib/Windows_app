@@ -848,6 +848,10 @@ public partial class MainWindow : Window
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "03-ram-board.png"));
 
+        MainTabControl.SelectedIndex = 3;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "09-storage-gpu.png"));
+
         MainTabControl.SelectedIndex = 4;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "04-drivers.png"));
@@ -872,8 +876,23 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "07-network-ports.png"));
 
         MainTabControl.SelectedIndex = 8;
+        try { GridWifi.ItemsSource = await AdvancedCollectorsService.ScanWifiNetworksAsync(); } catch { }
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "05-tools-wifi.png"));
+
+        // Global search in action
+        TxtSearch.Text = "micron";
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "10-global-search.png"));
+        TxtSearch.Text = "";
+
+        // Alternate theme preview (Dark mode if currently light, otherwise Light)
+        bool origLight = _isLightTheme;
+        ApplyTheme(!origLight, save: false);
+        MainTabControl.SelectedIndex = 0;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "11-summary-light.png"));
+        ApplyTheme(origLight, save: false);
 
         _isExiting = true;
         _tray.Dispose();

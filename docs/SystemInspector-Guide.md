@@ -59,6 +59,8 @@
 
 ## 3. Global Search Bar
 
+![Global Search](../SystemInspector/screenshots/10-global-search.png)
+
 Located directly under the header — always visible regardless of the active tab.
 
 - **Instant multi-word filtering:** Type one or more terms separated by spaces (e.g., `micron 4267`, `nvme sn730`, `bios date`, `tpm`, `mac`). All terms must match (**AND** logic).
@@ -111,6 +113,8 @@ Designed specifically to answer **"Can I upgrade my RAM, and which exact stick s
 ---
 
 ## 7. Tab 4 — Storage & GPU
+
+![Storage & GPU](../SystemInspector/screenshots/09-storage-gpu.png)
 
 - **Logical Volumes:** Lists every mounted drive (`Drive`, `Label`, `FS`, `Total (GB)`, `Free (GB)`, `Used %`).
 - **Graphics Adapters (GPU):** Lists integrated and dedicated GPUs (`GPU Name`, `Vendor`, `VRAM (GB)`, `Driver Version`, `Driver Date`).
@@ -225,6 +229,8 @@ Clicking any repair button opens an **elevated Command Prompt** (`cmd.exe /k ...
 ---
 
 ## 13. System Tray, Theme, Languages & Settings
+
+![Light Theme Preview](../SystemInspector/screenshots/11-summary-light.png)
 
 - **Minimize to Tray:** Clicking **`Tray`** or the window close button (`×`) hides the app to the notification area with a live `CPU % • RAM %` tooltip. Right-click the tray icon to **Restore** or **Exit** completely.
 - **Saved Settings:** Theme preference (`dark` / `light`) is stored in `%LocalAppData%\SystemInspector\settings.ini`.
