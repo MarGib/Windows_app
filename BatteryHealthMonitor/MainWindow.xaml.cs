@@ -44,10 +44,24 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+
+        // Populate 10-language selector and pre-select auto-detected OS language
+        CmbLanguage.ItemsSource = LocalizationService.SupportedLanguages;
+        CmbLanguage.DisplayMemberPath = "Label";
+        CmbLanguage.SelectedValuePath = "Code";
+        CmbLanguage.SelectedValue = LocalizationService.CurrentCode;
+
         ApplyLanguage();
         LocalizationService.LanguageChanged += () => Dispatcher.Invoke(() =>
         {
             ApplyLanguage();
+            _lastAutoQuery = string.Empty;
+            if (!string.IsNullOrEmpty(_currentSummary.DeviceIdentity.ProductName))
+            {
+                string autoQ = BuildLocalizedSearchQuery(_currentSummary.DeviceIdentity, _currentSummary.Batteries.FirstOrDefault());
+                TxtReplacementQuery.Text = autoQ;
+                _lastAutoQuery = autoQ;
+            }
             UpdateUi();
             _trayService.Update(_currentSummary, _currentAssessment);
         });
@@ -132,14 +146,16 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
-    private void BtnToggleLanguage_Click(object sender, RoutedEventArgs e) => LocalizationService.Toggle();
+    private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbLanguage.SelectedValue is string code)
+            LocalizationService.SetLanguage(code);
+    }
 
     private void ApplyLanguage()
     {
         Title = LocalizationService.T("WindowTitle");
         TxtAppTitle.Text = LocalizationService.T("AppTitle");
-        BtnToggleLanguage.Content = LocalizationService.T("LangButton");
-        BtnToggleLanguage.ToolTip = LocalizationService.T("LangTooltip");
         BtnToggleDemo.Content = _demoMode ? LocalizationService.T("DemoOn") : LocalizationService.T("DemoOff");
         BtnExportCsv.Content = LocalizationService.T("ExportCsv");
         BtnMinimizeTray.Content = LocalizationService.T("ToTray");
@@ -163,6 +179,26 @@ public partial class MainWindow : Window
         TxtOverallScoreTitle.Text = LocalizationService.T("OverallScore");
         TxtLiveChartTitle.Text = LocalizationService.T("LiveChartTitle");
         TxtFooterStatus.Text = LocalizationService.T("FooterReady");
+        RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
+    }
+
+    private static string BuildLocalizedSearchQuery(DeviceIdentityInfo id, BatteryDeviceInfo? bat)
+    {
+        var terms = new List<string>();
+        if (!string.IsNullOrWhiteSpace(id.Manufacturer) && id.Manufacturer != "Nieznany")
+            terms.Add(id.Manufacturer.Trim());
+        if (!string.IsNullOrWhiteSpace(id.SystemFamily))
+            terms.Add(id.SystemFamily.Trim());
+        else if (!string.IsNullOrWhiteSpace(id.ProductName) && id.ProductName != "Nieznany")
+            terms.Add(id.ProductName.Trim());
+        if (bat != null && !string.IsNullOrWhiteSpace(bat.BestModelIdentifier))
+        {
+            string cleanModel = bat.BestModelIdentifier.ReplaceIgnoreCase(" (Demo)", "").Trim();
+            if (!string.IsNullOrWhiteSpace(cleanModel))
+                terms.Add(cleanModel);
+        }
+        terms.Add(LocalizationService.T("SearchKeyword"));
+        return string.Join(" ", terms.Distinct(StringComparer.OrdinalIgnoreCase));
     }
 
     private bool _isCapturingScreenshots;
@@ -407,7 +443,7 @@ public partial class MainWindow : Window
     {
         string query = TxtReplacementQuery.Text.Trim();
         if (string.IsNullOrWhiteSpace(query))
-            query = _currentSummary.DeviceIdentity.BuildReplacementSearchQuery(_currentSummary.Batteries.FirstOrDefault());
+            query = BuildLocalizedSearchQuery(_currentSummary.DeviceIdentity, _currentSummary.Batteries.FirstOrDefault());
 
         string url = $"https://www.google.com/search?q={Uri.EscapeDataString(query)}";
         try
@@ -496,19 +532,19 @@ public partial class MainWindow : Window
             ? firstBat.DisplayModelWithSource
             : (!string.IsNullOrWhiteSpace(id.SmbiosBatteryName) ? id.SmbiosBatteryName : "Brak wykrytej baterii");
 
-        TxtQuickDeviceLine.Text = $"Urządzenie: {deviceHeadline}";
+        TxtQuickDeviceLine.Text = $"{LocalizationService.T("DevicePrefix")}: {deviceHeadline}";
         TxtQuickBatteryLine.Text = firstBat != null
-            ? $"Bateria: {batModelDisplay} • {firstBat.DesignCapacityWh:0.0} Wh • {firstBat.Chemistry}"
-            : $"Bateria: {batModelDisplay}";
+            ? $"{LocalizationService.T("BatteryPrefix")}: {batModelDisplay} • {firstBat.DesignCapacityWh:0.0} Wh • {firstBat.Chemistry}"
+            : $"{LocalizationService.T("BatteryPrefix")}: {batModelDisplay}";
 
         TxtIdCompactMeta.Text = firstBat != null
             ? (!string.IsNullOrWhiteSpace(firstBat.CompatiblePartNumber)
-                ? $"Z bazy zgodności: {firstBat.CompatiblePartNumber} (ACPI: {firstBat.DeviceName}) • {firstBat.DesignCapacityWh:0.0} Wh"
-                : $"Producent: {firstBat.Manufacturer} • S/N: {firstBat.SerialNumber} • {firstBat.DesignCapacityWh:0.0} Wh" + (firstBat.VoltageMv > 0 ? $" • {firstBat.VoltageV:0.0} V" : ""))
-            : $"Komputer S/N: {id.SystemSerialNumber}";
+                ? $"{LocalizationService.T("CompatPrefix")}: {firstBat.CompatiblePartNumber} (ACPI: {firstBat.DeviceName}) • {firstBat.DesignCapacityWh:0.0} Wh"
+                : $"{LocalizationService.T("ManufacturerPrefix")}: {firstBat.Manufacturer} • S/N: {firstBat.SerialNumber} • {firstBat.DesignCapacityWh:0.0} Wh" + (firstBat.VoltageMv > 0 ? $" • {firstBat.VoltageV:0.0} V" : ""))
+            : $"{LocalizationService.T("DevicePrefix")} S/N: {id.SystemSerialNumber}";
 
         // Auto-populate the editable single search field if unchanged
-        string autoQuery = id.BuildReplacementSearchQuery(firstBat);
+        string autoQuery = BuildLocalizedSearchQuery(id, firstBat);
         if (string.IsNullOrWhiteSpace(TxtReplacementQuery.Text) || TxtReplacementQuery.Text == _lastAutoQuery)
         {
             TxtReplacementQuery.Text = autoQuery;
@@ -519,7 +555,9 @@ public partial class MainWindow : Window
         if (!string.IsNullOrWhiteSpace(s.StatusMessage))
         {
             BannerStatus.Visibility = Visibility.Visible;
-            TxtBannerMessage.Text = s.StatusMessage;
+            TxtBannerMessage.Text = s.IsSimulated
+                ? LocalizationService.T("BannerDemoActive")
+                : (!s.HasPhysicalBattery ? LocalizationService.T("BannerNoBattery") : s.StatusMessage);
             BtnBannerAction.Content = _demoMode
                 ? LocalizationService.T("BannerReturnLive")
                 : LocalizationService.T("BannerEnableDemo");
@@ -544,38 +582,40 @@ public partial class MainWindow : Window
             GaugeCharge.Subtitle = "Sieć";
             GaugeCharge.AccentBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
 
-            TxtHealthGrade.Text = "Brak baterii";
+            TxtHealthGrade.Text = LocalizationService.T("NoBattery");
             TxtHealthGrade.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
-            TxtWearSummary.Text = "Zużycie: nie dotyczy";
-            TxtChargeState.Text = "Zasilanie sieciowe";
+            TxtWearSummary.Text = $"{LocalizationService.T("WearPrefix")}: —";
+            TxtChargeState.Text = LocalizationService.T("AcLine");
             TxtRemainingEnergy.Text = "—";
 
             TxtKpiWear.Text = "—";
             TxtKpiRuntime.Text = "—";
             TxtKpiCapacity.Text = "—";
-            TxtKpiCycles.Text = "Cykle ładowania: —";
+            TxtKpiCycles.Text = $"{LocalizationService.T("CyclesPrefix")}: —";
             TxtKpiPower.Text = "—";
-            TxtKpiVoltageTemp.Text = "Napięcie: —  •  Temp.: —";
+            TxtKpiVoltageTemp.Text = $"{LocalizationService.T("VoltagePrefix")}: —  •  {LocalizationService.T("TempPrefix")}: —";
 
             TxtScoreNumber.Text = "—";
             TxtScoreNumber.Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
             ScoreBadge.BorderBrush = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
-            TxtAssessmentSummary.Text = a.Summary;
+            TxtAssessmentSummary.Text = LocalizationService.T("BannerNoBattery");
         }
         else
         {
             double health = s.OverallHealthPercent;
             double wear = s.OverallWearPercent;
             double charge = s.OverallChargePercent;
+            double fullWh = s.TotalFullChargedCapacityMwh / 1000.0;
+            double designWh = s.TotalDesignCapacityMwh / 1000.0;
 
             GaugeHealth.Value = Math.Min(100, health);
             GaugeHealth.CenterText = $"{health:0.0}%";
-            GaugeHealth.Subtitle = "Zdrowie";
+            GaugeHealth.Subtitle = LocalizationService.T("HealthSub");
             GaugeHealth.AccentBrush = accentBrush;
 
-            TxtHealthGrade.Text = a.Grade;
+            TxtHealthGrade.Text = LocalizationService.TranslateGrade(health);
             TxtHealthGrade.Foreground = accentBrush;
-            TxtWearSummary.Text = $"Zużycie: {wear:0.0}%";
+            TxtWearSummary.Text = $"{LocalizationService.T("WearPrefix")}: {wear:0.0}%";
 
             var chargeColor = s.IsOnAcPower
                 ? Color.FromRgb(0x38, 0xBD, 0xF8)
@@ -583,63 +623,80 @@ public partial class MainWindow : Window
 
             GaugeCharge.Value = charge;
             GaugeCharge.CenterText = $"{charge:0}%";
-            GaugeCharge.Subtitle = s.IsOnAcPower ? "AC / Ład." : "Bateria";
+            GaugeCharge.Subtitle = s.IsOnAcPower ? "AC" : LocalizationService.T("BatterySub");
             GaugeCharge.AccentBrush = new SolidColorBrush(chargeColor);
 
-            TxtChargeState.Text = firstBat?.PowerStateDisplay ?? "—";
+            TxtChargeState.Text = firstBat != null
+                ? LocalizationService.TranslatePowerState(firstBat.IsCritical, firstBat.IsCharging, firstBat.IsDischarging, firstBat.IsPowerOnline)
+                : "—";
             TxtChargeState.Foreground = new SolidColorBrush(chargeColor);
             TxtRemainingEnergy.Text = $"{s.TotalRemainingCapacityMwh:N0} / {s.TotalFullChargedCapacityMwh:N0} mWh";
 
             TxtKpiWear.Text = $"{wear:0.0}%";
             if (s.NewBatteryRuntimeGainPercent >= 0.5)
             {
-                double fullWh = s.TotalFullChargedCapacityMwh / 1000.0;
-                double designWh = s.TotalDesignCapacityMwh / 1000.0;
-                TxtKpiWearSub.Text = $"Z {fullWh:0.0} na {designWh:0.0} Wh (+{s.NewBatteryRuntimeGainPercent:0.#}% dłużej z nową)";
+                TxtKpiWearSub.Text = string.Format(LocalizationService.T("GainFromTo"), fullWh, designWh, s.NewBatteryRuntimeGainPercent);
             }
             else
             {
-                TxtKpiWearSub.Text = "Praktycznie pełna pojemność projektowa";
+                TxtKpiWearSub.Text = LocalizationService.T("FullCapacityNote");
             }
 
             if (s.IsOnAcPower && a.TimeToFullCharge.HasValue)
             {
                 TxtKpiRuntimeTitle.Text = LocalizationService.T("TimeToFullTitle");
-                TxtKpiRuntime.Text = RuntimeEstimate.FormatDuration(a.TimeToFullCharge.Value);
-                TxtKpiRuntimeSub.Text = LocalizationService.IsEnglish ? "Including CC/CV taper" : "Z uwzględnieniem spowolnienia CC/CV";
+                TxtKpiRuntime.Text = LocalizationService.FormatDuration(a.TimeToFullCharge.Value);
+                TxtKpiRuntimeSub.Text = LocalizationService.T("CcCvNote");
             }
             else if (s.IsOnAcPower)
             {
                 TxtKpiRuntimeTitle.Text = LocalizationService.T("AcTitle");
                 TxtKpiRuntime.Text = s.OverallChargePercent >= 98
-                    ? (LocalizationService.IsEnglish ? "Full" : "Naładowano")
-                    : (LocalizationService.IsEnglish ? "Plugged in" : "Podłączona");
-                TxtKpiRuntimeSub.Text = LocalizationService.IsEnglish ? "Not actively discharging" : "Brak aktywnego rozładowywania";
+                    ? LocalizationService.T("FullWord")
+                    : LocalizationService.T("PluggedInWord");
+                TxtKpiRuntimeSub.Text = LocalizationService.T("NotDischarging");
             }
             else
             {
                 TxtKpiRuntimeTitle.Text = LocalizationService.T("RuntimeTitle");
                 var currentEst = a.RuntimeEstimates.FirstOrDefault(e => e.Scenario.StartsWith("Bieżące"));
-                TxtKpiRuntime.Text = currentEst?.RemainingLabel ?? "—";
+                TxtKpiRuntime.Text = currentEst != null ? LocalizationService.FormatDuration(currentEst.EstimatedRemaining) : "—";
+                string loadSuffix = LocalizationService.T("LoadSuffix");
                 TxtKpiRuntimeSub.Text = currentEst != null
-                    ? (LocalizationService.IsEnglish ? $"At ~{currentEst.PowerWatts:0.0} W load" : $"Przy obciążeniu ~{currentEst.PowerWatts:0.0} W")
-                    : "...";
+                    ? $"{LocalizationService.T("AtLoadPrefix")} ~{currentEst.PowerWatts:0.0} W" + (string.IsNullOrEmpty(loadSuffix) ? "" : $" {loadSuffix}")
+                    : LocalizationService.T("Calculating");
             }
 
             TxtKpiCapacity.Text = $"{s.TotalFullChargedCapacityMwh:N0} / {s.TotalDesignCapacityMwh:N0} mWh";
-            TxtKpiCycles.Text = s.MaxCycleCount > 0 ? $"Cykle ładowania: {s.MaxCycleCount}" : "Cykle ładowania: nieudostępnione";
+            TxtKpiCycles.Text = s.MaxCycleCount > 0
+                ? $"{LocalizationService.T("CyclesPrefix")}: {s.MaxCycleCount}"
+                : $"{LocalizationService.T("CyclesPrefix")}: {LocalizationService.T("CyclesNA")}";
 
             double watts = Math.Abs(s.TotalRateMw) / 1000.0;
             string sign = s.TotalRateMw > 0 ? "+" : s.TotalRateMw < 0 ? "-" : "";
+            var charger = ChargerInfoService.Analyze(s);
             TxtKpiPower.Text = watts > 0.05 ? $"{sign}{watts:0.0} W" : "0.0 W";
             string voltText = s.AverageVoltageV.HasValue ? $"{s.AverageVoltageV.Value:0.00} V" : "—";
-            string tempText = s.MaxTemperatureC.HasValue ? $"{s.MaxTemperatureC.Value:0.0} °C" : "brak czujnika";
-            TxtKpiVoltageTemp.Text = $"Napięcie: {voltText}  •  Temp.: {tempText}";
+            string currText = charger.CurrentA > 0.02 ? $" • {charger.CurrentA:0.00} A" : "";
+            string tempText = s.MaxTemperatureC.HasValue ? $"{s.MaxTemperatureC.Value:0.0} °C" : LocalizationService.T("NoSensor");
+            TxtKpiVoltageTemp.Text = $"{voltText}{currText} • {LocalizationService.T("TempPrefix")}: {tempText}";
+
+            if (s.IsOnAcPower && charger.IsCharging)
+            {
+                TxtKpiRuntimeTitle.Text = LocalizationService.T("TimeToFullTitle");
+                TxtKpiRuntime.Text = charger.TimeTo100Percent.HasValue
+                    ? LocalizationService.FormatDuration(charger.TimeTo100Percent.Value)
+                    : "—";
+                string t80 = charger.TimeTo80Percent.HasValue
+                    ? $" • 80%: {LocalizationService.FormatDuration(charger.TimeTo80Percent.Value)}"
+                    : "";
+                TxtKpiRuntimeSub.Text = $"{charger.PowerTierLabel}{t80}";
+            }
 
             TxtScoreNumber.Text = $"{a.Score:0}";
             TxtScoreNumber.Foreground = accentBrush;
             ScoreBadge.BorderBrush = accentBrush;
-            TxtAssessmentSummary.Text = a.Summary;
+            TxtAssessmentSummary.Text = LocalizationService.FormatAssessmentSummary(health, wear, fullWh, designWh, s.NewBatteryRuntimeGainPercent);
 
             TxtBarDesignVal.Text = $"{s.TotalDesignCapacityMwh:N0} mWh / {s.TotalDesignCapacityMwh / 1000.0:0.0} Wh (100%)";
             TxtBarFullVal.Text = $"{s.TotalFullChargedCapacityMwh:N0} mWh / {s.TotalFullChargedCapacityMwh / 1000.0:0.0} Wh ({health:0.0}%)";
@@ -653,7 +710,7 @@ public partial class MainWindow : Window
         }
 
         // Live chart
-        TxtChartSampleCount.Text = $"Próbki: {_liveSamples.Count}";
+        TxtChartSampleCount.Text = $"{LocalizationService.T("SamplesPrefix")}: {_liveSamples.Count}";
         if (_liveSamples.Count > 0)
         {
             ChartLivePower.SetData(
@@ -661,7 +718,7 @@ public partial class MainWindow : Window
                 {
                     new()
                     {
-                        Label = "Moc (W)",
+                        Label = LocalizationService.T("LiveChartLegend"),
                         Color = Color.FromRgb(0x38, 0xBD, 0xF8),
                         FillArea = true,
                         Values = _liveSamples.Select(x => x.PowerWatts).ToList()
@@ -779,7 +836,14 @@ public partial class MainWindow : Window
                 batRows.Add(new($"{prefix}Pozostała energia", $"{b.RemainingCapacityMwh:N0} mWh ({b.ChargePercent:0.0}%)"));
                 batRows.Add(new($"{prefix}Napięcie bieżące", b.VoltageMv > 0 ? $"{b.VoltageMv:N0} mV ({b.VoltageV:0.00} V)" : "Nieznane"));
                 batRows.Add(new($"{prefix}Moc ładowania / rozładowania", $"{b.RateMw:+#,0;-#,0;0} mW ({Math.Abs(b.RateMw) / 1000.0:0.00} W)"));
-                batRows.Add(new($"{prefix}Natężenie (est.)", b.CurrentMa > 0 ? $"{b.CurrentMa:0} mA" : "0 mA"));
+                batRows.Add(new($"{prefix}Natężenie (prąd)", b.CurrentMa > 0 ? $"{b.CurrentMa:0} mA ({b.CurrentMa / 1000.0:0.00} A)" : "0 mA"));
+                var chInfo = ChargerInfoService.Analyze(s);
+                batRows.Add(new($"{prefix}Klasa ładowarki / stan", chInfo.PowerTierLabel));
+                if (chInfo.TimeTo80Percent.HasValue)
+                    batRows.Add(new($"{prefix}Szacowany czas do 80%", LocalizationService.FormatDuration(chInfo.TimeTo80Percent.Value)));
+                if (chInfo.TimeTo100Percent.HasValue)
+                    batRows.Add(new($"{prefix}Szacowany czas do 100%", LocalizationService.FormatDuration(chInfo.TimeTo100Percent.Value)));
+                batRows.Add(new($"{prefix}Uwaga (ACPI)", chInfo.ChargerNote));
                 batRows.Add(new($"{prefix}Liczba cykli", b.CycleCount > 0 ? b.CycleCount.ToString() : "Nieudostępniona"));
                 batRows.Add(new($"{prefix}Temperatura", b.TemperatureC.HasValue ? $"{b.TemperatureC.Value:0.0} °C" : "Brak czujnika"));
                 batRows.Add(new($"{prefix}Próg ostrzegawczy (Alert 2)", $"{b.DefaultAlert2Mwh:N0} mWh"));

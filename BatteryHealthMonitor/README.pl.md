@@ -25,7 +25,8 @@
 - **Identyfikacja komputera i baterii** — odczyt przez **SMBIOS (`RSMB`)**, **Rejestr Windows** oraz **Win32 `IOCTL_BATTERY_*`** (producent, model, seria, SKU, S/N, płyta główna, BIOS, chemia, napięcie, Wh/mWh).
 - **Jedno pole do kopiowania i wyszukiwania zamiennika** — gotowe zapytanie + przyciski **Kopiuj pole**, **Kopiuj wszystko** oraz **Szukaj w Google**.
 - **Ikona w zasobniku systemowym (tray)** — dynamiczny procent naładowania, kolorowy wskaźnik i chmurka z parametrami po najechaniu myszką.
-- **Dwa języki: Polski / English** — wykrywane automatycznie na podstawie języka systemu Windows, z przełącznikiem **`EN / PL`** w prawym górnym rogu.
+- **10 wbudowanych języków** (`EN`, `PL`, `DE`, `FR`, `IT`, `ES`, `NL`, `PT`, `CS`, `UK`) — wykrywane automatycznie na podstawie języka Windows, z rozwijaną listą w nagłówku. Współtwórcy mogą też dorzucić własny plik UTF-8 `lang/*.lang` obok `.exe` bez rekompilacji (zobacz [lang/README.md](lang/README.md)).
+- **Telemetria ładowarki i ładowania** — moc ładowania (W), aktualny prąd (**A / mA**), napięcie (V), szacowany **czas do 80% i 100%** (faza CC/CV) oraz klasa mocy ładowarki.
 - **Własna ikona aplikacji** (`Assets/app.ico`, rozdzielczości 16–256 px).
 - **Responsywny widok bez przewijania** dopasowujący się do rozmiaru okna.
 - **Prognozowanie czasu pracy i degradacji** — scenariusze (`Obecna 100%` vs `Nowa 100%`), czas do pełnego naładowania (CC/CV), tempo zużycia (%/rok, czas do 80%).
