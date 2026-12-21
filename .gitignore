@@ -1,0 +1,19 @@
+# .NET / WPF build outputs
+bin/
+obj/
+publish/
+
+# Visual Studio / Rider / VS Code
+.vs/
+.idea/
+.vscode/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# Temporary & exported reports
+*.tmp
+*.log
+bateria_statystyki_*.csv
+RaportBaterii_*.html

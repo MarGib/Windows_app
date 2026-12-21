@@ -1,0 +1,518 @@
+<Window x:Class="BatteryHealthMonitor.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:BatteryHealthMonitor.Controls"
+        Title="Monitor Zdrowia Baterii — Windows"
+        Width="1220" Height="820"
+        MinWidth="980" MinHeight="680"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgPrimary}"
+        Foreground="{StaticResource TextPrimary}"
+        FontFamily="Segoe UI">
+
+    <Grid Margin="22,18,22,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <!-- HEADER -->
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <StackPanel Orientation="Vertical">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border Width="34" Height="34" CornerRadius="9" Background="#1D4ED8" Margin="0,0,12,0">
+                        <TextBlock Text="⚡" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    </Border>
+                    <StackPanel>
+                        <TextBlock Text="Monitor Zdrowia Baterii" FontSize="20" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                        <TextBlock x:Name="TxtSubtitle" Text="Analiza zużycia, prognoza czasu pracy i statystyki zasilania" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                    </StackPanel>
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <Border x:Name="BadgePowerSource" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="999" Padding="12,6" Margin="0,0,10,0">
+                    <TextBlock x:Name="TxtPowerSourceBadge" Text="Odczytywanie..." FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                </Border>
+                <Button x:Name="BtnToggleDemo" Content="Tryb Demo" Style="{StaticResource ActionButton}" Margin="0,0,8,0" Click="BtnToggleDemo_Click" />
+                <Button x:Name="BtnExportCsv" Content="Eksport CSV" Style="{StaticResource ActionButton}" Margin="0,0,8,0" Click="BtnExportCsv_Click" />
+                <Button x:Name="BtnRefresh" Content="↻ Odśwież" Style="{StaticResource ActionButton}" Click="BtnRefresh_Click" />
+            </StackPanel>
+        </Grid>
+
+        <!-- STATUS BANNER (shown when no battery or in demo mode) -->
+        <Border x:Name="BannerStatus" Grid.Row="1" Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="10" Padding="14,9" Margin="0,0,0,14" Visibility="Collapsed">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtBannerMessage" FontSize="12.5" Foreground="#E2E8F0" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <Button x:Name="BtnBannerAction" Grid.Column="1" Content="Włącz tryb Demo" Style="{StaticResource ActionButton}" Padding="10,4" Margin="12,0,0,0" Click="BtnToggleDemo_Click" />
+            </Grid>
+        </Border>
+
+        <!-- MAIN TABS -->
+        <TabControl Grid.Row="2" Background="Transparent" BorderThickness="0" Padding="0">
+
+            <!-- TAB 1: PRZEGLĄD -->
+            <TabItem Header="Przegląd">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Margin="0,6,0,0">
+                    <StackPanel>
+                        <!-- Gauges & Primary KPIs -->
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="260" />
+                                <ColumnDefinition Width="260" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Health Gauge Card -->
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,14,0">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="ZDROWIE BATERII" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <controls:RingGaugeControl x:Name="GaugeHealth" Width="158" Height="158" StrokeThickness="14" CenterText="—" Subtitle="Ocena" />
+                                    <TextBlock x:Name="TxtHealthGrade" Text="—" FontSize="15" FontWeight="Bold" Foreground="{StaticResource AccentGreen}" HorizontalAlignment="Center" Margin="0,10,0,2" />
+                                    <TextBlock x:Name="TxtWearSummary" Text="Zużycie: —" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Charge Gauge Card -->
+                            <Border Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,14,0">
+                                <StackPanel HorizontalAlignment="Center">
+                                    <TextBlock Text="POZIOM NAŁADOWANIA" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" Margin="0,0,0,10" />
+                                    <controls:RingGaugeControl x:Name="GaugeCharge" Width="158" Height="158" StrokeThickness="14" CenterText="—" Subtitle="Naładowano" />
+                                    <TextBlock x:Name="TxtChargeState" Text="—" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource AccentBlue}" HorizontalAlignment="Center" Margin="0,10,0,2" />
+                                    <TextBlock x:Name="TxtRemainingEnergy" Text="— mWh" FontSize="12" Foreground="{StaticResource TextSecondary}" HorizontalAlignment="Center" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- KPI Grid -->
+                            <Grid Grid.Column="2">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+
+                                <!-- KPI 1: Wear % -->
+                                <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,12,12">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="ZUŻYCIE BATERII" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock x:Name="TxtKpiWear" Text="—" FontSize="28" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,6,0,2" />
+                                        <TextBlock x:Name="TxtKpiWearSub" Text="Utrata pojemności względem nowej" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- KPI 2: Runtime -->
+                                <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,0,12">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock x:Name="TxtKpiRuntimeTitle" Text="SZACOWANY CZAS PRACY" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock x:Name="TxtKpiRuntime" Text="—" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,6,0,2" />
+                                        <TextBlock x:Name="TxtKpiRuntimeSub" Text="Na podstawie aktualnego poboru" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- KPI 3: Capacity -->
+                                <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="POJEMNOŚĆ MAKS. / PROJEKTOWA" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock x:Name="TxtKpiCapacity" Text="—" FontSize="22" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" Margin="0,6,0,2" />
+                                        <TextBlock x:Name="TxtKpiCycles" Text="Cykle ładowania: —" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+                                    </StackPanel>
+                                </Border>
+
+                                <!-- KPI 4: Power / Voltage -->
+                                <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}">
+                                    <StackPanel VerticalAlignment="Center">
+                                        <TextBlock Text="MOC / NAPIĘCIE / TEMPERATURA" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" />
+                                        <TextBlock x:Name="TxtKpiPower" Text="—" FontSize="26" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" Margin="0,6,0,2" />
+                                        <TextBlock x:Name="TxtKpiVoltageTemp" Text="Napięcie: — V  •  Temp.: —" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Grid>
+
+                        <!-- Assessment Summary Banner -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border x:Name="ScoreBadge" Width="56" Height="56" CornerRadius="12" Background="#172A1E" BorderBrush="#22C55E" BorderThickness="1.5" Margin="0,0,16,0">
+                                    <TextBlock x:Name="TxtScoreNumber" Text="—" FontSize="20" FontWeight="Bold" Foreground="#22C55E" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                </Border>
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                    <TextBlock Text="Ocena ogólna kondycji baterii" FontSize="14" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" />
+                                    <TextBlock x:Name="TxtAssessmentSummary" Text="—" FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,3,0,0" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Margin="14,0,0,0">
+                                    <TextBlock Text="Aktywny plan zasilania" FontSize="11" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" />
+                                    <TextBlock x:Name="TxtActiveScheme" Text="—" FontSize="13.5" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Device & Battery Identification Card (for replacement lookup) -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14" Padding="18,14">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <StackPanel Grid.Column="0" Margin="0,0,16,0">
+                                    <TextBlock Text="IDENTYFIKACJA URZĄDZENIA" FontSize="11" FontWeight="Bold" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,4" />
+                                    <TextBlock x:Name="TxtIdDeviceModel" Text="—" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtIdDeviceDetails" Text="—" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Margin="0,0,16,0">
+                                    <TextBlock Text="DOKŁADNY MODEL BATERII (DO ZAKUPU ZAMIENNIKA)" FontSize="11" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,0,0,4" />
+                                    <TextBlock x:Name="TxtIdBatteryModel" Text="—" FontSize="14.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" TextTrimming="CharacterEllipsis" />
+                                    <TextBlock x:Name="TxtIdBatteryDetails" Text="—" FontSize="11.5" Foreground="{StaticResource TextMuted}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Button Content="Kopiuj model" Style="{StaticResource ActionButton}" Padding="10,6" Margin="0,0,6,0" Click="BtnCopyBatteryModel_Click" ToolTip="Kopiuje dokładny model baterii do schowka" />
+                                    <Button Content="Kopiuj wszystko" Style="{StaticResource ActionButton}" Padding="10,6" Margin="0,0,6,0" Click="BtnCopyFullIdentity_Click" ToolTip="Kopiuje pełną identyfikację urządzenia i baterii" />
+                                    <Button Content="🔍 Szukaj zamiennika" Style="{StaticResource ActionButton}" Padding="10,6" Click="BtnSearchReplacement_Click" ToolTip="Otwiera wyszukiwarkę z dokładnym modelem urządzenia i baterii" />
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <!-- Live Power Chart -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="Pobór / ładowanie mocy w czasie rzeczywistym (W)" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimary}" />
+                                    <TextBlock x:Name="TxtChartSampleCount" Text="Próbki: 0" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                                </Grid>
+                                <controls:SparklineChartControl x:Name="ChartLivePower" Height="215" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 2: CZAS PRACY I PROGNOZY -->
+            <TabItem Header="Czas pracy i prognozy">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Prognozowany czas działania według scenariusza użycia" FontSize="15" FontWeight="Bold" Margin="0,0,0,4" />
+                                <TextBlock Text="Estymacja dla aktualnego poziomu naładowania oraz pełnej baterii (100%)" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,12" />
+                                <DataGrid x:Name="GridRuntimeEstimates" MinHeight="200">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Scenariusz" Binding="{Binding Scenario}" Width="240" />
+                                        <DataGridTextColumn Header="Opis obciążenia" Binding="{Binding Description}" Width="*" />
+                                        <DataGridTextColumn Header="Śr. moc" Binding="{Binding PowerLabel}" Width="90" />
+                                        <DataGridTextColumn Header="Pozostały czas" Binding="{Binding RemainingLabel}" Width="140" />
+                                        <DataGridTextColumn Header="Od 100%" Binding="{Binding FromFullLabel}" Width="140" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Degradation Trend Card -->
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Prognoza degradacji baterii" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <Grid Margin="0,0,0,10">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel>
+                                            <TextBlock Text="ŚREDNIA UTRATA / ROK" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                                            <TextBlock x:Name="TxtDegYearly" Text="—" FontSize="24" FontWeight="Bold" Foreground="{StaticResource AccentAmber}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                        <StackPanel Grid.Column="1">
+                                            <TextBlock Text="DO PROGU 80% ZDROWIA" FontSize="11" Foreground="{StaticResource TextMuted}" />
+                                            <TextBlock x:Name="TxtDegTo80" Text="—" FontSize="22" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,4,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock x:Name="TxtDegSummary" Text="—" FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Windows Report Runtime Estimates -->
+                            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Historyczne czasy pracy (raport Windows)" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <Grid>
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                            <RowDefinition Height="Auto" />
+                                        </Grid.RowDefinitions>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <TextBlock Grid.Row="0" Grid.Column="0" Text="Tryb pracy" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" />
+                                        <TextBlock Grid.Row="0" Grid.Column="1" Text="Pełna aktualna" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,24,8" />
+                                        <TextBlock Grid.Row="0" Grid.Column="2" Text="Nowa (projektowa)" FontSize="11.5" FontWeight="SemiBold" Foreground="{StaticResource TextMuted}" Margin="0,0,0,8" />
+
+                                        <TextBlock Grid.Row="1" Grid.Column="0" Text="Aktywna praca" FontSize="13" Margin="0,0,0,10" />
+                                        <TextBlock x:Name="TxtWinActiveFull" Grid.Row="1" Grid.Column="1" Text="—" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentGreen}" Margin="0,0,24,10" />
+                                        <TextBlock x:Name="TxtWinActiveDesign" Grid.Row="1" Grid.Column="2" Text="—" FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,10" />
+
+                                        <TextBlock Grid.Row="2" Grid.Column="0" Text="Połączony stan wstrzymania" FontSize="13" />
+                                        <TextBlock x:Name="TxtWinStandbyFull" Grid.Row="2" Grid.Column="1" Text="—" FontSize="13" FontWeight="Bold" Foreground="{StaticResource AccentBlue}" Margin="0,0,24,0" />
+                                        <TextBlock x:Name="TxtWinStandbyDesign" Grid.Row="2" Grid.Column="2" Text="—" FontSize="13" Foreground="{StaticResource TextSecondary}" />
+                                    </Grid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Visual Wear Comparison Bar -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Porównanie pojemności projektowej z aktualną maksymalną" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,12" />
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="Pojemność projektowa (nowa bateria — 100%)" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtBarDesignVal" Text="— mWh" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Border Height="16" CornerRadius="8" Background="#253347" Margin="0,0,0,14" />
+
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="Aktualna maksymalna pojemność po zużyciu" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtBarFullVal" Text="— mWh" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Border Height="16" CornerRadius="8" Background="#1E293B" ClipToBounds="True" Margin="0,0,0,14">
+                                    <ProgressBar x:Name="BarHealthCompare" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="Transparent" Foreground="{StaticResource AccentGreen}" Height="16" />
+                                </Border>
+
+                                <Grid Margin="0,0,0,6">
+                                    <TextBlock Text="Aktualnie dostępna energia" FontSize="12" Foreground="{StaticResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtBarCurrentVal" Text="— mWh" FontSize="12" FontWeight="SemiBold" HorizontalAlignment="Right" />
+                                </Grid>
+                                <Border Height="16" CornerRadius="8" Background="#1E293B" ClipToBounds="True">
+                                    <ProgressBar x:Name="BarChargeCompare" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="Transparent" Foreground="{StaticResource AccentBlue}" Height="16" />
+                                </Border>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 3: HISTORIA I RAPORT -->
+            <TabItem Header="Historia i raport">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <StackPanel>
+                                        <TextBlock Text="Historia degradacji pojemności (powercfg /batteryreport)" FontSize="15" FontWeight="Bold" />
+                                        <TextBlock x:Name="TxtReportMeta" Text="Brak załadowanego raportu" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0" />
+                                    </StackPanel>
+                                    <Button Content="Generuj i otwórz raport HTML" Style="{StaticResource ActionButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="BtnOpenHtmlReport_Click" />
+                                </Grid>
+                                <controls:SparklineChartControl x:Name="ChartCapacityHistory" Height="230" />
+                            </StackPanel>
+                        </Border>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="1.2*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Historia pojemności" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridCapacityHistory" MaxHeight="280">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Data" Binding="{Binding DateLabel}" Width="95" />
+                                            <DataGridTextColumn Header="Pełna (mWh)" Binding="{Binding FullChargeCapacityMwh}" Width="95" />
+                                            <DataGridTextColumn Header="Projekt. (mWh)" Binding="{Binding DesignCapacityMwh}" Width="105" />
+                                            <DataGridTextColumn Header="Zdrowie" Binding="{Binding HealthPercent, StringFormat={}{0:0.0}%}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Ostatnie sesje zasilania" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridRecentUsage" MaxHeight="280">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Czas" Binding="{Binding TimestampLabel}" Width="125" />
+                                            <DataGridTextColumn Header="Stan" Binding="{Binding State}" Width="140" />
+                                            <DataGridTextColumn Header="Źródło" Binding="{Binding PowerSource}" Width="95" />
+                                            <DataGridTextColumn Header="Czas trwania" Binding="{Binding DurationLabel}" Width="105" />
+                                            <DataGridTextColumn Header="Poziom" Binding="{Binding StartCapacityPercent, StringFormat={}{0:0}%}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 4: SZCZEGÓŁY I ZASILANIE -->
+            <TabItem Header="Szczegóły i zasilanie">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Grid Margin="0,0,0,14">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="1.2*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <!-- Full Battery Telemetry -->
+                            <Border Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,12,0">
+                                <StackPanel>
+                                    <TextBlock Text="Pełne statystyki baterii (Win32 IOCTL)" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridBatteryDetails" MaxHeight="360">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Parametr" Binding="{Binding Key}" Width="210" />
+                                            <DataGridTextColumn Header="Wartość" Binding="{Binding Value}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- System Power Capabilities & Schemes -->
+                            <Border Grid.Column="1" Style="{StaticResource CardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="Możliwości zasilania systemu" FontSize="15" FontWeight="Bold" Margin="0,0,0,10" />
+                                    <DataGrid x:Name="GridSystemCapabilities" MaxHeight="220" Margin="0,0,0,14">
+                                        <DataGrid.Columns>
+                                            <DataGridTextColumn Header="Funkcja" Binding="{Binding Key}" Width="210" />
+                                            <DataGridTextColumn Header="Stan" Binding="{Binding Value}" Width="*" />
+                                        </DataGrid.Columns>
+                                    </DataGrid>
+
+                                    <TextBlock Text="Dostępne plany zasilania" FontSize="13.5" FontWeight="Bold" Margin="0,0,0,8" />
+                                    <ItemsControl x:Name="ListPowerSchemes">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Border Background="#172235" BorderBrush="#263348" BorderThickness="1" CornerRadius="8" Padding="10,7" Margin="0,0,0,6">
+                                                    <Grid>
+                                                        <TextBlock Text="{Binding Name}" FontSize="12.5" FontWeight="SemiBold" />
+                                                        <TextBlock Text="AKTYWNY" FontSize="10.5" FontWeight="Bold" Foreground="{StaticResource AccentGreen}" HorizontalAlignment="Right"
+                                                                   Visibility="{Binding IsActive, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                                                    </Grid>
+                                                </Border>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Device Identity Table -->
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="Identyfikacja komputera, płyty głównej i BIOS (SMBIOS / Rejestr)" FontSize="15" FontWeight="Bold" />
+                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                        <Button Content="Kopiuj model baterii" Style="{StaticResource ActionButton}" Padding="10,5" Margin="0,0,6,0" Click="BtnCopyBatteryModel_Click" />
+                                        <Button Content="Kopiuj identyfikację" Style="{StaticResource ActionButton}" Padding="10,5" Click="BtnCopyFullIdentity_Click" />
+                                    </StackPanel>
+                                </Grid>
+                                <DataGrid x:Name="GridDeviceIdentity" MaxHeight="280">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Parametr" Binding="{Binding Key}" Width="240" />
+                                        <DataGridTextColumn Header="Wartość" Binding="{Binding Value}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- CPU Power Telemetry -->
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Zarządzanie energią procesora (CallNtPowerInformation)" FontSize="14" FontWeight="Bold" Margin="0,0,0,10" />
+                                <DataGrid x:Name="GridCpuPower" MaxHeight="220">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Rdzeń / Wątek" Binding="{Binding Number}" Width="110" />
+                                        <DataGridTextColumn Header="Aktualne taktowanie (MHz)" Binding="{Binding CurrentMhz}" Width="170" />
+                                        <DataGridTextColumn Header="Maks. taktowanie (MHz)" Binding="{Binding MaxMhz}" Width="170" />
+                                        <DataGridTextColumn Header="Limit (MHz)" Binding="{Binding MhzLimit}" Width="110" />
+                                        <DataGridTextColumn Header="Stan bezczynności" Binding="{Binding CurrentIdleState}" Width="130" />
+                                        <DataGridTextColumn Header="Maks. stan C" Binding="{Binding MaxIdleState}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+
+            <!-- TAB 5: PORADY I DIAGNOSTYKA -->
+            <TabItem Header="Porady i diagnostyka">
+                <ScrollViewer VerticalScrollBarVisibility="Auto" Margin="0,6,0,0">
+                    <StackPanel>
+                        <Border Style="{StaticResource CardStyle}" Margin="0,0,0,14">
+                            <StackPanel>
+                                <TextBlock Text="Automatyczne zalecenia i diagnostyka" FontSize="15" FontWeight="Bold" Margin="0,0,0,4" />
+                                <TextBlock Text="Analiza na podstawie bieżącego stanu zużycia, liczby cykli, temperatury i planu zasilania" FontSize="12" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,14" />
+
+                                <ItemsControl x:Name="ListDiagnosticTips">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#172235" BorderBrush="#263348" BorderThickness="1" CornerRadius="10" Padding="14,12" Margin="0,0,0,10">
+                                                <StackPanel>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
+                                                        <Border Background="#263348" CornerRadius="5" Padding="7,2" Margin="0,0,10,0">
+                                                            <TextBlock Text="{Binding BadgeText}" FontSize="10" FontWeight="Bold" Foreground="#E2E8F0" />
+                                                        </Border>
+                                                        <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold" Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" />
+                                                    </StackPanel>
+                                                    <TextBlock Text="{Binding Description}" FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="Dobre praktyki przedłużające żywotność baterii Li-Ion" FontSize="14.5" FontWeight="Bold" Margin="0,0,0,10" />
+                                <TextBlock Text="• Utrzymuj poziom naładowania w przedziale 20–80% podczas codziennej pracy stacjonarnej." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                <TextBlock Text="• Unikaj przegrzewania — temperatura powyżej 40 °C znacznie przyspiesza degradację chemiczną ogniw." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                <TextBlock Text="• Nie rozładowuj baterii regularnie do 0% — głębokie rozładowania obciążają chemię litowo-jonową." FontSize="12.5" Foreground="{StaticResource TextSecondary}" Margin="0,0,0,6" TextWrapping="Wrap" />
+                                <TextBlock Text="• Podczas przechowywania urządzenia przez dłuższy czas pozostaw baterię naładowaną do ok. 50%." FontSize="12.5" Foreground="{StaticResource TextSecondary}" TextWrapping="Wrap" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+
+        <!-- FOOTER -->
+        <Grid Grid.Row="3" Margin="0,12,0,0">
+            <TextBlock x:Name="TxtFooterStatus" Text="Gotowy • Odświeżanie na żywo co 3 s" FontSize="11.5" Foreground="{StaticResource TextMuted}" />
+            <TextBlock x:Name="TxtLastUpdated" Text="Ostatnia aktualizacja: —" FontSize="11.5" Foreground="{StaticResource TextMuted}" HorizontalAlignment="Right" />
+        </Grid>
+    </Grid>
+</Window>
