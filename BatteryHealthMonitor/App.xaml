@@ -192,7 +192,8 @@
             <Setter Property="FontSize" Value="13" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Margin" Value="0,0,6,0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="SnapsToDevicePixels" Value="True" />
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="TabItem">
@@ -200,9 +201,10 @@
                                 Background="Transparent"
                                 CornerRadius="8"
                                 Padding="16,8"
-                                Margin="0,0,0,4"
+                                Margin="0,0,6,4"
                                 BorderThickness="1"
-                                BorderBrush="Transparent">
+                                BorderBrush="Transparent"
+                                SnapsToDevicePixels="True">
                             <Grid>
                                 <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 <Rectangle x:Name="ActiveUnderline" Height="2.5" RadiusX="1.2" RadiusY="1.2"
@@ -212,6 +214,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsSelected" Value="True">
+                                <Setter Property="Panel.ZIndex" Value="10" />
                                 <Setter TargetName="TabBorder" Property="Background" Value="{DynamicResource BgTabSelected}" />
                                 <Setter TargetName="TabBorder" Property="BorderBrush" Value="{DynamicResource BorderControl}" />
                                 <Setter TargetName="ActiveUnderline" Property="Opacity" Value="1" />
