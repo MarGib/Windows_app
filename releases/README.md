@@ -5,3 +5,4 @@ This folder contains compiled, standalone portable `.exe` builds for quick downl
 | File | App | Size | Download |
 |---|---|---|---|
 | `BatteryHealthMonitor.exe` | Battery Health Monitor | ~260 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
+| `SystemInspector.exe` | System Inspector (Draft v0.1) | ~120 KB | [⬇ Download](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
