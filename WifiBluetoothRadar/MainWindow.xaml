@@ -296,48 +296,81 @@
 
             <!-- TAB 4: BLUETOOTH LIVE -->
             <TabItem x:Name="TabBluetooth" Header="Bluetooth Live">
-                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
+                <Grid Margin="0,4,0,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="1.35*" />
+                        <RowDefinition Height="0.85*" />
+                    </Grid.RowDefinitions>
 
-                        <Grid Grid.Row="0" Margin="0,0,0,8">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Grid.Column="0" Text="FILTER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                            <TextBox x:Name="TxtBtFilter" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
-                                     TextChanged="TxtBtFilter_TextChanged" ToolTip="Filter Bluetooth devices by name, MAC address, type or class..." />
-                            <CheckBox x:Name="ChkBtAutoSave" Grid.Column="2" Content="Auto-save bt_history.csv" IsChecked="True" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                            <Button x:Name="BtnBtLive" Grid.Column="3" Content="● Live" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleBtLive_Click" ToolTip="Auto-scan Bluetooth every 6 s" />
-                            <Button x:Name="BtnBtScanNow" Grid.Column="4" Content="↻ Scan BT" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnBtScanNow_Click" />
-                            <Button Grid.Column="5" Content="Export CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportBtCsv_Click" />
-                            <Button Grid.Column="6" Content="Clear Log" Style="{StaticResource ActionButton}" Click="BtnClearBtLog_Click" />
+                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <Grid Grid.Row="0" Margin="0,0,0,8">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="FILTER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox x:Name="TxtBtFilter" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
+                                         TextChanged="TxtBtFilter_TextChanged" ToolTip="Filter Bluetooth devices by name, MAC address, type or class..." />
+                                <TextBlock x:Name="TxtBtCount" Grid.Column="2" Text="0 devices" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <CheckBox x:Name="ChkBtAutoSave" Grid.Column="3" Content="Auto-save bt_history.csv" IsChecked="True" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                                <Button x:Name="BtnBtLive" Grid.Column="4" Content="● Live" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnToggleBtLive_Click" ToolTip="Auto-scan Bluetooth every 6 s" />
+                                <Button x:Name="BtnBtScanNow" Grid.Column="5" Content="↻ Scan BT" Style="{StaticResource PrimaryButton}" Margin="0,0,6,0" Click="BtnBtScanNow_Click" />
+                                <Button Grid.Column="6" Content="Export CSV" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnExportBtCsv_Click" />
+                                <Button Grid.Column="7" Content="Clear Log" Style="{StaticResource ActionButton}" Click="BtnClearBtLog_Click" />
+                            </Grid>
+
+                            <DataGrid x:Name="GridBluetooth" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="210" />
+                                    <DataGridTextColumn Header="Address (MAC)" Binding="{Binding Address}" Width="140" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding DeviceType}" Width="92" />
+                                    <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="108" />
+                                    <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="96" />
+                                    <DataGridTextColumn Header="First Seen" Binding="{Binding FirstSeenText}" Width="82" />
+                                    <DataGridTextColumn Header="Last Seen" Binding="{Binding LastSeenText}" Width="82" />
+                                    <DataGridTextColumn Header="Seen #" Binding="{Binding SeenCount}" Width="58" />
+                                    <DataGridTextColumn Header="Metadata / CoD / ID" Binding="{Binding ExtraInfo}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
                         </Grid>
+                    </Border>
 
-                        <DataGrid x:Name="GridBluetooth" Grid.Row="1">
-                            <DataGrid.Columns>
-                                <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="210" />
-                                <DataGridTextColumn Header="Address (MAC)" Binding="{Binding Address}" Width="140" />
-                                <DataGridTextColumn Header="Type" Binding="{Binding DeviceType}" Width="92" />
-                                <DataGridTextColumn Header="Class" Binding="{Binding DeviceClass}" Width="108" />
-                                <DataGridTextColumn Header="Status" Binding="{Binding Status}" Width="96" />
-                                <DataGridTextColumn Header="First Seen" Binding="{Binding FirstSeenText}" Width="82" />
-                                <DataGridTextColumn Header="Last Seen" Binding="{Binding LastSeenText}" Width="82" />
-                                <DataGridTextColumn Header="Seen #" Binding="{Binding SeenCount}" Width="58" />
-                                <DataGridTextColumn Header="Metadata / CoD / ID" Binding="{Binding ExtraInfo}" Width="*" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
+                    <!-- Live Presence Event Log (Appeared / Disappeared for BOTH Wi-Fi & BT) -->
+                    <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock x:Name="TxtEventsHeader" Text="Live Presence Log — Devices Appeared / Disappeared (Wi-Fi + BT)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                <Button Content="Clear Events" Style="{StaticResource ActionButton}" Padding="9,4" HorizontalAlignment="Right" Click="BtnClearEvents_Click" />
+                            </Grid>
+                            <DataGrid x:Name="GridEvents" Grid.Row="1">
+                                <DataGrid.Columns>
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="80" />
+                                    <DataGridTextColumn Header="Radio" Binding="{Binding Source}" Width="66" />
+                                    <DataGridTextColumn Header="Event" Binding="{Binding EventType}" Width="82" />
+                                    <DataGridTextColumn Header="Device / SSID" Binding="{Binding Name}" Width="210" />
+                                    <DataGridTextColumn Header="MAC / BSSID" Binding="{Binding Identifier}" Width="145" />
+                                    <DataGridTextColumn Header="Details" Binding="{Binding Details}" Width="*" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </Grid>
             </TabItem>
 
             <!-- TAB 5: WI-FI TOOLS -->
@@ -378,25 +411,45 @@
                         </Border>
                     </StackPanel>
 
-                    <!-- Right: Saved Wi-Fi Profiles -->
-                    <Border Grid.Column="1" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-                            <Grid Grid.Row="0" Margin="0,0,0,8">
-                                <TextBlock Text="Saved Wi-Fi Profiles" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                                <Button Content="↻ Refresh" Style="{StaticResource ActionButton}" Padding="9,4" HorizontalAlignment="Right" Click="BtnRefreshProfiles_Click" />
+                    <!-- Right: Saved Wi-Fi Profiles + Details/Password -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="1.35*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,8">
+                                    <TextBlock Text="Saved Wi-Fi Profiles (click to inspect)" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                    <Button Content="↻ Refresh" Style="{StaticResource ActionButton}" Padding="9,4" HorizontalAlignment="Right" Click="BtnRefreshProfiles_Click" />
+                                </Grid>
+                                <DataGrid x:Name="GridProfiles" Grid.Row="1" SelectionChanged="GridProfiles_SelectionChanged">
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Profile / SSID Name" Binding="{Binding Name}" Width="*" />
+                                        <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceName}" Width="90" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
                             </Grid>
-                            <DataGrid x:Name="GridProfiles" Grid.Row="1">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Profile / SSID Name" Binding="{Binding Name}" Width="*" />
-                                    <DataGridTextColumn Header="Interface" Binding="{Binding InterfaceName}" Width="100" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
+                        </Border>
+                        <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                            <StackPanel>
+                                <TextBlock Text="SELECTED PROFILE DETAILS &amp; SAVED PASSWORD" FontSize="10" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
+                                <TextBlock x:Name="TxtProfileDetails" Text="Click any saved Wi-Fi profile above to view authentication, cipher, mode, and saved password." FontSize="12" Foreground="{DynamicResource TextPrimary}" LineHeight="20" TextWrapping="Wrap" />
+                                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                    <TextBlock Text="Password:" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="6" Padding="10,4" Margin="0,0,8,0" MinWidth="150">
+                                        <TextBlock x:Name="TxtProfilePassword" Text="—" FontSize="12.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" VerticalAlignment="Center" />
+                                    </Border>
+                                    <Button x:Name="BtnTogglePassword" Content="👁 Show" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,6,0" Click="BtnTogglePassword_Click" />
+                                    <Button Content="Copy" Style="{StaticResource PrimaryButton}" Padding="10,4" Click="BtnCopyPassword_Click" />
+                                </StackPanel>
+                            </StackPanel>
+                        </Border>
+                    </Grid>
                 </Grid>
             </TabItem>
         </TabControl>

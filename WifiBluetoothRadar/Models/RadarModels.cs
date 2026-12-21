@@ -106,3 +106,23 @@ public sealed class SavedWifiProfile
     public string Name { get; set; } = string.Empty;
     public string InterfaceName { get; set; } = string.Empty;
 }
+
+public sealed class WifiProfileDetails
+{
+    public string Name { get; set; } = string.Empty;
+    public string Authentication { get; set; } = "—";
+    public string Cipher { get; set; } = "—";
+    public string ConnectionMode { get; set; } = "—";
+    public string Password { get; set; } = string.Empty;
+    public bool HasPassword => !string.IsNullOrEmpty(Password);
+}
+
+public sealed class PresenceEventEntry
+{
+    public string Time { get; set; } = string.Empty;
+    public string Source { get; set; } = string.Empty; // Wi-Fi / BT
+    public string EventType { get; set; } = string.Empty; // + NEW / - LOST
+    public string Name { get; set; } = string.Empty;
+    public string Identifier { get; set; } = string.Empty;
+    public string Details { get; set; } = string.Empty;
+}

@@ -32,7 +32,14 @@ public partial class MainWindow : Window
     private List<ChannelUsageInfo> _channels5 = new();
     private readonly List<SignalSample> _signalSamples = new();
     private readonly ObservableCollection<WalkCheckpoint> _checkpoints = new();
+    private readonly ObservableCollection<PresenceEventEntry> _presenceEvents = new();
     private Dictionary<string, BluetoothDeviceEntry> _btDevices = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _lastWifiKeys = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, string> _lastBtKeys = new(StringComparer.OrdinalIgnoreCase);
+    private bool _wifiBaselineCaptured;
+    private bool _btBaselineCaptured;
+    private WifiProfileDetails? _selectedProfile;
+    private bool _showProfilePassword;
 
     private string _spectrumBand = "2.4 GHz";
     private bool _wifiLiveEnabled = true;
@@ -57,6 +64,7 @@ public partial class MainWindow : Window
         LocalizationService.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
 
         GridCheckpoints.ItemsSource = _checkpoints;
+        GridEvents.ItemsSource = _presenceEvents;
         _btDevices = BluetoothScannerService.LoadHistoryCsv();
         TxtHistoryPath.Text = $"Bluetooth log: {BluetoothScannerService.HistoryFilePath}";
         ApplyBtFilter();
@@ -159,9 +167,36 @@ public partial class MainWindow : Window
         _channels24 = c24;
         _channels5 = c5;
 
+        // Track Wi-Fi AP appeared / disappeared events
+        var currentWifiKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var ap in _networks)
+        {
+            string k = string.IsNullOrWhiteSpace(ap.Bssid) ? $"{ap.Ssid}_ch{ap.Channel}" : ap.Bssid;
+            if (!currentWifiKeys.ContainsKey(k))
+                currentWifiKeys[k] = ap.Ssid;
+        }
+        if (_wifiBaselineCaptured)
+        {
+            foreach (var kv in currentWifiKeys)
+                if (!_lastWifiKeys.ContainsKey(kv.Key))
+                {
+                    var ap = _networks.FirstOrDefault(x => x.Bssid.Equals(kv.Key, StringComparison.OrdinalIgnoreCase));
+                    LogPresenceEvent("Wi-Fi", "+ NEW", kv.Value, kv.Key, ap != null ? $"{ap.Band} Ch {ap.Channel} ({ap.RssiDbm} dBm)" : "Appeared");
+                }
+            foreach (var kv in _lastWifiKeys)
+                if (!currentWifiKeys.ContainsKey(kv.Key))
+                    LogPresenceEvent("Wi-Fi", "- LOST", kv.Value, kv.Key, "Out of range");
+        }
+        else if (currentWifiKeys.Count > 0)
+        {
+            _wifiBaselineCaptured = true;
+            LogPresenceEvent("Wi-Fi", "INIT", $"{currentWifiKeys.Count} AP(s) detected", "—", "Initial scan baseline");
+        }
+        _lastWifiKeys = currentWifiKeys;
+
         TxtBest24.Text = best24;
         TxtBest5.Text = best5;
-        TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count}";
+        TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
         TxtLiveSignalBadge.Text = conn.IsConnected
             ? $"Wi-Fi {conn.SignalPercent}% ({conn.RssiDbm} dBm) • BT {_btDevices.Count}"
             : $"Wi-Fi Offline • BT {_btDevices.Count}";
@@ -308,9 +343,34 @@ public partial class MainWindow : Window
         try
         {
             var found = await BluetoothScannerService.ScanAsync(issueInquiry: issueInquiry, includePnp: true);
+
+            // Track Bluetooth device appeared / disappeared events
+            var currentBtKeys = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var d in found)
+            {
+                string k = (!string.IsNullOrWhiteSpace(d.Address) && d.Address != "PnP") ? d.Address : d.Name;
+                if (!currentBtKeys.ContainsKey(k))
+                    currentBtKeys[k] = d.Name;
+            }
+            if (_btBaselineCaptured)
+            {
+                foreach (var kv in currentBtKeys)
+                    if (!_lastBtKeys.ContainsKey(kv.Key))
+                        LogPresenceEvent("BT", "+ NEW", kv.Value, kv.Key, "Device appeared");
+                foreach (var kv in _lastBtKeys)
+                    if (!currentBtKeys.ContainsKey(kv.Key))
+                        LogPresenceEvent("BT", "- LOST", kv.Value, kv.Key, "Device left range");
+            }
+            else if (currentBtKeys.Count > 0)
+            {
+                _btBaselineCaptured = true;
+                LogPresenceEvent("BT", "INIT", $"{currentBtKeys.Count} device(s) detected", "—", "Initial scan baseline");
+            }
+            _lastBtKeys = currentBtKeys;
+
             BluetoothScannerService.MergeAndPersist(_btDevices, found, ChkBtAutoSave.IsChecked == true);
             ApplyBtFilter();
-            TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count}";
+            TxtHeaderBadge.Text = $"Wi-Fi: {_networks.Count} AP • BT: {_btDevices.Count} dev";
         }
         finally { _btScanning = false; }
     }
@@ -324,6 +384,66 @@ public partial class MainWindow : Window
             .ThenByDescending(d => d.LastSeen)
             .ToList();
         GridBluetooth.ItemsSource = list;
+        if (TxtBtCount != null) TxtBtCount.Text = $"{list.Count} / {_btDevices.Count} BT";
+    }
+
+    private void LogPresenceEvent(string source, string eventType, string name, string identifier, string details)
+    {
+        _presenceEvents.Insert(0, new PresenceEventEntry
+        {
+            Time = DateTime.Now.ToString("HH:mm:ss"),
+            Source = source,
+            EventType = eventType,
+            Name = name,
+            Identifier = identifier,
+            Details = details
+        });
+        while (_presenceEvents.Count > 200) _presenceEvents.RemoveAt(_presenceEvents.Count - 1);
+    }
+
+    private void BtnClearEvents_Click(object sender, RoutedEventArgs e) => _presenceEvents.Clear();
+
+    private async void GridProfiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GridProfiles.SelectedItem is not SavedWifiProfile prof) return;
+        TxtProfileDetails.Text = $"Loading details for '{prof.Name}'...";
+        TxtProfilePassword.Text = "…";
+        _selectedProfile = await Task.Run(() => WifiScannerService.GetProfileDetails(prof.Name));
+        _showProfilePassword = false;
+        UpdateProfilePasswordDisplay();
+        TxtProfileDetails.Text =
+            $"SSID: {_selectedProfile.Name}\n" +
+            $"Authentication: {_selectedProfile.Authentication}\n" +
+            $"Cipher: {_selectedProfile.Cipher}\n" +
+            $"Mode: {_selectedProfile.ConnectionMode}";
+    }
+
+    private void UpdateProfilePasswordDisplay()
+    {
+        if (_selectedProfile == null || !_selectedProfile.HasPassword)
+        {
+            TxtProfilePassword.Text = "(No key / Open)";
+            BtnTogglePassword.Content = "👁 Show";
+            return;
+        }
+        TxtProfilePassword.Text = _showProfilePassword
+            ? _selectedProfile.Password
+            : new string('•', Math.Max(8, Math.Min(16, _selectedProfile.Password.Length)));
+        BtnTogglePassword.Content = _showProfilePassword ? "🙈 Hide" : "👁 Show";
+    }
+
+    private void BtnTogglePassword_Click(object sender, RoutedEventArgs e)
+    {
+        _showProfilePassword = !_showProfilePassword;
+        UpdateProfilePasswordDisplay();
+    }
+
+    private void BtnCopyPassword_Click(object sender, RoutedEventArgs e)
+    {
+        if (_selectedProfile != null && _selectedProfile.HasPassword && TryCopy(_selectedProfile.Password))
+            TxtFooterStatus.Text = $"Copied password for '{_selectedProfile.Name}'";
+        else
+            TxtFooterStatus.Text = "No saved password to copy for selected profile";
     }
 
     private void TxtBtFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyBtFilter();
@@ -549,11 +669,12 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "03-walk-test.png"));
 
         MainTabControl.SelectedIndex = 3;
-        await Task.Delay(300);
+        await Task.Delay(600);
         SavePng(Path.Combine(outDir, "04-bluetooth-live.png"));
 
         MainTabControl.SelectedIndex = 4;
-        await Task.Delay(300);
+        if (GridProfiles.Items.Count > 0) GridProfiles.SelectedIndex = 0;
+        await Task.Delay(1200);
         SavePng(Path.Combine(outDir, "05-wifi-tools.png"));
 
         bool origLight = _isLightTheme;
@@ -571,6 +692,7 @@ public partial class MainWindow : Window
     private void SavePng(string path)
     {
         UpdateLayout();
+        Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
         Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
         var rtb = new RenderTargetBitmap(Math.Max(1, (int)ActualWidth), Math.Max(1, (int)ActualHeight), 96, 96, PixelFormats.Pbgra32);
         rtb.Render(this);

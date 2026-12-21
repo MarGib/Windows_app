@@ -419,6 +419,52 @@ public static class WifiScannerService
         return list;
     }
 
+    public static WifiProfileDetails GetProfileDetails(string profileName)
+    {
+        var details = new WifiProfileDetails { Name = profileName };
+        if (string.IsNullOrWhiteSpace(profileName)) return details;
+        try
+        {
+            var psi = new ProcessStartInfo
+            {
+                FileName = "netsh.exe",
+                Arguments = $"wlan show profile name=\"{profileName.Replace("\"", "")}\" key=clear",
+                RedirectStandardOutput = true,
+                UseShellExecute = false,
+                CreateNoWindow = true,
+                StandardOutputEncoding = Encoding.GetEncoding(852)
+            };
+            using var proc = Process.Start(psi);
+            if (proc == null) return details;
+            string output = proc.StandardOutput.ReadToEnd();
+            proc.WaitForExit(4000);
+
+            foreach (string raw in output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                int idx = raw.IndexOf(':');
+                if (idx <= 0) continue;
+                string key = raw.Substring(0, idx).Trim();
+                string val = raw.Substring(idx + 1).Trim();
+                if (string.IsNullOrWhiteSpace(val)) continue;
+
+                if (key.Equals("Authentication", StringComparison.OrdinalIgnoreCase) ||
+                    key.IndexOf("Uwierzytelnianie", StringComparison.OrdinalIgnoreCase) >= 0)
+                    details.Authentication = val;
+                else if (key.Equals("Cipher", StringComparison.OrdinalIgnoreCase) ||
+                         key.IndexOf("Szyfr", StringComparison.OrdinalIgnoreCase) >= 0)
+                    details.Cipher = val;
+                else if (key.IndexOf("Connection mode", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         key.IndexOf("Tryb po", StringComparison.OrdinalIgnoreCase) >= 0)
+                    details.ConnectionMode = val;
+                else if (key.IndexOf("Key Content", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                         key.IndexOf("Zawarto", StringComparison.OrdinalIgnoreCase) >= 0 && key.IndexOf("klucza", StringComparison.OrdinalIgnoreCase) >= 0)
+                    details.Password = val;
+            }
+        }
+        catch { }
+        return details;
+    }
+
     public static async Task<double> PingHostAsync(string host)
     {
         if (string.IsNullOrWhiteSpace(host) || host == "—") return -1;
