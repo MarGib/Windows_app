@@ -78,6 +78,7 @@ public partial class MainWindow : Window
         });
         _trayService.CopyBatteryModelRequested += () => Dispatcher.Invoke(CopyBatteryModel);
         _trayService.SearchReplacementRequested += () => Dispatcher.Invoke(SearchReplacement);
+        _trayService.DemoToggleRequested += () => Dispatcher.Invoke(ToggleDemoMode);
         _trayService.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
         _timer = new DispatcherTimer
@@ -93,6 +94,12 @@ public partial class MainWindow : Window
             if (capIdx >= 0 && capIdx + 1 < args.Length)
             {
                 await CaptureScreenshotsAsync(args[capIdx + 1]);
+                return;
+            }
+            int lightIdx = Array.IndexOf(args, "--capture-light");
+            if (lightIdx >= 0 && lightIdx + 1 < args.Length)
+            {
+                await CaptureLightScreenshotAsync(args[lightIdx + 1]);
                 return;
             }
 
@@ -160,7 +167,6 @@ public partial class MainWindow : Window
     {
         Title = LocalizationService.T("WindowTitle");
         TxtAppTitle.Text = LocalizationService.T("AppTitle");
-        BtnToggleDemo.Content = _demoMode ? LocalizationService.T("DemoOn") : LocalizationService.T("DemoOff");
         BtnExportCsv.Content = "CSV";
         BtnMinimizeTray.Content = LocalizationService.T("ToTray");
         BtnRefresh.Content = LocalizationService.T("Refresh");
@@ -207,12 +213,36 @@ public partial class MainWindow : Window
 
     private bool _isCapturingScreenshots;
 
+    private async Task CaptureLightScreenshotAsync(string outputPath)
+    {
+        _isCapturingScreenshots = true;
+        _demoMode = true;
+        _trayService.SetDemoChecked(true);
+        ApplyTheme(isLight: true);
+
+        var baseTime = DateTime.Now.AddSeconds(-54);
+        for (int i = 0; i < 18; i++)
+        {
+            _currentSummary = _telemetryService.CreateDemoSnapshot();
+            _currentSummary.CapturedAt = baseTime.AddSeconds(i * 3);
+            _currentAssessment = _predictionService.Evaluate(_currentSummary, _currentReport);
+            RecordLiveSample(_currentSummary);
+        }
+        await LoadReportAsync();
+        UpdateUi();
+        await Task.Delay(750);
+        UpdateLayout();
+        await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+        SaveWindowPng(outputPath);
+        ExitApplication();
+    }
+
     private async Task CaptureScreenshotsAsync(string outputDir)
     {
         _isCapturingScreenshots = true;
         Directory.CreateDirectory(outputDir);
         _demoMode = true;
-        BtnToggleDemo.Content = "Wyłącz Demo";
+        _trayService.SetDemoChecked(true);
 
         // Generate a smooth series of live power samples spaced 3 s apart
         var baseTime = DateTime.Now.AddSeconds(-54);
@@ -318,12 +348,16 @@ public partial class MainWindow : Window
         await LoadReportAsync();
     }
 
-    private async void BtnToggleDemo_Click(object sender, RoutedEventArgs e)
+    private async void BtnToggleDemo_Click(object sender, RoutedEventArgs e) => await ToggleDemoModeAsync();
+
+    private void ToggleDemoMode() => _ = ToggleDemoModeAsync();
+
+    private async Task ToggleDemoModeAsync()
     {
         _demoMode = !_demoMode;
         _liveSamples.Clear();
         _lastAutoQuery = string.Empty;
-        BtnToggleDemo.Content = _demoMode ? "Wyłącz Demo" : "Tryb Demo";
+        _trayService.SetDemoChecked(_demoMode);
         RefreshTelemetry();
         await LoadReportAsync();
     }
@@ -372,36 +406,98 @@ public partial class MainWindow : Window
 
     private bool _isLightTheme;
 
-    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
+    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme);
+
+    private void ApplyTheme(bool isLight)
     {
-        _isLightTheme = !_isLightTheme;
+        _isLightTheme = isLight;
         var res = System.Windows.Application.Current.Resources;
-        if (_isLightTheme)
+
+        if (isLight)
         {
-            Background = new LinearGradientBrush(
+            res["WindowBgGradient"] = new LinearGradientBrush(
                 Color.FromRgb(0xF1, 0xF5, 0xF9), Color.FromRgb(0xE2, 0xE8, 0xF0), 45);
-            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
-            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
-            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
-            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
-            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
             res["CardBgGradient"] = new LinearGradientBrush(
                 Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xF8, 0xFA, 0xFC), 45);
-            Foreground = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+
+            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+            res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgInput"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["BgAltRow"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BgTabSelected"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+            res["BgTabHover"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgBadge"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgBanner"] = new SolidColorBrush(Color.FromRgb(0xE0, 0xF2, 0xFE));
+            res["BgPopup"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+
+            res["BorderSubtle"] = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+            res["BorderControl"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["BorderHover"] = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
+            res["GridLineBrush"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+
+            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["TextBanner"] = new SolidColorBrush(Color.FromRgb(0x0C, 0x4A, 0x6E));
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7));
+
+            var darkText = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            var subText = new SolidColorBrush(Color.FromRgb(0x47, 0x55, 0x69));
+            var lightTrack = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            GaugeHealth.TextBrush = darkText;
+            GaugeHealth.SubTextBrush = subText;
+            GaugeHealth.TrackBrush = lightTrack;
+            GaugeCharge.TextBrush = darkText;
+            GaugeCharge.SubTextBrush = subText;
+            GaugeCharge.TrackBrush = lightTrack;
+            BtnToggleTheme.Content = "☾";
         }
         else
         {
-            Background = new LinearGradientBrush(
+            res["WindowBgGradient"] = new LinearGradientBrush(
                 Color.FromRgb(0x08, 0x0E, 0x1C), Color.FromRgb(0x07, 0x0C, 0x17), 45);
+            res["CardBgGradient"] = new LinearGradientBrush(
+                Color.FromRgb(0x16, 0x21, 0x36), Color.FromRgb(0x10, 0x18, 0x29), 45);
+
             res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x20));
             res["BgCard"] = new SolidColorBrush(Color.FromRgb(0x13, 0x1C, 0x2E));
+            res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
+            res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0x2D, 0x3B, 0x52));
+            res["BgInput"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["BgAltRow"] = new SolidColorBrush(Color.FromRgb(0x17, 0x22, 0x35));
+            res["BgTabSelected"] = new SolidColorBrush(Color.FromRgb(0x1B, 0x28, 0x40));
+            res["BgTabHover"] = new SolidColorBrush(Color.FromRgb(0x15, 0x20, 0x36));
+            res["BgBadge"] = new SolidColorBrush(Color.FromRgb(0x16, 0x22, 0x35));
+            res["BgBanner"] = new SolidColorBrush(Color.FromRgb(0x17, 0x24, 0x3A));
+            res["BgPopup"] = new SolidColorBrush(Color.FromRgb(0x12, 0x1C, 0x2E));
+
+            res["BorderSubtle"] = new SolidColorBrush(Color.FromRgb(0x25, 0x34, 0x4E));
+            res["BorderControl"] = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            res["BorderHover"] = new SolidColorBrush(Color.FromRgb(0x3A, 0x52, 0x7A));
+            res["GridLineBrush"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x2D, 0x45));
+
             res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
             res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
             res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
-            res["CardBgGradient"] = new LinearGradientBrush(
-                Color.FromRgb(0x16, 0x21, 0x36), Color.FromRgb(0x10, 0x18, 0x29), 45);
-            Foreground = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["TextBanner"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+
+            var whiteText = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            var subText = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            var darkTrack = new SolidColorBrush(Color.FromRgb(0x27, 0x32, 0x44));
+            GaugeHealth.TextBrush = whiteText;
+            GaugeHealth.SubTextBrush = subText;
+            GaugeHealth.TrackBrush = darkTrack;
+            GaugeCharge.TextBrush = whiteText;
+            GaugeCharge.SubTextBrush = subText;
+            GaugeCharge.TrackBrush = darkTrack;
+            BtnToggleTheme.Content = "◐";
         }
+
+        ChartLivePower.SetTheme(isLight);
+        ChartCapacityHistory.SetTheme(isLight);
     }
 
     private void BtnExportSaleCard_Click(object sender, RoutedEventArgs e)
