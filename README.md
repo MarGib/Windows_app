@@ -6,10 +6,14 @@ Kolekcja lekkich, nowoczesnych aplikacji narzędziowych dla systemu **Windows 10
 
 | Katalog | Opis | Technologia | Wersja portable |
 |---|---|---|---|
-| [BatteryHealthMonitor](BatteryHealthMonitor/) | Ocena zdrowia baterii, zużycie %, prognoza czasu pracy, wykresy na żywo, identyfikacja urządzenia i baterii do zakupu zamiennika, ikona w zasobniku systemowym (tray). | C# / WPF (.NET 9) | `BatteryHealthMonitor/publish/portable/BatteryHealthMonitor.exe` |
+| [BatteryHealthMonitor](BatteryHealthMonitor/) | Ocena zdrowia baterii, zużycie %, zysk z nowej baterii, prognoza czasu pracy, wykresy na żywo, identyfikacja urządzenia i baza zgodności baterii (np. `ASUS Battery` → `C41N1904`), ikona w zasobniku systemowym. | C# / WPF (`.NET Framework 4.8` — wbudowany w Windows 10/11) | **163 KB** (`BatteryHealthMonitor/publish/ultra-portable/BatteryHealthMonitor.exe`) |
+
+### Podgląd — BatteryHealthMonitor
+
+![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
 
 ## Jak zbudować wersję portable (dowolnej aplikacji)
 
 ```powershell
-dotnet publish <NazwaKatalogu>\<NazwaProjektu>.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o <NazwaKatalogu>\publish\portable
+dotnet build BatteryHealthMonitor\BatteryHealthMonitor.csproj -c Release -o BatteryHealthMonitor\publish\ultra-portable
 ```

@@ -9,6 +9,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using BatteryHealthMonitor.Controls;
 using BatteryHealthMonitor.Models;
@@ -61,6 +62,14 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
+            var args = Environment.GetCommandLineArgs();
+            int capIdx = Array.IndexOf(args, "--capture-screenshots");
+            if (capIdx >= 0 && capIdx + 1 < args.Length)
+            {
+                await CaptureScreenshotsAsync(args[capIdx + 1]);
+                return;
+            }
+
             RefreshTelemetry();
             await LoadReportAsync();
             _timer.Start();
@@ -105,26 +114,109 @@ public partial class MainWindow : Window
 
     private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e) => HideToTray();
 
+    private bool _isCapturingScreenshots;
+
+    private async Task CaptureScreenshotsAsync(string outputDir)
+    {
+        _isCapturingScreenshots = true;
+        Directory.CreateDirectory(outputDir);
+        _demoMode = true;
+        BtnToggleDemo.Content = "Wyłącz Demo";
+
+        // Generate a smooth series of live power samples spaced 3 s apart
+        var baseTime = DateTime.Now.AddSeconds(-54);
+        for (int i = 0; i < 18; i++)
+        {
+            _currentSummary = _telemetryService.CreateDemoSnapshot();
+            _currentSummary.CapturedAt = baseTime.AddSeconds(i * 3);
+            _currentAssessment = _predictionService.Evaluate(_currentSummary, _currentReport);
+            RecordLiveSample(_currentSummary);
+        }
+        await LoadReportAsync();
+        UpdateUi();
+
+        // Wait for startup & ring gauge animations to complete
+        await Task.Delay(750);
+
+        var captures = new (int TabIndex, string FileName)[]
+        {
+            (0, "01-przeglad.png"),
+            (1, "02-czas-pracy.png"),
+            (2, "03-historia.png"),
+            (3, "04-szczegoly.png")
+        };
+
+        foreach (var (tabIndex, fileName) in captures)
+        {
+            MainTabControl.SelectedIndex = tabIndex;
+            if (MainTabControl.Template?.FindName("PART_SelectedContentHost", MainTabControl) is FrameworkElement host)
+            {
+                host.BeginAnimation(OpacityProperty, null);
+                host.Opacity = 1.0;
+                if (host.RenderTransform is TranslateTransform tt && !tt.IsFrozen)
+                {
+                    tt.BeginAnimation(TranslateTransform.YProperty, null);
+                    tt.Y = 0;
+                }
+            }
+            UpdateLayout();
+            await Task.Delay(320);
+            await Dispatcher.InvokeAsync(() => { }, DispatcherPriority.Render);
+
+            SaveWindowPng(Path.Combine(outputDir, fileName));
+        }
+
+        ExitApplication();
+    }
+
+    private void SaveWindowPng(string path)
+    {
+        double dpiX = 96.0;
+        double dpiY = 96.0;
+        var source = PresentationSource.FromVisual(this);
+        if (source?.CompositionTarget != null)
+        {
+            dpiX = 96.0 * source.CompositionTarget.TransformToDevice.M11;
+            dpiY = 96.0 * source.CompositionTarget.TransformToDevice.M22;
+        }
+
+        int width = Math.Max(1, (int)Math.Ceiling(ActualWidth * dpiX / 96.0));
+        int height = Math.Max(1, (int)Math.Ceiling(ActualHeight * dpiY / 96.0));
+
+        var rtb = new RenderTargetBitmap(width, height, dpiX, dpiY, PixelFormats.Pbgra32);
+        rtb.Render(this);
+
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(path);
+        encoder.Save(fs);
+    }
+
     private void MainTabControl_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (e.Source != MainTabControl) return;
+        if (e.Source != MainTabControl || _isCapturingScreenshots) return;
         if (MainTabControl.Template?.FindName("PART_SelectedContentHost", MainTabControl) is FrameworkElement host)
         {
-            host.Opacity = 0;
-            var fade = new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(240))
+            var fade = new DoubleAnimation(0.05, 1.0, TimeSpan.FromMilliseconds(220))
             {
-                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
             };
+            host.Opacity = 1.0;
             host.BeginAnimation(OpacityProperty, fade);
 
-            if (host.RenderTransform is TranslateTransform tt)
+            if (host.RenderTransform is not TranslateTransform tt || tt.IsFrozen)
             {
-                var slide = new DoubleAnimation(14, 0, TimeSpan.FromMilliseconds(240))
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
-                };
-                tt.BeginAnimation(TranslateTransform.YProperty, slide);
+                tt = new TranslateTransform(0, 0);
+                host.RenderTransform = tt;
             }
+            var slide = new DoubleAnimation(12, 0, TimeSpan.FromMilliseconds(220))
+            {
+                EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+                FillBehavior = FillBehavior.Stop
+            };
+            tt.Y = 0;
+            tt.BeginAnimation(TranslateTransform.YProperty, slide);
         }
     }
 
@@ -209,7 +301,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        string clean = model.Replace(" (Demo)", "", StringComparison.OrdinalIgnoreCase).Trim();
+        string clean = model.ReplaceIgnoreCase(" (Demo)", "").Trim();
         Clipboard.SetText(clean);
         TxtFooterStatus.Text = $"Skopiowano model baterii: {clean}";
     }
@@ -343,7 +435,7 @@ public partial class MainWindow : Window
 
         // Identification & single replacement search box
         var id = s.DeviceIdentity;
-        string deviceHeadline = !string.IsNullOrWhiteSpace(id.SystemFamily) && !id.ProductName.Contains(id.SystemFamily, StringComparison.OrdinalIgnoreCase)
+        string deviceHeadline = !string.IsNullOrWhiteSpace(id.SystemFamily) && !id.ProductName.ContainsIgnoreCase(id.SystemFamily)
             ? $"{id.FullDeviceDisplay} ({id.SystemFamily})"
             : id.FullDeviceDisplay;
         TxtSubtitle.Text = $"{deviceHeadline} • {id.ChassisType}";
@@ -496,9 +588,9 @@ public partial class MainWindow : Window
             TxtBarFullVal.Text = $"{s.TotalFullChargedCapacityMwh:N0} mWh / {s.TotalFullChargedCapacityMwh / 1000.0:0.0} Wh ({health:0.0}%)";
             TxtBarCurrentVal.Text = $"{s.TotalRemainingCapacityMwh:N0} mWh / {s.TotalRemainingCapacityMwh / 1000.0:0.0} Wh ({charge:0.0}%)";
             TxtNewBatteryGainHeadline.Text = s.NewBatteryComparisonText;
-            BarHealthCompare.Value = Math.Clamp(health, 0, 100);
+            BarHealthCompare.Value = Compat.Clamp(health, 0, 100);
             BarHealthCompare.Foreground = accentBrush;
-            BarChargeCompare.Value = Math.Clamp(s.TotalDesignCapacityMwh > 0
+            BarChargeCompare.Value = Compat.Clamp(s.TotalDesignCapacityMwh > 0
                 ? (double)s.TotalRemainingCapacityMwh / s.TotalDesignCapacityMwh * 100.0
                 : 0, 0, 100);
         }

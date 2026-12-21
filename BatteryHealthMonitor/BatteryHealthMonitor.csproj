@@ -2,7 +2,8 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -12,7 +13,12 @@
     <ApplicationTitle>Monitor Zdrowia Baterii</ApplicationTitle>
     <Version>1.0.0</Version>
     <Authors>BatteryHealthMonitor</Authors>
-    <Description>Zaawansowana aplikacja do oceny zdrowia baterii, zużycia, prognozowania czasu pracy oraz statystyk zasilania w systemie Windows.</Description>
+    <Description>Zaawansowana, ultralekka aplikacja portable do oceny zdrowia baterii, zużycia, prognozowania czasu pracy oraz statystyk zasilania w systemie Windows.</Description>
   </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+    <Reference Include="System.Xml.Linq" />
+  </ItemGroup>
 
 </Project>

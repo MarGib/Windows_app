@@ -129,7 +129,7 @@ public sealed class RingGaugeControl : FrameworkElement
         dc.DrawEllipse(null, trackPen, center, radius, radius);
 
         // Active sweep arc (smoothly animated with soft outer glow)
-        double ratio = Maximum > 0 ? Math.Clamp(AnimatedValue / Maximum, 0.0, 1.0) : 0.0;
+        double ratio = Maximum > 0 ? Compat.Clamp(AnimatedValue / Maximum, 0.0, 1.0) : 0.0;
         if (ratio > 0.001)
         {
             Brush glowBrush = AccentBrush.Clone();
