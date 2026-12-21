@@ -20,14 +20,14 @@ Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kl
 | **[SystemInspector](SystemInspector/README.pl.md)** | Ultraszybki inspektor sprzętu (**skan ~150 ms**, 170+ pól): SMBIOS, BIOS/UEFI/CMOS, RAM (rozpoznaje **wlutowany vs wolne sloty**), Sterowniki (+ otwieranie folderu), **Menedżer procesów** (CPU%, IO, Parent, End Tree), **Diagnostyka** (zdrowie dysków/SMART, test RAM, test prędkości sieci), **porty TCP**, menu **Narzędzia i Wi-Fi**, eksport **PNG/HTML/TXT/CSV**. | **~224 KB** | [Poradnik](docs/SystemInspector-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
 | **[WifiBluetoothRadar](WifiBluetoothRadar/README.pl.md)** | Natywny **skaner i analizator Wi-Fi** (`wlanapi.dll`), **wykres zakłóceń i najlepszy wolny kanał**, **test sygnału na żywo** (dBm, Rx/Tx Mbps, punkty w pokojach), **Bluetooth Live** z autozapisem `bt_history.csv`, ping i profile, **10 języków**. | **~158 KB** | [Poradnik](docs/WifiBluetoothRadar-Guide.pl.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
 
-### Podgląd — Battery Health Monitor
-![Przegląd — BatteryHealthMonitor](BatteryHealthMonitor/screenshots/01-przeglad.png)
+### Podgląd — Battery Health Monitor (animowany pokaz ekranów)
+![BatteryHealthMonitor — podgląd](BatteryHealthMonitor/screenshots/preview.gif)
 
-### Podgląd — System Inspector (Diagnostyka)
-![Diagnostyka — SystemInspector](SystemInspector/screenshots/08-diagnostics.png)
+### Podgląd — System Inspector (animowany pokaz ekranów)
+![SystemInspector — podgląd](SystemInspector/screenshots/preview.gif)
 
-### Podgląd — Wi-Fi & Bluetooth Radar (Radar kanałów)
-![Radar kanałów — WifiBluetoothRadar](WifiBluetoothRadar/screenshots/02-channel-radar.png)
+### Podgląd — Wi-Fi & Bluetooth Radar (animowany pokaz ekranów)
+![WifiBluetoothRadar — podgląd](WifiBluetoothRadar/screenshots/preview.gif)
 
 ## Dokumentacja i poradniki
 
