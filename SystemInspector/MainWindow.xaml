@@ -42,15 +42,30 @@
                 <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="6" Padding="8,4" Margin="0,0,6,0" VerticalAlignment="Center">
                     <TextBlock x:Name="TxtLiveCpuRam" Text="CPU —% • RAM —%" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource AccentGreen}" />
                 </Border>
-                <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
-                <Button Content="⚡ Bench" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnRunBenchmark_Click" ToolTip="Run fast 2s CPU + Disk mini-benchmark" />
-                <Button Content="PNG" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportPngCard_Click" ToolTip="Export shareable 1200×630 hardware card (PNG)" />
-                <Button Content="HTML" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportHtml_Click" ToolTip="Export interactive HTML report" />
-                <Button Content="TXT" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Padding="9,6" Click="BtnExportTxt_Click" ToolTip="Export full text report" />
+                <ComboBox x:Name="CmbLanguage" Width="78" Height="30" Margin="0,0,5,0"
+                          Style="{StaticResource DarkComboBoxStyle}"
+                          SelectionChanged="CmbLanguage_SelectionChanged"
+                          ToolTip="Select language / Wybierz język">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="🌐 " FontSize="11.5" />
+                                <TextBlock Text="{Binding Label}" FontWeight="Bold" />
+                                <TextBlock Text="  " />
+                                <TextBlock Text="{Binding DisplayName}" Opacity="0.82" FontWeight="Normal" />
+                            </StackPanel>
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                <Button x:Name="BtnBench" Content="⚡ Bench" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnRunBenchmark_Click" ToolTip="Run fast 2s CPU + Disk mini-benchmark" />
+                <Button Content="PNG" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnExportPngCard_Click" ToolTip="Export shareable 1200×630 hardware card (PNG)" />
+                <Button Content="HTML" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnExportHtml_Click" ToolTip="Export interactive HTML report" />
+                <Button Content="TXT" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnExportTxt_Click" ToolTip="Export full text report" />
                 <Button Content="CSV" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnExportCsv_Click" ToolTip="Export full CSV inventory" />
-                <Button Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
-                <Button Content="Copy All" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Click="BtnCopyAll_Click" ToolTip="Copy full report to clipboard" />
-                <Button Content="↻ Rescan" Style="{StaticResource PrimaryButton}" Click="BtnRescan_Click" />
+                <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,6" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
+                <Button x:Name="BtnCopyAll" Content="Copy All" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Click="BtnCopyAll_Click" ToolTip="Copy full report to clipboard" />
+                <Button x:Name="BtnRescan" Content="↻ Rescan" Style="{StaticResource PrimaryButton}" Click="BtnRescan_Click" />
             </StackPanel>
         </Grid>
 
@@ -64,13 +79,13 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock Grid.Column="0" Text="SEARCH ANY COMPONENT:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <TextBlock x:Name="TxtSearchLabel" Grid.Column="0" Text="SEARCH ANY COMPONENT:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,10,0" />
                 <TextBox x:Name="TxtSearch" Grid.Column="1" Style="{StaticResource SearchFieldStyle}" Margin="0,0,8,0"
                          TextChanged="TxtSearch_TextChanged"
                          ToolTip="Search RAM, CPU, BIOS, CMOS, NVMe, GPU, MAC, Serial Number, SKU, Part Number..." />
                 <TextBlock x:Name="TxtMatchCount" Grid.Column="2" Text="0 items" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" Margin="4,0,10,0" />
-                <Button Grid.Column="3" Content="Copy Value" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopySelected_Click" />
-                <Button Grid.Column="4" Content="🔍 Search Google" Style="{StaticResource PrimaryButton}" Click="BtnSearchGoogle_Click" />
+                <Button x:Name="BtnCopyValue" Grid.Column="3" Content="Copy Value" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnCopySelected_Click" />
+                <Button x:Name="BtnSearchGoogle" Grid.Column="4" Content="🔍 Search Google" Style="{StaticResource PrimaryButton}" Click="BtnSearchGoogle_Click" />
             </Grid>
         </Border>
 
@@ -78,7 +93,7 @@
         <TabControl x:Name="MainTabControl" Grid.Row="2" Background="Transparent" BorderThickness="0">
 
             <!-- TAB 1: SUMMARY -->
-            <TabItem Header="Summary">
+            <TabItem x:Name="TabSummary" Header="Summary">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="*" />
@@ -93,7 +108,7 @@
                     <!-- Card: Computer -->
                     <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,10">
                         <StackPanel>
-                            <TextBlock Text="COMPUTER &amp; IDENTITY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardComputer" Text="COMPUTER &amp; IDENTITY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumDevice" Text="—" FontSize="15.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
                             <TextBlock x:Name="TxtSumDeviceMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" />
                         </StackPanel>
@@ -102,7 +117,7 @@
                     <!-- Card: CPU -->
                     <Border Grid.Row="0" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,10,10">
                         <StackPanel>
-                            <TextBlock Text="PROCESSOR (CPU)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentIndigo}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardCpu" Text="PROCESSOR (CPU)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentIndigo}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumCpu" Text="—" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
                             <TextBlock x:Name="TxtSumCpuMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" />
                         </StackPanel>
@@ -111,7 +126,7 @@
                     <!-- Card: RAM -->
                     <Border Grid.Row="0" Grid.Column="2" Style="{StaticResource CardStyle}" Margin="0,0,0,10">
                         <StackPanel>
-                            <TextBlock Text="MEMORY (RAM)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardRam" Text="MEMORY (RAM)" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumRam" Text="—" FontSize="19" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
                             <ProgressBar x:Name="BarRamUsage" Height="8" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="{DynamicResource BgBadge}" Foreground="{DynamicResource AccentGreen}" Margin="0,8,0,6" />
                             <TextBlock x:Name="TxtSumRamMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" LineHeight="18" />
@@ -121,7 +136,7 @@
                     <!-- Card: BIOS & Motherboard -->
                     <Border Grid.Row="1" Grid.Column="0" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="MOTHERBOARD / BIOS / CMOS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardBoard" Text="MOTHERBOARD / BIOS / CMOS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentAmber}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumBoard" Text="—" FontSize="14.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
                             <TextBlock x:Name="TxtSumBiosMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" />
                         </StackPanel>
@@ -130,7 +145,7 @@
                     <!-- Card: Storage & GPU -->
                     <Border Grid.Row="1" Grid.Column="1" Style="{StaticResource CardStyle}" Margin="0,0,10,0">
                         <StackPanel>
-                            <TextBlock Text="STORAGE &amp; GRAPHICS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardStorageGpu" Text="STORAGE &amp; GRAPHICS" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumGpu" Text="—" FontSize="13.5" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
                             <TextBlock x:Name="TxtSumStorageMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" />
                         </StackPanel>
@@ -139,7 +154,7 @@
                     <!-- Card: Battery & OS -->
                     <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource CardStyle}">
                         <StackPanel>
-                            <TextBlock Text="OS / SECURITY / BATTERY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
+                            <TextBlock x:Name="TxtCardOs" Text="OS / SECURITY / BATTERY" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" Margin="0,0,0,6" />
                             <TextBlock x:Name="TxtSumOs" Text="—" FontSize="14" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
                             <TextBlock x:Name="TxtSumPowerMeta" Text="—" FontSize="12" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap" Margin="0,6,0,0" LineHeight="18" />
                         </StackPanel>
@@ -148,7 +163,7 @@
             </TabItem>
 
             <!-- TAB 2: ALL SPECS (SEARCHABLE) -->
-            <TabItem Header="All Specs (Search)">
+            <TabItem x:Name="TabAllSpecs" Header="All Specs (Search)">
                 <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
                     <DataGrid x:Name="GridAllSpecs">
                         <DataGrid.Columns>
@@ -162,7 +177,7 @@
             </TabItem>
 
             <!-- TAB 3: RAM & BOARD -->
-            <TabItem Header="RAM &amp; Board">
+            <TabItem x:Name="TabRamBoard" Header="RAM &amp; Board">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1.1*" />
@@ -209,7 +224,7 @@
             </TabItem>
 
             <!-- TAB 4: STORAGE & GPU -->
-            <TabItem Header="Storage &amp; GPU">
+            <TabItem x:Name="TabStorageGpu" Header="Storage &amp; GPU">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1*" />
@@ -256,7 +271,7 @@
             </TabItem>
 
             <!-- TAB 5: DRIVERS (with Open Folder!) -->
-            <TabItem Header="Drivers">
+            <TabItem x:Name="TabDrivers" Header="Drivers">
                 <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -291,7 +306,7 @@
             </TabItem>
 
             <!-- TAB 6: PROCESSES MANAGER -->
-            <TabItem Header="Processes">
+            <TabItem x:Name="TabProcesses" Header="Processes">
                 <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
                     <Grid>
                         <Grid.RowDefinitions>
@@ -357,7 +372,7 @@
             </TabItem>
 
             <!-- TAB 7: NETWORK & OPEN PORTS -->
-            <TabItem Header="Network">
+            <TabItem x:Name="TabNetwork" Header="Network">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="1*" />
@@ -408,7 +423,7 @@
                 </Grid>
             </TabItem>
             <!-- TAB 7: SERVICE TOOLS & WI-FI -->
-            <TabItem Header="Tools &amp; Wi-Fi">
+            <TabItem x:Name="TabTools" Header="Tools &amp; Wi-Fi">
                 <Grid Margin="0,4,0,0">
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
@@ -549,7 +564,8 @@
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="TxtFooterStatus" Grid.Column="0" Text="Ready" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="14,0">
-                <Run Text="Author: Mariusz Gibki (MarGib)  •  " />
+                <Run x:Name="RunAuthorPrefix" Text="Author" />
+                <Run Text=": Mariusz Gibki (MarGib)  •  " />
                 <Hyperlink NavigateUri="https://github.com/MarGib/Windows_app" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">GitHub</Hyperlink>
                 <Run Text="  •  " />
                 <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
