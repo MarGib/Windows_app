@@ -2,7 +2,7 @@
 
 # Battery Health Monitor (BatteryHealthMonitor)
 
-> **Ultra-lightweight portable Windows utility (~208 KB)** — runs instantly on every **Windows 10 and Windows 11** PC using the built-in **`.NET Framework 4.8`**. Zero installer, zero runtime downloads, instant launch.
+> **[⬇ Download BatteryHealthMonitor.exe (Portable, ~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** — runs instantly on **Windows 10 & Windows 11** using the built-in **`.NET Framework 4.8`**. Zero installer, zero downloads, instant launch.
 
 ## Screenshots
 

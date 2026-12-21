@@ -2,7 +2,7 @@
 
 # Monitor Zdrowia Baterii (BatteryHealthMonitor)
 
-> **Ultralekka aplikacja portable (~208 KB)** — działa od razu na każdym **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, zero pobierania runtime'ów, błyskawiczny start.
+> **[⬇ Pobierz BatteryHealthMonitor.exe (Portable, ~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** — działa od razu na każdym **Windows 10 i Windows 11** dzięki fabrycznie wbudowanemu **`.NET Framework 4.8`**. Zero instalatora, zero pobierania runtime'ów, błyskawiczny start.
 
 ## Podgląd interfejsu
 
