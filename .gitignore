@@ -22,3 +22,9 @@ battery_history.csv
 # Personal Bluetooth scan log
 bt_history.csv
 releases/bt_history.csv
+wifi_history.csv
+presence_events.csv
+monitor_log.csv
+releases/wifi_history.csv
+releases/presence_events.csv
+releases/monitor_log.csv
