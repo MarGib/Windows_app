@@ -147,12 +147,17 @@ public sealed class HardwareScannerService
         ReadCpuFromRegistry(s);
         ReadSmbios(s);
         ReadPhysicalDisksFromRegistry(s);
+        s.PhysicalDisksDetailed = AdvancedCollectorsService.CollectPhysicalDisks();
         ReadVolumes(s);
         ReadGpusFromRegistry(s);
         ReadMonitorsFromRegistry(s);
+        s.MonitorsDetailed = AdvancedCollectorsService.CollectMonitorsEdid();
         ReadAudioFromRegistry(s);
         ReadNetworkAdapters(s);
         ReadBattery(s);
+        s.Drivers = AdvancedCollectorsService.CollectDrivers();
+        s.StartupItems = AdvancedCollectorsService.CollectStartupItems();
+        s.OemProductKey = AdvancedCollectorsService.ReadOemProductKey();
         BuildFlatRows(s);
 
         sw.Stop();
@@ -792,8 +797,16 @@ public sealed class HardwareScannerService
         }
 
         // Storage
-        for (int i = 0; i < s.PhysicalDisksSummary.Count; i++)
-            Add("Storage", $"Disk #{i + 1}", "Physical Drive", s.PhysicalDisksSummary[i], "ssd hdd nvme sata");
+        if (s.PhysicalDisksDetailed.Count > 0)
+        {
+            foreach (var d in s.PhysicalDisksDetailed)
+                Add("Storage", $"PhysicalDrive{d.Index}", $"{d.BusType} Drive", $"{d.Model} • S/N: {d.SerialNumber} • FW: {d.Firmware}", "ssd hdd nvme sata serial");
+        }
+        else
+        {
+            for (int i = 0; i < s.PhysicalDisksSummary.Count; i++)
+                Add("Storage", $"Disk #{i + 1}", "Physical Drive", s.PhysicalDisksSummary[i], "ssd hdd nvme sata");
+        }
         foreach (var v in s.Volumes)
             Add("Storage", v.DriveLetter, $"{(string.IsNullOrWhiteSpace(v.Label) ? "Volume" : v.Label)} ({v.FileSystem})",
                 $"{v.TotalGb:0.0} GB total • {v.FreeGb:0.0} GB free ({v.UsedPercent:0}% used)", "partition drive");
@@ -806,8 +819,24 @@ public sealed class HardwareScannerService
                 Add("GPU & Display", g.Name, "Dedicated VRAM", $"{g.VramGb:0.0} GB");
             Add("GPU & Display", g.Name, "PNP Device ID", g.DeviceId);
         }
-        foreach (var m in s.MonitorNames)
-            Add("GPU & Display", "Monitor", "Display", m, "screen panel");
+        if (s.MonitorsDetailed.Count > 0)
+        {
+            foreach (var m in s.MonitorsDetailed)
+                Add("GPU & Display", "Monitor (EDID)", $"{m.ManufacturerCode} {m.ModelName}", $"{m.Resolution} • {m.DiagonalInches} • {m.Manufactured}", "screen panel edid");
+        }
+        else
+        {
+            foreach (var m in s.MonitorNames)
+                Add("GPU & Display", "Monitor", "Display", m, "screen panel");
+        }
+
+        // Drivers (key summary count + individual rows searchable!)
+        foreach (var drv in s.Drivers)
+            Add("Drivers", drv.ClassName, drv.DeviceName, $"v{drv.Version} ({drv.Date}) • {drv.Provider} • {drv.InfPath}", "driver inf sys update");
+
+        // OEM Windows Key (MSDM)
+        if (!string.IsNullOrWhiteSpace(s.OemProductKey))
+            Add("System", "License", "OEM BIOS Key (MSDM)", s.OemProductKey, "windows license product key");
 
         // Network
         foreach (var n in s.NetworkAdapters)

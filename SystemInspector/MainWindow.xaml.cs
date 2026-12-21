@@ -22,8 +22,13 @@ namespace SystemInspector;
 public partial class MainWindow : Window
 {
     private readonly HardwareScannerService _scanner = new();
+    private readonly DispatcherTimer _liveTimer;
     private HardwareSnapshot _snapshot = new();
     private bool _isLightTheme;
+
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "SystemInspector", "settings.ini");
 
     public MainWindow()
     {
@@ -33,9 +38,15 @@ public partial class MainWindow : Window
         if (Width > work.Width - 20) Width = Math.Max(MinWidth, work.Width - 20);
         if (Height > work.Height - 20) Height = Math.Max(MinHeight, work.Height - 20);
 
+        LoadThemePreference();
+
+        _liveTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        _liveTimer.Tick += (_, _) => UpdateLiveCpuRam();
+
         Loaded += async (_, _) =>
         {
             await RunScanAsync();
+            _liveTimer.Start();
 
             var args = Environment.GetCommandLineArgs();
             int capIdx = Array.IndexOf(args, "--capture-screenshots");
@@ -44,6 +55,36 @@ public partial class MainWindow : Window
                 await CaptureScreenshotsAsync(args[capIdx + 1]);
             }
         };
+    }
+
+    private void UpdateLiveCpuRam()
+    {
+        double cpu = AdvancedCollectorsService.ReadCpuUsagePercent();
+        TxtLiveCpuRam.Text = $"CPU {cpu:0}% • RAM {_snapshot.RamUsagePercent:0}%";
+    }
+
+    private void LoadThemePreference()
+    {
+        try
+        {
+            if (File.Exists(SettingsPath))
+            {
+                string text = File.ReadAllText(SettingsPath);
+                if (text.Contains("theme=light"))
+                    ApplyTheme(true, save: false);
+            }
+        }
+        catch { }
+    }
+
+    private void SaveThemePreference()
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+            File.WriteAllText(SettingsPath, _isLightTheme ? "theme=light" : "theme=dark");
+        }
+        catch { }
     }
 
     private async Task RunScanAsync()
@@ -115,11 +156,113 @@ public partial class MainWindow : Window
 
         // Grids
         ApplyFilter();
+        ApplyDriverFilter();
         GridRam.ItemsSource = s.RamSticks;
         GridSlots.ItemsSource = s.Slots;
         GridVolumes.ItemsSource = s.Volumes;
         GridGpus.ItemsSource = s.Gpus;
         GridNetwork.ItemsSource = s.NetworkAdapters;
+        GridStartup.ItemsSource = s.StartupItems;
+        UpdateLiveCpuRam();
+    }
+
+    private void ApplyDriverFilter()
+    {
+        string q = (TxtDriverFilter.Text ?? "").Trim().ToLowerInvariant();
+        if (string.IsNullOrEmpty(q))
+        {
+            GridDrivers.ItemsSource = _snapshot.Drivers;
+            return;
+        }
+        GridDrivers.ItemsSource = _snapshot.Drivers.Where(d => d.SearchableText.Contains(q)).ToList();
+    }
+
+    private void TxtDriverFilter_TextChanged(object sender, TextChangedEventArgs e) => ApplyDriverFilter();
+
+    private void BtnOpenDriverFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridDrivers.SelectedItem is DriverInfo drv && drv.HasOpenablePath && File.Exists(drv.FullFilePath))
+        {
+            try { Process.Start("explorer.exe", $"/select,\"{drv.FullFilePath}\""); } catch { }
+            TxtFooterStatus.Text = $"Opened: {drv.InfPath}";
+        }
+        else
+        {
+            try { Process.Start("explorer.exe", Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Windows), "INF")); } catch { }
+        }
+    }
+
+    private void BtnSearchDriverUpdate_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridDrivers.SelectedItem is DriverInfo drv)
+        {
+            string q = $"{drv.Provider} {drv.DeviceName} driver download Windows 11";
+            try { Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(q)}") { UseShellExecute = true }); } catch { }
+        }
+    }
+
+    private void BtnLaunchTool_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button btn && btn.Tag is string cmd)
+        {
+            try
+            {
+                Process.Start(new ProcessStartInfo(cmd) { UseShellExecute = true });
+                TxtFooterStatus.Text = $"Launched: {cmd}";
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(ex.Message, cmd, MessageBoxButton.OK, MessageBoxImage.Warning);
+            }
+        }
+    }
+
+    private void BtnCopyOemKey_Click(object sender, RoutedEventArgs e)
+    {
+        if (!string.IsNullOrWhiteSpace(_snapshot.OemProductKey))
+        {
+            TryCopy(_snapshot.OemProductKey);
+            TxtFooterStatus.Text = "OEM BIOS product key copied to clipboard";
+        }
+        else
+        {
+            TxtFooterStatus.Text = "No MSDM OEM product key found in BIOS";
+        }
+    }
+
+    private async void BtnScanWifi_Click(object sender, RoutedEventArgs e)
+    {
+        TxtFooterStatus.Text = "Scanning Wi-Fi networks...";
+        var nets = await AdvancedCollectorsService.ScanWifiNetworksAsync();
+        GridWifi.ItemsSource = nets;
+        TxtFooterStatus.Text = $"Found {nets.Count} Wi-Fi network(s)";
+    }
+
+    private void BtnOpenStartupFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridStartup.SelectedItem is StartupItemInfo item && File.Exists(item.ExecutablePath))
+        {
+            try { Process.Start("explorer.exe", $"/select,\"{item.ExecutablePath}\""); } catch { }
+        }
+    }
+
+    private void BtnExportHtml_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new SaveFileDialog
+        {
+            Filter = "HTML Report (*.html)|*.html",
+            FileName = $"system_inspector_{_snapshot.ComputerName}_{DateTime.Now:yyyyMMdd}.html"
+        };
+        if (dlg.ShowDialog() == true)
+        {
+            try
+            {
+                ExportService.ExportHtml(dlg.FileName, _snapshot);
+                Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true });
+                TxtFooterStatus.Text = $"Saved HTML: {Path.GetFileName(dlg.FileName)}";
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Export HTML", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
     }
 
     private void ApplyFilter()
@@ -222,9 +365,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e)
+    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme, save: true);
+
+    private void ApplyTheme(bool isLight, bool save)
     {
-        _isLightTheme = !_isLightTheme;
+        _isLightTheme = isLight;
         var res = System.Windows.Application.Current.Resources;
         if (_isLightTheme)
         {
@@ -266,6 +411,7 @@ public partial class MainWindow : Window
             res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
             BtnToggleTheme.Content = "◐";
         }
+        if (save) SaveThemePreference();
     }
 
     private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
@@ -292,6 +438,14 @@ public partial class MainWindow : Window
         MainTabControl.SelectedIndex = 2;
         await Task.Delay(250);
         SavePng(Path.Combine(outDir, "03-ram-board.png"));
+
+        MainTabControl.SelectedIndex = 4;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "04-drivers.png"));
+
+        MainTabControl.SelectedIndex = 6;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "05-tools-wifi.png"));
 
         System.Windows.Application.Current.Shutdown();
     }
