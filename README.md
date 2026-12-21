@@ -2,6 +2,8 @@
 
 # Windows_app
 
+> **[⬇ Download BatteryHealthMonitor.exe (Portable, ~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** — Windows 10/11, no installation required.
+
 A collection of lightweight, modern portable utilities for **Windows 10/11**. Each application lives in its own folder and runs **portably out of the box** on the built-in **`.NET Framework 4.8`** — no installer, no extra runtimes, instant startup.
 
 ## Applications
