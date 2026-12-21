@@ -2,7 +2,7 @@
 
 # System Inspector (SystemInspector)
 
-> **[⬇ Download SystemInspector.exe (Portable, ~185 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — runs instantly on **Windows 10 & Windows 11** using the built-in **`.NET Framework 4.8`**. Zero installer, zero WMI lag, scans **170+ hardware & driver properties in ~135 ms**.
+> **[⬇ Download SystemInspector.exe (Portable, ~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** — runs instantly on **Windows 10 & Windows 11** using the built-in **`.NET Framework 4.8`**. Zero installer, zero WMI lag, scans **170+ hardware & driver properties in ~150 ms**.
 
 ## Screenshots
 
@@ -20,6 +20,9 @@
 
 ### Processes Manager (CPU%, IO KB/s, Parent PID, End Tree, Priority)
 ![Processes](screenshots/06-processes.png)
+
+### Diagnostics (Disk Health, RAM Test, Network Speed Test)
+![Diagnostics](screenshots/08-diagnostics.png)
 
 ### Network Adapters & Open TCP Ports
 ![Network & Ports](screenshots/07-network-ports.png)
