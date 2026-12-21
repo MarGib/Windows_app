@@ -20,14 +20,14 @@ Each application lives in its own folder and runs **directly out of the box** on
 | **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
 | **[WifiBluetoothRadar](WifiBluetoothRadar/)** | Native **Wi-Fi analyzer** (`wlanapi.dll`), **channel overlap spectrum & best free channel**, **live walk-test signal meter** (dBm, Rx/Tx Mbps, room checkpoints), **Bluetooth Live scanner** with `bt_history.csv` logger, Ping & saved profiles, **10 languages**. | **~158 KB** | [User Guide](docs/WifiBluetoothRadar-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
 
-### Preview — Battery Health Monitor
-![BatteryHealthMonitor Overview](BatteryHealthMonitor/screenshots/en/01-przeglad.png)
+### Preview — Battery Health Monitor (Animated Tour)
+![BatteryHealthMonitor Preview](BatteryHealthMonitor/screenshots/preview.gif)
 
-### Preview — System Inspector (Diagnostics)
-![SystemInspector Diagnostics](SystemInspector/screenshots/08-diagnostics.png)
+### Preview — System Inspector (Animated Tour)
+![SystemInspector Preview](SystemInspector/screenshots/preview.gif)
 
-### Preview — Wi-Fi & Bluetooth Radar (Channel Spectrum)
-![WifiBluetoothRadar Channel Radar](WifiBluetoothRadar/screenshots/02-channel-radar.png)
+### Preview — Wi-Fi & Bluetooth Radar (Animated Tour)
+![WifiBluetoothRadar Preview](WifiBluetoothRadar/screenshots/preview.gif)
 
 ## Documentation & Guides
 
