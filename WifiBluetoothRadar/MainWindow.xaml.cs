@@ -40,6 +40,7 @@ public partial class MainWindow : Window
     private readonly ObservableCollection<WalkCheckpoint> _checkpoints = new();
     private readonly ObservableCollection<PresenceEventEntry> _presenceEvents = new();
     private Dictionary<string, BluetoothDeviceEntry> _btDevices = new(StringComparer.OrdinalIgnoreCase);
+    private Dictionary<string, WifiHistoryRecord> _wifiHistory = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _lastWifiKeys = new(StringComparer.OrdinalIgnoreCase);
     private Dictionary<string, string> _lastBtKeys = new(StringComparer.OrdinalIgnoreCase);
 
@@ -76,7 +77,10 @@ public partial class MainWindow : Window
         GridCheckpoints.ItemsSource = _checkpoints;
         GridEvents.ItemsSource = _presenceEvents;
         _btDevices = BluetoothScannerService.LoadHistoryCsv();
-        TxtHistoryPath.Text = $"Bluetooth log: {BluetoothScannerService.HistoryFilePath}";
+        _wifiHistory = HistoryPersistenceService.LoadWifiHistory();
+        foreach (var ev in HistoryPersistenceService.LoadRecentEvents(200))
+            _presenceEvents.Add(ev);
+        TxtHistoryPath.Text = $"Logs: bt_history.csv • wifi_history.csv • presence_events.csv\nFolder: {AppDomain.CurrentDomain.BaseDirectory}";
         ApplyBtFilter();
 
         var work = SystemParameters.WorkArea;
@@ -203,6 +207,7 @@ public partial class MainWindow : Window
             LogPresenceEvent("Wi-Fi", "INIT", $"{currentWifiKeys.Count} AP(s) detected", "—", "Initial scan baseline");
         }
         _lastWifiKeys = currentWifiKeys;
+        HistoryPersistenceService.MergeAndSaveWifiHistory(_wifiHistory, _networks);
 
         TxtBest24.Text = best24;
         TxtBest5.Text = best5;
@@ -517,11 +522,25 @@ public partial class MainWindow : Window
 
     private void LogPresenceEvent(string source, string eventType, string name, string identifier, string details)
     {
-        _presenceEvents.Insert(0, new PresenceEventEntry { Time = DateTime.Now.ToString("HH:mm:ss"), Source = source, EventType = eventType, Name = name, Identifier = identifier, Details = details });
+        var ev = new PresenceEventEntry
+        {
+            Time = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            Source = source,
+            EventType = eventType,
+            Name = name,
+            Identifier = identifier,
+            Details = details
+        };
+        _presenceEvents.Insert(0, ev);
         while (_presenceEvents.Count > 250) _presenceEvents.RemoveAt(_presenceEvents.Count - 1);
+        HistoryPersistenceService.AppendEvent(ev);
     }
 
-    private void BtnClearEvents_Click(object sender, RoutedEventArgs e) => _presenceEvents.Clear();
+    private void BtnClearEvents_Click(object sender, RoutedEventArgs e)
+    {
+        _presenceEvents.Clear();
+        HistoryPersistenceService.ClearEventsFile();
+    }
 
     // PROFILES, PASSWORD & QR
     private async void GridProfiles_SelectionChanged(object sender, SelectionChangedEventArgs e)

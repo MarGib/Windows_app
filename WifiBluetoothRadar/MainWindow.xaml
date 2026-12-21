@@ -381,7 +381,7 @@
                             </Grid>
                             <DataGrid x:Name="GridEvents" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="74" />
+                                    <DataGridTextColumn Header="Time" Binding="{Binding Time}" Width="134" />
                                     <DataGridTextColumn Header="Radio" Binding="{Binding Source}" Width="66" />
                                     <DataGridTextColumn Header="Event" Binding="{Binding EventType}" Width="74" />
                                     <DataGridTextColumn Header="Device / SSID" Binding="{Binding Name}" Width="200" />
