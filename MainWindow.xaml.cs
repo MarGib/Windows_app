@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -10,7 +11,11 @@ using System.Windows.Threading;
 using BatteryHealthMonitor.Controls;
 using BatteryHealthMonitor.Models;
 using BatteryHealthMonitor.Services;
-using Microsoft.Win32;
+using SaveFileDialog = Microsoft.Win32.SaveFileDialog;
+using Color = System.Windows.Media.Color;
+using ColorConverter = System.Windows.Media.ColorConverter;
+using Clipboard = System.Windows.Clipboard;
+using MessageBox = System.Windows.MessageBox;
 
 namespace BatteryHealthMonitor;
 
@@ -21,6 +26,7 @@ public partial class MainWindow : Window
     private readonly BatteryTelemetryService _telemetryService = new();
     private readonly BatteryReportService _reportService = new();
     private readonly RuntimePredictionService _predictionService = new();
+    private readonly TrayIconService _trayService = new();
     private readonly DispatcherTimer _timer;
     private readonly List<PowerSample> _liveSamples = new();
 
@@ -28,10 +34,22 @@ public partial class MainWindow : Window
     private BatteryReportData _currentReport = new();
     private HealthAssessment _currentAssessment = new();
     private bool _demoMode;
+    private bool _isExiting;
+    private string _lastAutoQuery = string.Empty;
 
     public MainWindow()
     {
         InitializeComponent();
+
+        _trayService.RestoreRequested += () => Dispatcher.Invoke(RestoreFromTray);
+        _trayService.RefreshRequested += () => Dispatcher.Invoke(async () =>
+        {
+            RefreshTelemetry();
+            await LoadReportAsync();
+        });
+        _trayService.CopyBatteryModelRequested += () => Dispatcher.Invoke(CopyBatteryModel);
+        _trayService.SearchReplacementRequested += () => Dispatcher.Invoke(SearchReplacement);
+        _trayService.ExitRequested += () => Dispatcher.Invoke(ExitApplication);
 
         _timer = new DispatcherTimer
         {
@@ -45,10 +63,49 @@ public partial class MainWindow : Window
             await LoadReportAsync();
             _timer.Start();
         };
+
+        Closing += MainWindow_Closing;
+        Closed += (_, _) => _trayService.Dispose();
     }
+
+    private void MainWindow_Closing(object? sender, CancelEventArgs e)
+    {
+        if (!_isExiting)
+        {
+            e.Cancel = true;
+            HideToTray();
+        }
+    }
+
+    private void HideToTray()
+    {
+        Hide();
+        ShowInTaskbar = false;
+        _trayService.ShowMinimizeHintOnce();
+    }
+
+    private void RestoreFromTray()
+    {
+        Show();
+        ShowInTaskbar = true;
+        if (WindowState == WindowState.Minimized)
+            WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    private void ExitApplication()
+    {
+        _isExiting = true;
+        _timer.Stop();
+        _trayService.Dispose();
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void BtnMinimizeTray_Click(object sender, RoutedEventArgs e) => HideToTray();
 
     private async void BtnRefresh_Click(object sender, RoutedEventArgs e)
     {
+        _lastAutoQuery = string.Empty;
         RefreshTelemetry();
         await LoadReportAsync();
     }
@@ -57,6 +114,7 @@ public partial class MainWindow : Window
     {
         _demoMode = !_demoMode;
         _liveSamples.Clear();
+        _lastAutoQuery = string.Empty;
         BtnToggleDemo.Content = _demoMode ? "Wyłącz Demo" : "Tryb Demo";
         RefreshTelemetry();
         await LoadReportAsync();
@@ -104,7 +162,19 @@ public partial class MainWindow : Window
         }
     }
 
-    private void BtnCopyBatteryModel_Click(object sender, RoutedEventArgs e)
+    private void BtnCopySearchField_Click(object sender, RoutedEventArgs e)
+    {
+        string text = TxtReplacementQuery.Text.Trim();
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            TxtFooterStatus.Text = "Pole wyszukiwania jest puste.";
+            return;
+        }
+        Clipboard.SetText(text);
+        TxtFooterStatus.Text = $"Skopiowano pole wyszukiwania: {text}";
+    }
+
+    private void CopyBatteryModel()
     {
         var bat = _currentSummary.Batteries.FirstOrDefault();
         string model = bat?.BestModelIdentifier ?? _currentSummary.DeviceIdentity.SmbiosBatteryName ?? string.Empty;
@@ -163,15 +233,19 @@ public partial class MainWindow : Window
         TxtFooterStatus.Text = "Skopiowano pełną identyfikację urządzenia i baterii do schowka.";
     }
 
-    private void BtnSearchReplacement_Click(object sender, RoutedEventArgs e)
+    private void BtnSearchReplacement_Click(object sender, RoutedEventArgs e) => SearchReplacement();
+
+    private void SearchReplacement()
     {
-        var bat = _currentSummary.Batteries.FirstOrDefault();
-        string query = _currentSummary.DeviceIdentity.BuildReplacementSearchQuery(bat);
+        string query = TxtReplacementQuery.Text.Trim();
+        if (string.IsNullOrWhiteSpace(query))
+            query = _currentSummary.DeviceIdentity.BuildReplacementSearchQuery(_currentSummary.Batteries.FirstOrDefault());
+
         string url = $"https://www.google.com/search?q={Uri.EscapeDataString(query)}";
         try
         {
             Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
-            TxtFooterStatus.Text = $"Otwarto wyszukiwanie zamiennika: {query}";
+            TxtFooterStatus.Text = $"Otwarto Google: {query}";
         }
         catch (Exception ex)
         {
@@ -190,24 +264,21 @@ public partial class MainWindow : Window
 
         RecordLiveSample(_currentSummary);
         UpdateUi();
+        _trayService.Update(_currentSummary, _currentAssessment);
     }
 
     private async Task LoadReportAsync()
     {
         TxtReportMeta.Text = "Ładowanie raportu systemowego Windows...";
 
-        if (_demoMode)
-        {
-            _currentReport = _reportService.CreateDemoReport();
-        }
-        else
-        {
-            _currentReport = await _reportService.LoadSystemReportAsync();
-        }
+        _currentReport = _demoMode
+            ? _reportService.CreateDemoReport()
+            : await _reportService.LoadSystemReportAsync();
 
         _currentAssessment = _predictionService.Evaluate(_currentSummary, _currentReport);
         UpdateReportUi();
         UpdateUi();
+        _trayService.Update(_currentSummary, _currentAssessment);
     }
 
     private void RecordLiveSample(SystemPowerSummary summary)
@@ -234,41 +305,44 @@ public partial class MainWindow : Window
         var a = _currentAssessment;
 
         TxtLastUpdated.Text = $"Ostatnia aktualizacja: {s.CapturedAt:HH:mm:ss}";
-        TxtActiveScheme.Text = s.ActivePowerSchemeName;
-        TxtPowerSourceBadge.Text = s.IsSimulated
-            ? (s.IsOnAcPower ? "● DEMO • Zasilacz AC" : "● DEMO • Bateria")
-            : (s.IsOnAcPower ? "● Zasilacz AC" : "● Praca na baterii");
+        TxtActiveScheme.Text = $"Plan: {s.ActivePowerSchemeName}";
 
-        // Header & Overview identification card
+        // Clean rectangular header power source badge
+        Color dotColor = s.IsOnAcPower
+            ? Color.FromRgb(0x38, 0xBD, 0xF8)
+            : (s.OverallChargePercent < 20 ? Color.FromRgb(0xEF, 0x44, 0x44) : Color.FromRgb(0x22, 0xC5, 0x5E));
+        DotPowerSource.Fill = new SolidColorBrush(dotColor);
+        TxtPowerSourceBadge.Text = s.IsSimulated
+            ? (s.IsOnAcPower ? "DEMO • Zasilacz AC" : "DEMO • Bateria")
+            : (s.IsOnAcPower ? "Zasilacz AC" : "Praca na baterii");
+
+        // Identification & single replacement search box
         var id = s.DeviceIdentity;
         string deviceHeadline = !string.IsNullOrWhiteSpace(id.SystemFamily) && !id.ProductName.Contains(id.SystemFamily, StringComparison.OrdinalIgnoreCase)
             ? $"{id.FullDeviceDisplay} ({id.SystemFamily})"
             : id.FullDeviceDisplay;
         TxtSubtitle.Text = $"{deviceHeadline} • {id.ChassisType}";
-        TxtIdDeviceModel.Text = deviceHeadline;
-        TxtIdDeviceDetails.Text =
-            $"S/N: {id.SystemSerialNumber}  •  Płyta: {id.BaseBoardProduct}" +
-            (string.IsNullOrWhiteSpace(id.SystemSku) ? "" : $"  •  SKU: {id.SystemSku}");
 
         var firstBat = s.Batteries.FirstOrDefault();
-        if (firstBat != null)
+        string batModelDisplay = firstBat != null
+            ? firstBat.BestModelIdentifier
+            : (!string.IsNullOrWhiteSpace(id.SmbiosBatteryName) ? id.SmbiosBatteryName : "Brak wykrytej baterii");
+
+        TxtQuickDeviceLine.Text = $"Urządzenie: {deviceHeadline}";
+        TxtQuickBatteryLine.Text = firstBat != null
+            ? $"Bateria: {batModelDisplay} • {firstBat.DesignCapacityWh:0.0} Wh • {firstBat.Chemistry}"
+            : $"Bateria: {batModelDisplay}";
+
+        TxtIdCompactMeta.Text = firstBat != null
+            ? $"Producent: {firstBat.Manufacturer} • S/N: {firstBat.SerialNumber} • {firstBat.DesignCapacityWh:0.0} Wh" + (firstBat.VoltageMv > 0 ? $" • {firstBat.VoltageV:0.0} V" : "")
+            : $"Komputer S/N: {id.SystemSerialNumber}";
+
+        // Auto-populate the editable single search field if unchanged
+        string autoQuery = id.BuildReplacementSearchQuery(firstBat);
+        if (string.IsNullOrWhiteSpace(TxtReplacementQuery.Text) || TxtReplacementQuery.Text == _lastAutoQuery)
         {
-            TxtIdBatteryModel.Text = firstBat.BestModelIdentifier;
-            TxtIdBatteryDetails.Text =
-                $"Producent: {firstBat.Manufacturer}  •  {firstBat.Chemistry}  •  " +
-                $"{firstBat.DesignCapacityWh:0.0} Wh ({firstBat.DesignCapacityMwh:N0} mWh)" +
-                (firstBat.VoltageMv > 0 ? $"  •  {firstBat.VoltageV:0.0} V" : "") +
-                $"  •  S/N: {firstBat.SerialNumber}";
-        }
-        else if (!string.IsNullOrWhiteSpace(id.SmbiosBatteryName))
-        {
-            TxtIdBatteryModel.Text = id.SmbiosBatteryName;
-            TxtIdBatteryDetails.Text = $"SMBIOS: {id.SmbiosBatteryManufacturer ?? "—"}  •  {id.SmbiosBatteryChemistry ?? "—"}";
-        }
-        else
-        {
-            TxtIdBatteryModel.Text = "Brak wykrytej baterii";
-            TxtIdBatteryDetails.Text = "Podłącz laptop lub włącz Tryb Demo, aby zobaczyć podgląd identyfikacji.";
+            TxtReplacementQuery.Text = autoQuery;
+            _lastAutoQuery = autoQuery;
         }
 
         // Banner visibility
@@ -290,7 +364,7 @@ public partial class MainWindow : Window
         {
             GaugeHealth.Value = 0;
             GaugeHealth.CenterText = "—";
-            GaugeHealth.Subtitle = "Brak baterii";
+            GaugeHealth.Subtitle = "Brak";
             GaugeHealth.AccentBrush = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
 
             GaugeCharge.Value = 0;
@@ -322,7 +396,6 @@ public partial class MainWindow : Window
             double wear = s.OverallWearPercent;
             double charge = s.OverallChargePercent;
 
-            // Health gauge
             GaugeHealth.Value = Math.Min(100, health);
             GaugeHealth.CenterText = $"{health:0.0}%";
             GaugeHealth.Subtitle = "Zdrowie";
@@ -332,26 +405,23 @@ public partial class MainWindow : Window
             TxtHealthGrade.Foreground = accentBrush;
             TxtWearSummary.Text = $"Zużycie: {wear:0.0}%";
 
-            // Charge gauge
             var chargeColor = s.IsOnAcPower
                 ? Color.FromRgb(0x38, 0xBD, 0xF8)
                 : (charge < 20 ? Color.FromRgb(0xEF, 0x44, 0x44) : Color.FromRgb(0x22, 0xC5, 0x5E));
 
             GaugeCharge.Value = charge;
             GaugeCharge.CenterText = $"{charge:0}%";
-            GaugeCharge.Subtitle = s.IsOnAcPower ? "Ładowanie / AC" : "Na baterii";
+            GaugeCharge.Subtitle = s.IsOnAcPower ? "AC / Ład." : "Bateria";
             GaugeCharge.AccentBrush = new SolidColorBrush(chargeColor);
 
-            var primaryBat = s.Batteries.FirstOrDefault();
-            TxtChargeState.Text = primaryBat?.PowerStateDisplay ?? "—";
+            TxtChargeState.Text = firstBat?.PowerStateDisplay ?? "—";
             TxtChargeState.Foreground = new SolidColorBrush(chargeColor);
             TxtRemainingEnergy.Text = $"{s.TotalRemainingCapacityMwh:N0} / {s.TotalFullChargedCapacityMwh:N0} mWh";
 
-            // KPIs
             TxtKpiWear.Text = $"{wear:0.0}%";
             TxtKpiWearSub.Text = s.TotalDesignCapacityMwh >= s.TotalFullChargedCapacityMwh
                 ? $"Utrata: {s.TotalDesignCapacityMwh - s.TotalFullChargedCapacityMwh:N0} mWh"
-                : "Pojemność powyżej wartości projektowej";
+                : "Pojemność powyżej projektowej";
 
             if (s.IsOnAcPower && a.TimeToFullCharge.HasValue)
             {
@@ -383,13 +453,11 @@ public partial class MainWindow : Window
             string tempText = s.MaxTemperatureC.HasValue ? $"{s.MaxTemperatureC.Value:0.0} °C" : "brak czujnika";
             TxtKpiVoltageTemp.Text = $"Napięcie: {voltText}  •  Temp.: {tempText}";
 
-            // Assessment banner
             TxtScoreNumber.Text = $"{a.Score:0}";
             TxtScoreNumber.Foreground = accentBrush;
             ScoreBadge.BorderBrush = accentBrush;
             TxtAssessmentSummary.Text = a.Summary;
 
-            // Comparison bars
             TxtBarDesignVal.Text = $"{s.TotalDesignCapacityMwh:N0} mWh (100%)";
             TxtBarFullVal.Text = $"{s.TotalFullChargedCapacityMwh:N0} mWh ({health:0.0}%)";
             TxtBarCurrentVal.Text = $"{s.TotalRemainingCapacityMwh:N0} mWh ({charge:0.0}%)";
@@ -420,7 +488,6 @@ public partial class MainWindow : Window
                 minY: 0);
         }
 
-        // Predictions & degradation
         GridRuntimeEstimates.ItemsSource = a.RuntimeEstimates;
         TxtDegYearly.Text = a.Degradation.YearlyWearPercent.HasValue
             ? $"{a.Degradation.YearlyWearPercent.Value:0.0}% / rok"
@@ -430,10 +497,7 @@ public partial class MainWindow : Window
             : "—";
         TxtDegSummary.Text = a.Degradation.Summary;
 
-        // Tips
         ListDiagnosticTips.ItemsSource = a.Tips;
-
-        // Details & power telemetry
         UpdateDetailsTables(s);
     }
 

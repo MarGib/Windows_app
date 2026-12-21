@@ -2,6 +2,13 @@ using System;
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
+using Brush = System.Windows.Media.Brush;
+using Color = System.Windows.Media.Color;
+using FontFamily = System.Windows.Media.FontFamily;
+using Pen = System.Windows.Media.Pen;
+using Point = System.Windows.Point;
+using Size = System.Windows.Size;
+using FlowDirection = System.Windows.FlowDirection;
 
 namespace BatteryHealthMonitor.Controls;
 
