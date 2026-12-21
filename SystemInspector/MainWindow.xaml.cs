@@ -38,6 +38,13 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
 
+        // Populate 10-language selector (+ external lang/*.lang) and auto-select OS language
+        CmbLanguage.ItemsSource = LocalizationService.SupportedLanguages;
+        CmbLanguage.SelectedValuePath = "Code";
+        CmbLanguage.SelectedValue = LocalizationService.CurrentCode;
+        ApplyLanguage();
+        LocalizationService.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
+
         var work = SystemParameters.WorkArea;
         if (Width > work.Width - 20) Width = Math.Max(MinWidth, work.Width - 20);
         if (Height > work.Height - 20) Height = Math.Max(MinHeight, work.Height - 20);
@@ -89,6 +96,41 @@ public partial class MainWindow : Window
                 await CaptureScreenshotsAsync(args[capIdx + 1]);
             }
         };
+    }
+
+    private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbLanguage.SelectedValue is string code)
+            LocalizationService.SetLanguage(code);
+    }
+
+    private void ApplyLanguage()
+    {
+        TxtSearchLabel.Text = LocalizationService.T("SearchLabel");
+        BtnCopyValue.Content = LocalizationService.T("CopyValue");
+        BtnSearchGoogle.Content = LocalizationService.T("SearchGoogle");
+        BtnCopyAll.Content = LocalizationService.T("CopyAll");
+        BtnRescan.Content = LocalizationService.T("Rescan");
+        BtnBench.Content = LocalizationService.T("Bench");
+        BtnTray.Content = LocalizationService.T("Tray");
+
+        TabSummary.Header = LocalizationService.T("TabSummary");
+        TabAllSpecs.Header = LocalizationService.T("TabAllSpecs");
+        TabRamBoard.Header = LocalizationService.T("TabRamBoard");
+        TabStorageGpu.Header = LocalizationService.T("TabStorageGpu");
+        TabDrivers.Header = LocalizationService.T("TabDrivers");
+        TabProcesses.Header = LocalizationService.T("TabProcesses");
+        TabNetwork.Header = LocalizationService.T("TabNetwork");
+        TabTools.Header = LocalizationService.T("TabTools");
+
+        TxtCardComputer.Text = LocalizationService.T("CardComputer");
+        TxtCardCpu.Text = LocalizationService.T("CardCpu");
+        TxtCardRam.Text = LocalizationService.T("CardRam");
+        TxtCardBoard.Text = LocalizationService.T("CardBoard");
+        TxtCardStorageGpu.Text = LocalizationService.T("CardStorageGpu");
+        TxtCardOs.Text = LocalizationService.T("CardOs");
+        RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
+        TxtFooterStatus.Text = LocalizationService.T("Ready");
     }
 
     private void UpdateLiveCpuRam()
