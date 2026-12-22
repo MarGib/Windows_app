@@ -29,7 +29,7 @@ public static class EditorService
             byte[] bytes = File.ReadAllBytes(path);
             if (bytes.Length > 2 * 1024 * 1024)
             {
-                MessageBox.Show(pl ? "Plik jest większy niż 2 MB — otwieram w Quick Look." : "File exceeds 2 MB — opening in Quick Look.", "Editor", MessageBoxButton.OK, MessageBoxImage.Information);
+                DialogsService.ShowInfo(owner, "Editor", pl ? "Plik jest większy niż 2 MB — otwieram w Quick Look." : "File exceeds 2 MB — opening in Quick Look.", "ℹ", "#38BDF8");
                 QuickLookService.Show(owner, path);
                 return false;
             }
@@ -37,7 +37,7 @@ public static class EditorService
         }
         catch (Exception ex)
         {
-            MessageBox.Show(ex.Message, "Editor", MessageBoxButton.OK, MessageBoxImage.Error);
+            DialogsService.ShowInfo(owner, "Editor", ex.Message, "✕", "#EF4444");
             return false;
         }
 
@@ -131,7 +131,7 @@ public static class EditorService
                 dirty = false; savedAny = true;
                 UpdateStatus();
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "Save Error", MessageBoxButton.OK, MessageBoxImage.Error); }
+            catch (Exception ex) { DialogsService.ShowInfo(win, "Save Error", ex.Message, "✕", "#EF4444"); }
         }
 
         void FindNext()
@@ -160,9 +160,7 @@ public static class EditorService
         win.Closing += (_, e) =>
         {
             if (!dirty) return;
-            var r = MessageBox.Show(pl ? "Zapisać niezapisane zmiany?" : "Save unsaved changes?", "Editor", MessageBoxButton.YesNoCancel, MessageBoxImage.Question);
-            if (r == MessageBoxResult.Yes) Save();
-            else if (r == MessageBoxResult.Cancel) e.Cancel = true;
+            if (DialogsService.ShowConfirm(win, "Editor", pl ? "Zapisać niezapisane zmiany?" : "Save unsaved changes?")) Save();
         };
 
         UpdateStatus();

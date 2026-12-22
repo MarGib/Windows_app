@@ -32,7 +32,7 @@ public static class ProDialogsService
             foreach (var e in zip.Entries.OrderBy(x => x.FullName))
                 entries.Add(new ZipRow { FullName = e.FullName, Size = FileEntryItem.FormatBytes(e.Length), Compressed = FileEntryItem.FormatBytes(e.CompressedLength) });
         }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "ZIP", MessageBoxButton.OK, MessageBoxImage.Error); return; }
+        catch (Exception ex) { DialogsService.ShowInfo(owner, "ZIP", ex.Message, "✕", "#EF4444"); return; }
 
         var win = new Window
         {
@@ -67,10 +67,10 @@ public static class ProDialogsService
                 {
                     Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
                     e.ExtractToFile(outPath, true);
-                    MessageBox.Show($"Extracted: {outPath}", "ZIP", MessageBoxButton.OK, MessageBoxImage.Information);
+                    DialogsService.ShowInfo(win, "ZIP", $"Extracted: {outPath}", "✓", "#22C55E");
                 }
             }
-            catch (Exception ex) { MessageBox.Show(ex.Message, "ZIP"); }
+            catch (Exception ex) { DialogsService.ShowInfo(win, "ZIP", ex.Message, "✕", "#EF4444"); }
         };
         bAll.Click += async (_, _) =>
         {

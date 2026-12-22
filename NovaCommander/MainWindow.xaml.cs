@@ -99,9 +99,18 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            await RefreshPanelAsync(isLeft: true, focusGrid: true);
+            await RefreshPanelAsync(isLeft: true, focusGrid: false);
             await RefreshPanelAsync(isLeft: false, focusGrid: false);
+            _leftActive = true;
             UpdateActiveBorder();
+            Activate();
+            if (GridLeft.Items.Count > 0)
+            {
+                GridLeft.SelectedIndex = 0;
+                GridLeft.CurrentCell = new DataGridCellInfo(GridLeft.Items[0], GridLeft.Columns[1]);
+                GridLeft.ScrollIntoView(GridLeft.Items[0]);
+            }
+            FocusGridRow(GridLeft);
 
             var args = Environment.GetCommandLineArgs();
             int capIdx = Array.IndexOf(args, "--capture-screenshots");
@@ -284,16 +293,24 @@ public partial class MainWindow : Window
 
     private void FocusGridRow(DataGrid grid)
     {
-        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
         {
-            if (grid.Items.Count == 0) { grid.Focus(); return; }
+            if (grid.Items.Count == 0) { grid.Focus(); Keyboard.Focus(grid); return; }
             if (grid.SelectedIndex < 0) grid.SelectedIndex = 0;
             var item = grid.SelectedItem;
             if (item != null) grid.ScrollIntoView(item);
+            grid.UpdateLayout();
             if (grid.ItemContainerGenerator.ContainerFromIndex(grid.SelectedIndex) is DataGridRow row)
+            {
+                row.IsSelected = true;
                 row.Focus();
+                Keyboard.Focus(row);
+            }
             else
+            {
                 grid.Focus();
+                Keyboard.Focus(grid);
+            }
         }));
     }
 
@@ -1158,7 +1175,17 @@ public partial class MainWindow : Window
         TmDup.Header = pl ? "Duplikuj tutaj" : "Duplicate here";
         TmPack.Header = pl ? "Spakuj do ZIP" : "Pack to ZIP";
         TmUnpack.Header = pl ? "Rozpakuj ZIP" : "Unpack ZIP";
+        TmZipBrowse.Header = pl ? "Przeglądaj wnętrze ZIP..." : "Browse inside ZIP...";
         TmHash.Header = pl ? "Sumy kontrolne (SHA-256 / MD5)" : "Checksums (SHA-256 / MD5)";
+        TmShaCreate.Header = pl ? "Utwórz plik .sha256" : "Create .sha256 manifest";
+        TmShaVerify.Header = pl ? "Weryfikuj plik .sha256..." : "Verify .sha256 manifest...";
+        TmMeta.Header = pl ? "Metadane / EXIF..." : "Metadata / EXIF...";
+        TmEncrypt.Header = pl ? "Szyfruj AES-256 (.ncenc)" : "Encrypt AES-256 (.ncenc)";
+        TmDecrypt.Header = pl ? "Odszyfruj (.ncenc)" : "Decrypt (.ncenc)";
+        TmSplit.Header = pl ? "Podziel duży plik..." : "Split large file...";
+        TmJoin.Header = pl ? "Połącz części (.001)..." : "Join split files (.001)...";
+        TmExportList.Header = pl ? "Eksport listy (CSV/MD/TXT)..." : "Export file list (CSV/MD/TXT)...";
+        TmTag.Header = pl ? "Ustaw kolorowy tag" : "Set Color Tag";
         TmDelete.Header = pl ? "Przenieś do Kosza" : "Delete to Recycle Bin";
         TmExit.Header = pl ? "Zakończ" : "Exit";
 
@@ -1167,12 +1194,18 @@ public partial class MainWindow : Window
         TmMove.Header = pl ? "Przenieś do drugiego panelu" : "Move to opposite";
         TmCopyPath.Header = pl ? "Kopiuj pełną ścieżkę" : "Copy full path";
         TmSelAll.Header = pl ? "Zaznacz wszystko" : "Select all";
+        TmSelPattern.Header = pl ? "Zaznacz wzorcem (*.jpg, >10MB)..." : "Select by pattern (*.jpg, >10MB)...";
+        TmInvertSel.Header = pl ? "Odwróć zaznaczenie" : "Invert selection";
         TmMultiRename.Header = pl ? "Masowa zmiana nazw..." : "Multi-Rename tool...";
 
         TopMenuCmd.Header = pl ? "_Polecenia" : "_Commands";
         TmSearch.Header = pl ? "Szukaj plików..." : "Search files...";
         TmSync.Header = pl ? "Synchronizuj katalogi..." : "Sync directories...";
         TmCompare.Header = pl ? "Porównaj panele" : "Compare panels";
+        TmDiff.Header = pl ? "Porównaj treść plików (L ↔ R)" : "Diff selected text files (L ↔ R)";
+        TmDupes.Header = pl ? "Znajdź duplikaty (L + R)" : "Find duplicates (L + R)";
+        TmAutoSync.Header = pl ? "Auto-Sync (co 60 s)" : "Toggle Auto-Sync (60s)";
+        TmMacros.Header = pl ? "Własne makra / skrypty..." : "Custom Macros / Scripts...";
         TmSizes.Header = pl ? "Oblicz rozmiary folderów" : "Calculate folder sizes";
         TmTerm.Header = pl ? "Otwórz PowerShell tutaj" : "Open PowerShell here";
 
@@ -1185,9 +1218,11 @@ public partial class MainWindow : Window
 
         TopMenuNet.Header = pl ? "_Sieć" : "_Network";
         TmSites.Header = pl ? "Menedżer serwerów FTP / FTPS / SFTP..." : "FTP / FTPS / SFTP Site Manager...";
+        TmSmb.Header = pl ? "Połącz z udziałem SMB / NAS (\\\\server\\share)..." : "Connect SMB / LAN Share (\\\\server\\share)...";
 
         TopMenuOpt.Header = pl ? "_Konfiguracja" : "_Options";
         TmSetup.Header = pl ? "Ustawienia / Konfiguracja..." : "Setup / Configuration...";
+        TmThemes.Header = pl ? "Motywy (Dark Ocean / Dracula / Solarized)..." : "Theme Presets (Dark Ocean / Dracula / Solarized)...";
 
         TopMenuHelp.Header = pl ? "P_omoc" : "_Help";
         TmKeys.Header = pl ? "Skróty klawiaturowe..." : "Keyboard shortcuts...";
