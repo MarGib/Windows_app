@@ -52,6 +52,8 @@ public partial class MainWindow : Window
     private List<FileEntryItem> _rightItems = new();
 
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(3.0) };
+    private readonly DispatcherTimer _autoSyncTimer = new() { Interval = TimeSpan.FromSeconds(60) };
+    private bool _autoSyncEnabled;
 
     private static string SettingsPath => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -62,6 +64,14 @@ public partial class MainWindow : Window
         InitializeComponent();
 
         _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); ToastBorder.Visibility = Visibility.Collapsed; };
+        _autoSyncTimer.Tick += async (_, _) =>
+        {
+            if (!_leftTabs[_leftTabIdx].IsRemote && !_rightTabs[_rightTabIdx].IsRemote)
+            {
+                int n = PowerFeaturesService.ShowSyncDialog(this, _leftTabs[_leftTabIdx].Path, _rightTabs[_rightTabIdx].Path);
+                if (n > 0) { await RefreshPanelAsync(true); await RefreshPanelAsync(false); }
+            }
+        };
         ListTransfers.ItemsSource = TransferService.Jobs;
 
         CmbLanguage.ItemsSource = LocalizationService.SupportedLanguages;
@@ -528,6 +538,12 @@ public partial class MainWindow : Window
             await RefreshPanelAsync(isLeft, focusGrid: true);
             return;
         }
+        if (!tab.IsRemote && item.Extension.Equals("ZIP", StringComparison.OrdinalIgnoreCase))
+        {
+            ProDialogsService.ShowZipBrowser(this, item.FullPath, OppositeTab.Path);
+            await RefreshPanelAsync(!isLeft);
+            return;
+        }
         if (tab.IsRemote) { ShowToast("Use F5 Copy to download remote file."); return; }
         try { Process.Start(new ProcessStartInfo(item.FullPath) { UseShellExecute = true }); } catch { }
     }
@@ -800,6 +816,190 @@ public partial class MainWindow : Window
     }
 
     private void BtnCancelJob_Click(object sender, RoutedEventArgs e) { if (sender is Button b && b.Tag is TransferJob job) job.Cts.Cancel(); }
+    private void BtnPauseJob_Click(object sender, RoutedEventArgs e) { if (sender is Button b && b.Tag is TransferJob job) job.IsPaused = !job.IsPaused; }
+
+    private async void TxtCmdBar_KeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Enter) return;
+        string cmd = TxtCmdBar.Text.Trim();
+        if (string.IsNullOrEmpty(cmd)) return;
+        TxtCmdBar.Clear();
+        if (cmd.StartsWith("cd ", StringComparison.OrdinalIgnoreCase))
+        {
+            string target = cmd.Substring(3).Trim().Trim('"');
+            if (!Path.IsPathRooted(target)) target = Path.Combine(ActiveTab.Path, target);
+            if (Directory.Exists(target)) await NavigateAsync(_leftActive, Path.GetFullPath(target));
+            return;
+        }
+        try { Process.Start(new ProcessStartInfo("cmd.exe", $"/k {cmd}") { WorkingDirectory = ActiveTab.Path, UseShellExecute = true }); } catch (Exception ex) { ShowToast(ex.Message); }
+    }
+
+    // PRO MENU HANDLERS (v3.0 — all 25 features)
+    private async void BtnBrowseZip_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is FileEntryItem it && it.Extension.Equals("ZIP", StringComparison.OrdinalIgnoreCase))
+        {
+            ProDialogsService.ShowZipBrowser(this, it.FullPath, OppositeTab.Path);
+            await RefreshPanelAsync(!_leftActive);
+        }
+        else ShowToast("Select a .zip archive first.");
+    }
+
+    private async void BtnShaCreate_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveTab.IsRemote) return;
+        string outFile = Path.Combine(ActiveTab.Path, "checksums.sha256");
+        int n = await ProToolsService.CreateSha256ManifestAsync(ActiveTab.Path, outFile);
+        await RefreshPanelAsync(_leftActive);
+        ShowToast($"Created checksums.sha256 ({n} files).");
+    }
+
+    private async void BtnShaVerify_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is not FileEntryItem it || !File.Exists(it.FullPath)) return;
+        var (ok, fail, miss) = await ProToolsService.VerifySha256ManifestAsync(it.FullPath);
+        MessageBox.Show($"OK: {ok}\nMISMATCH: {fail}\nMISSING: {miss}", "SHA-256 Verify", MessageBoxButton.OK, fail == 0 && miss == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void BtnMetadata_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is FileEntryItem it && !it.IsDirectory && !it.IsRemote)
+            ProDialogsService.ShowMetadataDialog(this, it.FullPath);
+    }
+
+    private async void BtnEncrypt_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is not FileEntryItem it || it.IsDirectory || it.IsRemote) return;
+        string? pw = DialogsService.PromptText(this, "AES-256 Encrypt", "Password:");
+        if (string.IsNullOrWhiteSpace(pw)) return;
+        await ProToolsService.EncryptFileAsync(it.FullPath, it.FullPath + ".ncenc", pw!);
+        await RefreshPanelAsync(_leftActive);
+        ShowToast($"Encrypted → {it.Name}.ncenc");
+    }
+
+    private async void BtnDecrypt_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is not FileEntryItem it || !it.Name.EndsWith(".ncenc", StringComparison.OrdinalIgnoreCase)) return;
+        string? pw = DialogsService.PromptText(this, "AES-256 Decrypt", "Password:");
+        if (string.IsNullOrWhiteSpace(pw)) return;
+        string outPath = it.FullPath.Substring(0, it.FullPath.Length - 6);
+        try { await ProToolsService.DecryptFileAsync(it.FullPath, outPath, pw!); await RefreshPanelAsync(_leftActive); ShowToast($"Decrypted → {Path.GetFileName(outPath)}"); }
+        catch (Exception ex) { MessageBox.Show(ex.Message, "Decrypt Error", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private async void BtnSplit_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is not FileEntryItem it || it.IsDirectory || it.IsRemote) return;
+        string? mbStr = DialogsService.PromptText(this, "Split File", "Part size (MB):", "10");
+        if (!int.TryParse(mbStr, out int mb) || mb < 1) return;
+        int parts = await ProToolsService.SplitFileAsync(it.FullPath, OppositeTab.Path, mb);
+        await RefreshPanelAsync(!_leftActive);
+        ShowToast($"Split into {parts} part(s).");
+    }
+
+    private async void BtnJoin_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveGrid.SelectedItem is not FileEntryItem it || it.IsDirectory || it.IsRemote) return;
+        string outFile = Path.Combine(OppositeTab.Path, System.Text.RegularExpressions.Regex.Replace(it.Name, @"\.\d{3}$", ""));
+        int parts = await ProToolsService.JoinFilesAsync(it.FullPath, outFile);
+        await RefreshPanelAsync(!_leftActive);
+        ShowToast($"Joined {parts} part(s) → {Path.GetFileName(outFile)}");
+    }
+
+    private void BtnExportList_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "CSV (*.csv)|*.csv|Markdown (*.md)|*.md|Text (*.txt)|*.txt", FileName = "file_list.csv" };
+        if (dlg.ShowDialog() != true) return;
+        string fmt = dlg.FileName.EndsWith(".md", StringComparison.OrdinalIgnoreCase) ? "md" : dlg.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) ? "txt" : "csv";
+        ProToolsService.ExportFileList(dlg.FileName, ActiveItems, fmt);
+        ShowToast($"Exported {Path.GetFileName(dlg.FileName)}");
+    }
+
+    private async void BtnSetTag_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not MenuItem mi || mi.Tag is not string color) return;
+        foreach (var it in GetSelectedItems(ActiveGrid)) ProToolsService.SetTag(it.FullPath, color);
+        await RefreshPanelAsync(_leftActive);
+    }
+
+    private void BtnSelectPattern_Click(object sender, RoutedEventArgs e)
+    {
+        string? pat = DialogsService.PromptText(this, "Select by Pattern", "Pattern (*.jpg, *.pdf, >10MB, <50KB):", "*.jpg");
+        if (string.IsNullOrWhiteSpace(pat)) return;
+        var g = ActiveGrid;
+        g.SelectedItems.Clear();
+        foreach (var it in g.Items.OfType<FileEntryItem>())
+            if (ProToolsService.MatchesPattern(it, pat!)) g.SelectedItems.Add(it);
+        ShowToast($"Selected {g.SelectedItems.Count} matching item(s).");
+    }
+
+    private void BtnInvertSelection_Click(object sender, RoutedEventArgs e)
+    {
+        var g = ActiveGrid;
+        var cur = g.SelectedItems.OfType<FileEntryItem>().ToHashSet();
+        g.SelectedItems.Clear();
+        foreach (var it in g.Items.OfType<FileEntryItem>())
+            if (!it.IsParentEntry && !cur.Contains(it)) g.SelectedItems.Add(it);
+    }
+
+    private void BtnDiffFiles_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLeft.SelectedItem is FileEntryItem l && GridRight.SelectedItem is FileEntryItem r && !l.IsDirectory && !r.IsDirectory)
+            ProDialogsService.ShowDiffDialog(this, l.FullPath, r.FullPath);
+        else ShowToast("Select one file in Left and one in Right panel.");
+    }
+
+    private async void BtnFindDupes_Click(object sender, RoutedEventArgs e)
+    {
+        var dupes = await ProToolsService.FindDuplicatesInPanelsAsync(_leftItems, _rightItems);
+        MessageBox.Show(dupes.Count == 0 ? "No duplicate files found across visible panels." : $"Found {dupes.Count} duplicate file(s):\n\n" + string.Join("\n", dupes.Take(25).Select(d => $"{d.SizeDisplay} — {d.FullPath}")), "Duplicates (L+R)", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnAutoSync_Click(object sender, RoutedEventArgs e)
+    {
+        _autoSyncEnabled = !_autoSyncEnabled;
+        if (_autoSyncEnabled) _autoSyncTimer.Start(); else _autoSyncTimer.Stop();
+        ShowToast(_autoSyncEnabled ? "Auto-Sync: ON (every 60s)" : "Auto-Sync: OFF");
+    }
+
+    private void BtnMacros_Click(object sender, RoutedEventArgs e) => ProDialogsService.ShowMacrosDialog(this, ActiveTab.Path);
+
+    private async void BtnConnectSmb_Click(object sender, RoutedEventArgs e)
+    {
+        string? share = DialogsService.PromptText(this, "Connect SMB / LAN Share", @"Network path (\\server\share):", @"\\");
+        if (string.IsNullOrWhiteSpace(share)) return;
+        await NavigateAsync(_leftActive, share!.Trim());
+    }
+
+    private void BtnThemePresets_Click(object sender, RoutedEventArgs e)
+    {
+        string? preset = ProDialogsService.ShowThemePicker(this);
+        if (preset == null) return;
+        if (preset == "light") { ApplyTheme(true, true); return; }
+        ApplyTheme(false, false);
+        var res = System.Windows.Application.Current.Resources;
+        if (preset == "dracula")
+        {
+            res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x28, 0x2A, 0x36), Color.FromRgb(0x21, 0x22, 0x2C), 45);
+            res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x30, 0x33, 0x41), Color.FromRgb(0x28, 0x2A, 0x36), 45);
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0xBD, 0x93, 0xF9));
+        }
+        else if (preset == "solarized")
+        {
+            res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x00, 0x2B, 0x36), Color.FromRgb(0x00, 0x21, 0x2B), 45);
+            res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x07, 0x36, 0x42), Color.FromRgb(0x04, 0x2B, 0x35), 45);
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x2A, 0xA1, 0x98));
+        }
+        else if (preset == "contrast")
+        {
+            res["WindowBgGradient"] = new SolidColorBrush(Color.FromRgb(0x00, 0x00, 0x00));
+            res["CardBgGradient"] = new SolidColorBrush(Color.FromRgb(0x0A, 0x0A, 0x0A));
+            res["BorderSubtle"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0x00));
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x00, 0xFF, 0xFF));
+        }
+        UpdateActiveBorder();
+        ShowToast($"Theme: {preset}");
+    }
     private void BtnClearDoneJobs_Click(object sender, RoutedEventArgs e)
     {
         foreach (var done in TransferService.Jobs.Where(j => j.IsDone || j.IsFailed).ToList())
@@ -896,7 +1096,7 @@ public partial class MainWindow : Window
     {
         bool pl = LocalizationService.CurrentCode == "pl";
         TxtSubtitle.Text = pl ? "Dwupanelowy menedżer • Karty • Kolejka • Edytor • FTP/SFTP" : "Dual-pane manager • Tabs • Queue • Editor • FTP/SFTP";
-        TxtActiveBadge.Text = pl ? "v2.2 • Gotowy" : "v2.2 • Ready";
+        TxtActiveBadge.Text = pl ? "v3.0 • Gotowy" : "v3.0 • Ready";
         BtnSites.Content = "🌐 FTP/SFTP";
         BtnSearch.Content = pl ? "🔍 Szukaj" : "🔍 Search";
         BtnSync.Content = "⇄ Sync";

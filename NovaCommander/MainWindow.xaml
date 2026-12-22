@@ -73,7 +73,27 @@
                     <MenuItem x:Name="TmDup" Header="Duplicate here" InputGestureText="Ctrl+D" Click="BtnDuplicateHere_Click" />
                     <MenuItem x:Name="TmPack" Header="Pack to ZIP" Click="BtnPackZip_Click" />
                     <MenuItem x:Name="TmUnpack" Header="Unpack ZIP" Click="BtnUnpackZip_Click" />
+                    <MenuItem x:Name="TmZipBrowse" Header="Browse inside ZIP..." Click="BtnBrowseZip_Click" />
                     <MenuItem x:Name="TmHash" Header="Checksums (SHA-256 / MD5)" Click="BtnHash_Click" />
+                    <MenuItem x:Name="TmShaCreate" Header="Create .sha256 manifest" Click="BtnShaCreate_Click" />
+                    <MenuItem x:Name="TmShaVerify" Header="Verify .sha256 manifest..." Click="BtnShaVerify_Click" />
+                    <MenuItem x:Name="TmMeta" Header="Metadata / EXIF..." Click="BtnMetadata_Click" />
+                    <Separator />
+                    <MenuItem x:Name="TmEncrypt" Header="Encrypt AES-256 (.ncenc)" Click="BtnEncrypt_Click" />
+                    <MenuItem x:Name="TmDecrypt" Header="Decrypt (.ncenc)" Click="BtnDecrypt_Click" />
+                    <MenuItem x:Name="TmSplit" Header="Split large file..." Click="BtnSplit_Click" />
+                    <MenuItem x:Name="TmJoin" Header="Join split files (.001)..." Click="BtnJoin_Click" />
+                    <MenuItem x:Name="TmExportList" Header="Export file list (CSV/MD/TXT)..." Click="BtnExportList_Click" />
+                    <Separator />
+                    <MenuItem x:Name="TmTag" Header="Set Color Tag">
+                        <MenuItem Header="● Red" Tag="Red" Click="BtnSetTag_Click" />
+                        <MenuItem Header="● Orange" Tag="Orange" Click="BtnSetTag_Click" />
+                        <MenuItem Header="● Green" Tag="Green" Click="BtnSetTag_Click" />
+                        <MenuItem Header="● Blue" Tag="Blue" Click="BtnSetTag_Click" />
+                        <MenuItem Header="● Purple" Tag="Purple" Click="BtnSetTag_Click" />
+                        <Separator />
+                        <MenuItem Header="Clear Tag" Tag="" Click="BtnSetTag_Click" />
+                    </MenuItem>
                     <Separator />
                     <MenuItem x:Name="TmDelete" Header="Delete to Recycle Bin" InputGestureText="F8" Click="BtnF8Delete_Click" />
                     <MenuItem x:Name="TmExit" Header="Exit" InputGestureText="Alt+F4" Click="TmExit_Click" />
@@ -84,12 +104,18 @@
                     <MenuItem x:Name="TmCopyPath" Header="Copy full path" Click="MiCopyPath_Click" />
                     <Separator />
                     <MenuItem x:Name="TmSelAll" Header="Select all" InputGestureText="Ctrl+A" Click="TmSelectAll_Click" />
+                    <MenuItem x:Name="TmSelPattern" Header="Select by pattern (*.jpg, >10MB)..." Click="BtnSelectPattern_Click" />
+                    <MenuItem x:Name="TmInvertSel" Header="Invert selection" Click="BtnInvertSelection_Click" />
                     <MenuItem x:Name="TmMultiRename" Header="Multi-Rename tool..." Click="BtnMultiRename_Click" />
                 </MenuItem>
                 <MenuItem x:Name="TopMenuCmd" Header="_Commands">
                     <MenuItem x:Name="TmSearch" Header="Search files..." InputGestureText="Ctrl+Shift+F" Click="BtnSearch_Click" />
                     <MenuItem x:Name="TmSync" Header="Sync directories..." Click="BtnSync_Click" />
                     <MenuItem x:Name="TmCompare" Header="Compare panels" Click="BtnCompare_Click" />
+                    <MenuItem x:Name="TmDiff" Header="Diff selected text files (L ↔ R)" Click="BtnDiffFiles_Click" />
+                    <MenuItem x:Name="TmDupes" Header="Find duplicates (L + R)" Click="BtnFindDupes_Click" />
+                    <MenuItem x:Name="TmAutoSync" Header="Toggle Auto-Sync (60s)" Click="BtnAutoSync_Click" />
+                    <MenuItem x:Name="TmMacros" Header="Custom Macros / Scripts..." Click="BtnMacros_Click" />
                     <MenuItem x:Name="TmSizes" Header="Calculate folder sizes" Click="BtnFolderSizes_Click" />
                     <Separator />
                     <MenuItem x:Name="TmTerm" Header="Open PowerShell here" Click="BtnTerminal_Click" />
@@ -104,9 +130,11 @@
                 </MenuItem>
                 <MenuItem x:Name="TopMenuNet" Header="_Network">
                     <MenuItem x:Name="TmSites" Header="FTP / FTPS / SFTP Site Manager..." Click="BtnSites_Click" />
+                    <MenuItem x:Name="TmSmb" Header="Connect SMB / LAN Share (\\server\share)..." Click="BtnConnectSmb_Click" />
                 </MenuItem>
                 <MenuItem x:Name="TopMenuOpt" Header="_Options">
                     <MenuItem x:Name="TmSetup" Header="Setup / Configuration..." Click="BtnSetup_Click" />
+                    <MenuItem x:Name="TmThemes" Header="Theme Presets (Dark Ocean / Dracula / Solarized)..." Click="BtnThemePresets_Click" />
                 </MenuItem>
                 <MenuItem x:Name="TopMenuHelp" Header="_Help">
                     <MenuItem x:Name="TmKeys" Header="Keyboard shortcuts..." Click="BtnShortcutsHelp_Click" />
@@ -439,7 +467,7 @@
                                     <TextBlock Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
                                     <ProgressBar Grid.Column="1" Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="9" Margin="10,0" VerticalAlignment="Center" />
                                     <TextBlock Grid.Column="2" Text="{Binding StatusLine}" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
-                                    <Button Grid.Column="3" Content="⏹" Style="{StaticResource DriveChipButton}" Margin="6,0,0,0" Tag="{Binding}" Click="BtnCancelJob_Click" ToolTip="Cancel transfer" />
+                                    <Button Grid.Column="3" Content="{Binding PauseGlyph}" Style="{StaticResource DriveChipButton}" Margin="6,0,2,0" Tag="{Binding}" Click="BtnPauseJob_Click" ToolTip="Pause / Resume" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -447,8 +475,13 @@
                 </StackPanel>
             </Border>
 
-            <!-- ROW 4: ICONIC FUNCTION KEY BAR -->
-            <UniformGrid Grid.Row="4" Rows="1" Margin="-2,6,-2,0">
+            <!-- ROW 4: ICONIC FUNCTION KEY BAR + COMMAND BAR -->
+            <StackPanel Grid.Row="4" Margin="0,5,0,0">
+                <DockPanel Margin="0,0,0,4">
+                    <TextBlock DockPanel.Dock="Left" Text=">_" FontFamily="Consolas" FontWeight="Bold" FontSize="11.5" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="2,0,6,0" />
+                    <TextBox x:Name="TxtCmdBar" Style="{StaticResource SearchFieldStyle}" FontFamily="Consolas" FontSize="11.5" Padding="7,2" KeyDown="TxtCmdBar_KeyDown" ToolTip="Run command in active folder (Enter)" />
+                </DockPanel>
+                <UniformGrid Rows="1" Margin="-2,0,-2,0">
                 <Button x:Name="BtnF2" Content="F2 Rename" Style="{StaticResource FKeyButton}" Click="BtnF2Rename_Click" />
                 <Button x:Name="BtnF3" Content="F3 View" Style="{StaticResource FKeyButton}" Click="BtnQuickLook_Click" />
                 <Button x:Name="BtnF4" Content="F4 Edit" Style="{StaticResource FKeyButton}" Click="BtnF4Edit_Click" />
@@ -457,7 +490,8 @@
                 <Button x:Name="BtnF7" Content="F7 MkDir" Style="{StaticResource FKeyButton}" Click="BtnF7MkDir_Click" />
                 <Button x:Name="BtnF8" Content="F8 Delete" Style="{StaticResource FKeyButton}" Click="BtnF8Delete_Click" />
                 <Button x:Name="BtnSpaceQL" Content="Space Quick Look" Style="{StaticResource FKeyButton}" Click="BtnQuickLook_Click" />
-            </UniformGrid>
+                </UniformGrid>
+            </StackPanel>
 
             <!-- ROW 5: FOOTER -->
             <Grid Grid.Row="5" Margin="2,5,2,0">

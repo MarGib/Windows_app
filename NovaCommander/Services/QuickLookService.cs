@@ -72,6 +72,32 @@ public static class QuickLookService
             }
             catch { body = BuildFallback(fi, sizeText, pl); }
         }
+        else if (ext is ".mp3" or ".wav" or ".m4a" or ".mp4" or ".wmv" or ".avi" or ".mov")
+        {
+            var media = new System.Windows.Controls.MediaElement
+            {
+                Source = new Uri(path),
+                LoadedBehavior = MediaState.Manual,
+                UnloadedBehavior = MediaState.Stop,
+                Stretch = Stretch.Uniform
+            };
+            var controls = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, Margin = new Thickness(0, 8, 0, 8) };
+            var bPlay = new System.Windows.Controls.Button { Content = "▶ Play", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 6, 0) };
+            var bPause = new System.Windows.Controls.Button { Content = "⏸ Pause", Padding = new Thickness(12, 4, 12, 4), Margin = new Thickness(0, 0, 6, 0) };
+            var bStop = new System.Windows.Controls.Button { Content = "⏹ Stop", Padding = new Thickness(12, 4, 12, 4) };
+            bPlay.Click += (_, _) => media.Play();
+            bPause.Click += (_, _) => media.Pause();
+            bStop.Click += (_, _) => media.Stop();
+            controls.Children.Add(bPlay); controls.Children.Add(bPause); controls.Children.Add(bStop);
+            var panel = new Grid();
+            panel.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            panel.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            Grid.SetRow(media, 0); panel.Children.Add(media);
+            Grid.SetRow(controls, 1); panel.Children.Add(controls);
+            win.Closed += (_, _) => { try { media.Stop(); media.Close(); } catch { } };
+            media.Play();
+            body = panel;
+        }
         else if (ext is ".txt" or ".md" or ".csv" or ".json" or ".xml" or ".log" or ".ini" or ".cs" or ".py" or ".js" or ".ts" or ".html" or ".css" or ".bat" or ".ps1" or ".yml" or ".yaml" or ".sql" or ".config")
         {
             string snippet;
