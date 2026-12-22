@@ -129,6 +129,8 @@ public sealed class TransferJob : INotifyPropertyChanged
 public sealed class PanelTabState
 {
     public string Path { get; set; } = string.Empty;
+    public System.Collections.Generic.Stack<string> BackStack { get; } = new();
+    public System.Collections.Generic.Stack<string> ForwardStack { get; } = new();
     public string Label => string.IsNullOrWhiteSpace(Path)
         ? "Home"
         : System.IO.Path.GetFileName(Path.TrimEnd('\\', '/')) is string n && n.Length > 0
