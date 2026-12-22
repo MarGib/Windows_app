@@ -166,6 +166,7 @@ public partial class MainWindow : Window
         BtnTopFolders.Content = pl ? "📁 Top Foldery" : "📁 Top Folders";
         BtnOrphanAppData.Content = pl ? "🧩 Resztki AppData" : "🧩 Orphan AppData";
         BtnShredFile.Content = pl ? "🔥 Niszczarka" : "🔥 Shred File";
+        BtnInspectSpace.Content = pl ? "👁 Zawartość" : "👁 Inspect";
         BtnRecycleSpaceItem.Content = pl ? "🗑 Do Kosza" : "🗑 Recycle Bin";
         BtnGoogleSpaceItem.Content = pl ? "🔍 Co to jest?" : "🔍 What is this?";
         TxtSpaceAdvice.Text = pl
@@ -541,6 +542,53 @@ public partial class MainWindow : Window
         if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
         string q = $"{item.FileName} AppData Roaming Windows safe to delete";
         try { Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(q)}") { UseShellExecute = true }); } catch { }
+    }
+
+    private void GridLargeFiles_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e) => BtnInspectSpaceItem_Click(sender, e);
+
+    private void BtnInspectSpaceItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
+        bool pl = LocalizationService.CurrentCode == "pl";
+        string? action = PowerToolsService.ShowFolderInspector(this, item.FullPath, pl);
+        switch (action)
+        {
+            case "open": BtnOpenLargeFile_Click(sender, e); break;
+            case "google": BtnGoogleSpaceItem_Click(sender, e); break;
+            case "quarantine": BtnQuarantineSpaceItem_Click(sender, e); break;
+            case "recycle": BtnRecycleSpaceItem_Click(sender, e); break;
+        }
+    }
+
+    private void BtnCopySpacePath_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is LargeFileItem item)
+            try { System.Windows.Clipboard.SetText(item.FullPath); TxtProgressStatus.Text = $"Copied: {item.FullPath}"; } catch { }
+    }
+
+    private void BtnQuarantineSpaceItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
+        if (Directory.Exists(item.FullPath))
+        {
+            try
+            {
+                string destDir = Path.Combine(PowerToolsService.QuarantineRoot, DateTime.Now.ToString("yyyy-MM-dd"), item.FileName);
+                Directory.CreateDirectory(Path.GetDirectoryName(destDir)!);
+                Directory.Move(item.FullPath, destDir);
+                _largeFiles.Remove(item);
+                GridLargeFiles.Items.Refresh();
+                MessageBox.Show($"Przeniesiono folder do Kwarantanny:\n{destDir}", "Kwarantanna", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex) { MessageBox.Show(ex.Message, "Kwarantanna", MessageBoxButton.OK, MessageBoxImage.Error); }
+        }
+        else if (File.Exists(item.FullPath))
+        {
+            var res = PowerToolsService.MoveToQuarantine(new[] { item.FullPath });
+            _largeFiles.Remove(item);
+            GridLargeFiles.Items.Refresh();
+            MessageBox.Show($"Przeniesiono do Kwarantanny ({res.Moved}):\n{res.Folder}", "Kwarantanna", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
     }
 
     private async void BtnCleanEmptyDirs_Click(object sender, RoutedEventArgs e)
