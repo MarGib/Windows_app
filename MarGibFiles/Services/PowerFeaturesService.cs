@@ -218,7 +218,7 @@ public static class PowerFeaturesService
 
         if (rows.Count == 0)
         {
-            MessageBox.Show(pl ? "Oba katalogi są w pełni zsynchronizowane!" : "Both folders are already in sync!", "Sync", MessageBoxButton.OK, MessageBoxImage.Information);
+            DialogsService.ShowInfo(owner, "Sync", pl ? "Oba katalogi są w pełni zsynchronizowane!" : "Both folders are already in sync!", "✓", "#22C55E");
             return 0;
         }
 
