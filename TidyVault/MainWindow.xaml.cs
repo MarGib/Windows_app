@@ -25,6 +25,9 @@ public partial class MainWindow : Window
     private List<OrganizePlanItem> _orgPlan = new();
     private List<SmartRenameItem> _renamePlan = new();
     private List<BackupFolderOption> _backupOptions = new();
+    private List<InstalledAppItem> _installedApps = new();
+    private List<LargeFileItem> _largeFiles = new();
+    private string _spaceTargetFolder = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private bool _isLightTheme;
 
     private static string SettingsPath => Path.Combine(
@@ -132,9 +135,11 @@ public partial class MainWindow : Window
         try
         {
             var res = await CleanerService.CleanAsync(selected, CreateProgress());
+            long life = MigrationAndSpaceService.AddLifetimeFreedBytes(res.FreedBytes);
+            TxtFooterLeft.Text = $"Lifetime freed: {life / (1024.0 * 1024.0):0.0} MB • Portable .NET 4.8";
             GridCleaner.Items.Refresh();
             UpdateReclaimBadge();
-            MessageBox.Show($"Deleted {res.DeletedFiles:N0} file(s)\nFreed {res.FreedBytes / (1024.0 * 1024.0):0.0} MB\nSkipped (in use/protected): {res.SkippedFiles:N0}", "Cleaning Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show($"Deleted {res.DeletedFiles:N0} file(s)\nFreed {res.FreedBytes / (1024.0 * 1024.0):0.0} MB\nSkipped (in use/protected): {res.SkippedFiles:N0}\nLifetime freed: {life / (1024.0 * 1024.0):0.0} MB", "Cleaning Complete", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         finally { BtnCleanHeader.IsEnabled = true; }
     }
@@ -262,6 +267,94 @@ public partial class MainWindow : Window
         try { Directory.CreateDirectory(d); Process.Start("explorer.exe", d); } catch { }
     }
 
+    private void BtnAddCustomBackupFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Choose any custom folder (on any drive) to include in backup" };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+        string path = dlg.SelectedPath;
+        if (_backupOptions.Any(o => o.SourcePath.Equals(path, StringComparison.OrdinalIgnoreCase))) return;
+        _backupOptions.Add(new BackupFolderOption { Name = Path.GetFileName(path.TrimEnd('\\')) is string n && n.Length > 0 ? n : path.Replace(":\\", "_Drive"), SourcePath = path, IsSelected = true });
+        GridBackupFolders.Items.Refresh();
+        TxtProgressStatus.Text = $"Added custom backup folder: {path}";
+    }
+
+    private void BtnDismCleanup_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show("Run DISM /Online /Cleanup-Image /StartComponentCleanup as Administrator?\nThis removes superseded Windows Update components safely.", "DISM Cleanup", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        try
+        {
+            Process.Start(new ProcessStartInfo("cmd.exe", "/k DISM /Online /Cleanup-Image /StartComponentCleanup") { UseShellExecute = true, Verb = "runas" });
+        }
+        catch (Exception ex) { TxtProgressStatus.Text = ex.Message; }
+    }
+
+    // INSTALLED APPS & WINGET MIGRATION
+    private async void BtnScanApps_Click(object sender, RoutedEventArgs e)
+    {
+        TxtProgressStatus.Text = "Scanning installed applications...";
+        _installedApps = await MigrationAndSpaceService.GetInstalledAppsAsync();
+        GridApps.ItemsSource = _installedApps;
+        TxtAppsHeader.Text = $"Installed Applications ({_installedApps.Count} apps)";
+        TxtProgressStatus.Text = $"Found {_installedApps.Count} installed application(s).";
+    }
+
+    private void BtnExportAppsCsv_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installedApps.Count == 0) { MessageBox.Show("Click 'Scan Apps' first.", "Export CSV", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "CSV (*.csv)|*.csv", FileName = $"installed_apps_{DateTime.Now:yyyyMMdd}.csv" };
+        if (dlg.ShowDialog() != true) return;
+        MigrationAndSpaceService.ExportAppsCsv(dlg.FileName, _installedApps);
+        TxtProgressStatus.Text = $"Saved {Path.GetFileName(dlg.FileName)}";
+    }
+
+    private async void BtnExportWinget_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "Winget JSON (*.json)|*.json", FileName = $"winget_apps_{DateTime.Now:yyyyMMdd}.json" };
+        if (dlg.ShowDialog() != true) return;
+        TxtProgressStatus.Text = "Running winget export (may take ~10 s)...";
+        var res = await MigrationAndSpaceService.ExportWingetAsync(dlg.FileName);
+        TxtProgressStatus.Text = res.Ok ? "Winget export complete." : res.Message;
+        MessageBox.Show(res.Message, "Winget Export", MessageBoxButton.OK, res.Ok ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private void BtnImportWinget_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "Winget JSON (*.json)|*.json" };
+        if (dlg.ShowDialog() != true) return;
+        MigrationAndSpaceService.LaunchWingetImport(dlg.FileName);
+    }
+
+    // LARGEST FILES & EMPTY DIRS
+    private void BtnPickSpaceFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { SelectedPath = _spaceTargetFolder };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK)
+        {
+            _spaceTargetFolder = dlg.SelectedPath;
+            TxtSpaceHeader.Text = $"Largest Files Analyzer — {_spaceTargetFolder}";
+        }
+    }
+
+    private async void BtnFindLargest_Click(object sender, RoutedEventArgs e)
+    {
+        _largeFiles = await MigrationAndSpaceService.FindLargestFilesAsync(_spaceTargetFolder, 50, CreateProgress());
+        GridLargeFiles.ItemsSource = _largeFiles;
+    }
+
+    private void BtnOpenLargeFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is LargeFileItem item && File.Exists(item.FullPath))
+            try { Process.Start("explorer.exe", $"/select,\"{item.FullPath}\""); } catch { }
+    }
+
+    private async void BtnCleanEmptyDirs_Click(object sender, RoutedEventArgs e)
+    {
+        if (MessageBox.Show($"Remove all empty subfolders inside:\n{_spaceTargetFolder}?", "Remove Empty Folders", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        int removed = await MigrationAndSpaceService.CleanEmptyFoldersAsync(_spaceTargetFolder);
+        TxtProgressStatus.Text = $"Removed {removed} empty folder(s).";
+        MessageBox.Show($"Removed {removed} empty folder(s).", "Empty Folders Cleaned", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     // THEME
     private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme, save: true);
 
@@ -350,6 +443,13 @@ public partial class MainWindow : Window
         MainTabControl.SelectedIndex = 3;
         await Task.Delay(300);
         SavePng(Path.Combine(outDir, "04-backup-vault.png"));
+
+        MainTabControl.SelectedIndex = 4;
+        _installedApps = await MigrationAndSpaceService.GetInstalledAppsAsync();
+        GridApps.ItemsSource = _installedApps;
+        TxtAppsHeader.Text = $"Installed Applications ({_installedApps.Count} apps)";
+        await Task.Delay(350);
+        SavePng(Path.Combine(outDir, "06-apps-space.png"));
 
         bool origLight = _isLightTheme;
         ApplyTheme(!origLight, save: false);

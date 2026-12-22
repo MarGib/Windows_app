@@ -13,7 +13,7 @@ public static class BackupVaultService
     public static List<BackupFolderOption> GetDefaultFolders()
     {
         string user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return new List<BackupFolderOption>
+        var list = new List<BackupFolderOption>
         {
             new() { Name = "Desktop", SourcePath = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), IsSelected = true },
             new() { Name = "Documents", SourcePath = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), IsSelected = true },
@@ -22,6 +22,11 @@ public static class BackupVaultService
             new() { Name = "Music", SourcePath = Environment.GetFolderPath(Environment.SpecialFolder.MyMusic), IsSelected = false },
             new() { Name = "Videos", SourcePath = Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), IsSelected = false }
         };
+        foreach (var (name, path) in MigrationAndSpaceService.DiscoverAppConfigs())
+        {
+            list.Add(new BackupFolderOption { Name = $"Config: {name}", SourcePath = path, IsSelected = false });
+        }
+        return list;
     }
 
     public static string DetectDefaultBackupDestination()
