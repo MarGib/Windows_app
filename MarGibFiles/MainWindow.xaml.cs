@@ -98,12 +98,13 @@ public partial class MainWindow : Window
 
         ContentRendered += (_, _) =>
         {
+            Cursor = System.Windows.Input.Cursors.Arrow;
             Activate();
-            FocusGridRow(GridLeft);
         };
 
         Loaded += async (_, _) =>
         {
+            Cursor = System.Windows.Input.Cursors.Arrow;
             await Task.WhenAll(
                 RefreshPanelAsync(isLeft: true, focusGrid: false),
                 RefreshPanelAsync(isLeft: false, focusGrid: false));
@@ -309,22 +310,33 @@ public partial class MainWindow : Window
 
     private void FocusGridRow(DataGrid grid)
     {
-        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, new Action(() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, new Action(() =>
         {
-            if (grid.Items.Count == 0) { grid.Focus(); Keyboard.Focus(grid); return; }
+            if (grid.Items.Count == 0)
+            {
+                grid.Focus();
+                FocusManager.SetFocusedElement(this, grid);
+                Keyboard.Focus(grid);
+                return;
+            }
             if (grid.SelectedIndex < 0) grid.SelectedIndex = 0;
             var item = grid.SelectedItem;
             if (item != null) grid.ScrollIntoView(item);
             grid.UpdateLayout();
+            grid.CurrentCell = new DataGridCellInfo(grid.Items[grid.SelectedIndex], grid.Columns[1]);
+            grid.Focus();
+            FocusManager.SetFocusedElement(this, grid);
             if (grid.ItemContainerGenerator.ContainerFromIndex(grid.SelectedIndex) is DataGridRow row)
             {
                 row.IsSelected = true;
                 row.Focus();
                 Keyboard.Focus(row);
+                // Force cell-level focus so Arrow Up/Down and Enter work on first keypress
+                var req = new TraversalRequest(FocusNavigationDirection.First);
+                row.MoveFocus(req);
             }
             else
             {
-                grid.Focus();
                 Keyboard.Focus(grid);
             }
         }));
