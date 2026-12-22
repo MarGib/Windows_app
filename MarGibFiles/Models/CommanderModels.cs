@@ -31,27 +31,49 @@ public sealed class FileEntryItem : INotifyPropertyChanged
         set { _sizeRatio = value; OnPropertyChanged(); }
     }
 
-    public string IconGlyph
+    public string FileKind
     {
         get
         {
-            if (IsParentEntry) return "↩";
-            if (IsDirectory) return IsRemote ? "🌐" : "📁";
-            return Extension.ToLowerInvariant() switch
+            if (IsParentEntry) return "parent";
+            if (IsDirectory) return IsRemote ? "remote" : "dir";
+            string e = (Extension ?? "").TrimStart('.').ToLowerInvariant();
+            return e switch
             {
-                ".jpg" or ".jpeg" or ".png" or ".bmp" or ".gif" or ".webp" or ".ico" or ".tif" or ".tiff" => "🖼",
-                ".pdf" => "📕",
-                ".doc" or ".docx" or ".odt" or ".rtf" => "📘",
-                ".xls" or ".xlsx" or ".csv" => "📊",
-                ".zip" or ".rar" or ".7z" or ".tar" or ".gz" => "📦",
-                ".mp3" or ".flac" or ".wav" or ".ogg" or ".m4a" => "🎵",
-                ".mp4" or ".mkv" or ".avi" or ".mov" or ".webm" => "🎬",
-                ".exe" or ".msi" or ".bat" or ".cmd" or ".ps1" => "⚙",
-                ".cs" or ".py" or ".js" or ".ts" or ".json" or ".xml" or ".html" or ".css" or ".md" or ".txt" or ".ini" or ".log" => "📝",
-                _ => "📄"
+                "exe" or "msi" or "bat" or "cmd" or "ps1" or "com" or "scr" or "vbs" => "exe",
+                "jpg" or "jpeg" or "png" or "bmp" or "gif" or "webp" or "ico" or "svg" or "tif" or "tiff" or "heic" => "img",
+                "pdf" => "pdf",
+                "doc" or "docx" or "odt" or "rtf" or "epub" => "doc",
+                "xls" or "xlsx" or "csv" or "ods" or "ppt" or "pptx" => "sheet",
+                "zip" or "rar" or "7z" or "tar" or "gz" or "bz2" or "xz" or "iso" or "dmg" => "zip",
+                "mp3" or "flac" or "wav" or "ogg" or "m4a" or "aac" or "wma" => "audio",
+                "mp4" or "mkv" or "avi" or "mov" or "webm" or "wmv" or "m4v" => "video",
+                "cs" or "py" or "js" or "ts" or "jsx" or "tsx" or "json" or "xml" or "html" or "css" or "sql" or "yml" or "yaml" or "cpp" or "h" or "java" or "go" or "rs" => "code",
+                "txt" or "md" or "ini" or "log" or "cfg" or "conf" or "env" => "text",
+                "lnk" or "url" => "lnk",
+                _ => "other"
             };
         }
     }
+
+    public string IconGlyph => FileKind switch
+    {
+        "parent" => "↩",
+        "remote" => "FTP",
+        "dir" => "DIR",
+        "exe" => "EXE",
+        "img" => "IMG",
+        "pdf" => "PDF",
+        "doc" => "DOC",
+        "sheet" => "XLS",
+        "zip" => "ZIP",
+        "audio" => "AUD",
+        "video" => "VID",
+        "code" => "COD",
+        "text" => "TXT",
+        "lnk" => "LNK",
+        _ => "•"
+    };
 
     public string SizeDisplay
     {
