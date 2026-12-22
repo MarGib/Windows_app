@@ -20,6 +20,8 @@ namespace TidyVault;
 
 public partial class MainWindow : Window
 {
+    private readonly TrayService _tray = new();
+    private bool _isExiting;
     private List<CleanCategoryItem> _cleanItems = new();
     private List<DuplicateFileItem> _duplicates = new();
     private List<OrganizePlanItem> _orgPlan = new();
@@ -49,6 +51,11 @@ public partial class MainWindow : Window
         if (Height > work.Height - 20) Height = Math.Max(MinHeight, work.Height - 20);
 
         LoadThemePreference();
+
+        _tray.RestoreRequested += () => Dispatcher.Invoke(() => { Show(); ShowInTaskbar = true; if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal; Activate(); });
+        _tray.ExitRequested += () => Dispatcher.Invoke(() => { _isExiting = true; _tray.Dispose(); System.Windows.Application.Current.Shutdown(); });
+        Closing += (_, e) => { if (!_isExiting) { e.Cancel = true; Hide(); ShowInTaskbar = false; } };
+        Closed += (_, _) => _tray.Dispose();
 
         _cleanItems = CleanerService.BuildDefaultCategories();
         GridCleaner.ItemsSource = _cleanItems;
@@ -159,6 +166,14 @@ public partial class MainWindow : Window
         BtnTopFolders.Content = pl ? "📁 Top Foldery" : "📁 Top Folders";
         BtnOrphanAppData.Content = pl ? "🧩 Resztki AppData" : "🧩 Orphan AppData";
         BtnShredFile.Content = pl ? "🔥 Niszczarka" : "🔥 Shred File";
+        BtnTray.Content = pl ? "Zasobnik" : "Tray";
+        BtnPreviewDup.Content = pl ? "👁 Podgląd" : "👁 Preview";
+        BtnQuarantineDup.Content = pl ? "🛡 Kwarantanna" : "🛡 Quarantine";
+        BtnRestoreQ.Content = pl ? "↶ Przywróć kw." : "↶ Restore Q.";
+        BtnBatchRename.Content = pl ? "🔢 Masowe" : "🔢 Batch";
+        BtnShrinkImages.Content = pl ? "🖼 Zmniejsz" : "🖼 Shrink";
+        BtnDecryptBackup.Content = pl ? "🔓 Odszyfruj" : "🔓 Decrypt";
+        BtnWinSettings.Content = pl ? "⚙ Ustawienia" : "⚙ Settings";
     }
 
     private IProgress<(int Pct, string Status)> CreateProgress() =>
@@ -189,6 +204,7 @@ public partial class MainWindow : Window
         double mb = total / (1024.0 * 1024.0);
         string fmt = mb >= 1024 ? $"{mb / 1024.0:0.00} GB" : $"{mb:0.0} MB";
         TxtReclaimBadge.Text = $"{LocalizationService.T("ReclaimPrefix")}: {fmt}";
+        _tray.UpdateTooltip($"TidyVault — {fmt} to clean");
         TxtCleanerSummary.Text = $"Selected: {fmt} across {_cleanItems.Count(c => c.IsSelected)} categories ({_cleanItems.Where(c => c.IsSelected).Sum(c => c.FileCount):N0} files).";
     }
 
@@ -528,6 +544,73 @@ public partial class MainWindow : Window
         TxtProgressStatus.Text = $"Found {_largeFiles.Count} potential AppData leftover folder(s). Review carefully before deleting.";
     }
 
+    private void BtnToTray_Click(object sender, RoutedEventArgs e) { Hide(); ShowInTaskbar = false; }
+
+    private void BtnPreviewDuplicate_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridDuplicates.SelectedItem is DuplicateFileItem item)
+            PowerToolsService.ShowQuickPreview(this, item.FullPath);
+    }
+
+    private void BtnQuarantineDuplicates_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = _duplicates.Where(d => d.IsSelected).Select(d => d.FullPath).ToList();
+        if (sel.Count == 0) { MessageBox.Show("Select files first.", "Quarantine", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var res = PowerToolsService.MoveToQuarantine(sel);
+        _duplicates = _duplicates.Where(d => File.Exists(d.FullPath)).ToList();
+        GridDuplicates.ItemsSource = _duplicates;
+        MessageBox.Show($"Moved {res.Moved} file(s) to Quarantine:\n{res.Folder}", "Quarantine", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnRestoreQuarantine_Click(object sender, RoutedEventArgs e)
+    {
+        int restored = PowerToolsService.RestoreLatestQuarantine();
+        MessageBox.Show($"Restored {restored} file(s) from latest quarantine.", "Quarantine Restored", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnBatchRename_Click(object sender, RoutedEventArgs e)
+    {
+        string prefix = Path.GetFileName(TxtOrgFolder.Text.Trim().TrimEnd('\\'));
+        _renamePlan = PowerToolsService.BuildBatchRenamePlan(TxtOrgFolder.Text.Trim(), string.IsNullOrWhiteSpace(prefix) ? "File" : prefix);
+        GridRename.ItemsSource = _renamePlan;
+        TxtProgressStatus.Text = $"Batch Rename preview: {_renamePlan.Count} file(s).";
+    }
+
+    private async void BtnShrinkImages_Click(object sender, RoutedEventArgs e)
+    {
+        string folder = TxtOrgFolder.Text.Trim();
+        TxtProgressStatus.Text = "Shrinking JPG/PNG images (copying to Shrunk_Images/)...";
+        var res = await PowerToolsService.ShrinkImagesAsync(folder, 1920, 82L);
+        string msg = $"Shrunk {res.Processed} image(s), saved {res.SavedBytes / (1024.0 * 1024.0):0.0} MB.\nOutput: {res.OutDir}";
+        TxtProgressStatus.Text = msg;
+        MessageBox.Show(msg, "Smart Image Shrinker", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnDecryptBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "TidyVault Encrypted (*.tvenc)|*.tvenc" };
+        if (dlg.ShowDialog() != true) return;
+        string? pw = PromptPassword("Enter AES-256 decryption password:");
+        if (string.IsNullOrWhiteSpace(pw)) return;
+        string outZip = dlg.FileName.EndsWith(".tvenc", StringComparison.OrdinalIgnoreCase)
+            ? dlg.FileName.Substring(0, dlg.FileName.Length - 6)
+            : dlg.FileName + ".zip";
+        try
+        {
+            await VaultProService.DecryptFileAes256Async(dlg.FileName, outZip, pw!);
+            MessageBox.Show($"Decrypted successfully:\n{outZip}", "AES-256 Decrypted", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex) { MessageBox.Show($"Decryption failed (wrong password or corrupt file):\n{ex.Message}", "Decrypt", MessageBoxButton.OK, MessageBoxImage.Error); }
+    }
+
+    private void BtnExportWinSettings_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "Text Snapshot (*.txt)|*.txt", FileName = $"win_user_settings_{DateTime.Now:yyyyMMdd}.txt" };
+        if (dlg.ShowDialog() != true) return;
+        PowerToolsService.ExportWindowsUserSettings(dlg.FileName);
+        MessageBox.Show($"Saved Windows user settings snapshot:\n{dlg.FileName}", "Settings Backup", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     private async void BtnShredSelectedFile_Click(object sender, RoutedEventArgs e)
     {
         if (GridLargeFiles.SelectedItem is not LargeFileItem item || !File.Exists(item.FullPath))
@@ -658,6 +741,8 @@ public partial class MainWindow : Window
         SavePng(Path.Combine(outDir, "05-cleaner-light.png"));
         ApplyTheme(origLight, save: false);
 
+        _isExiting = true;
+        _tray.Dispose();
         System.Windows.Application.Current.Shutdown();
     }
 

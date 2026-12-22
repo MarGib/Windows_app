@@ -117,6 +117,23 @@ public static class CleanerService
             {
                 Id = "recycle_bin", Category = "Windows", Name = "Recycle Bin", RiskLevel = "Caution", IsSelected = false, IsRecycleBin = true,
                 Description = "Permanently deletes files currently inside the Windows Recycle Bin!"
+            },
+            new()
+            {
+                Id = "windows_old", Category = "System Update", Name = "Windows.old (Previous Windows)", RiskLevel = "Admin", IsSelected = false,
+                Description = "Old Windows installation left after feature upgrade (requires Admin; prevents rollback!).",
+                Paths = new() { @"C:\Windows.old" }
+            },
+            new()
+            {
+                Id = "dev_npm", Category = "Developer", Name = "npm / pip / NuGet Caches", RiskLevel = "Safe", IsSelected = false,
+                Description = "Package manager download caches (re-downloaded automatically if needed).",
+                Paths = new()
+                {
+                    Path.Combine(local, "npm-cache"),
+                    Path.Combine(local, "pip", "Cache"),
+                    Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".nuget", "packages")
+                }
             }
         };
 
