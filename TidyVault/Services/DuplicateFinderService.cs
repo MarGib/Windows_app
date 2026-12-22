@@ -12,22 +12,53 @@ namespace TidyVault.Services;
 
 public static class DuplicateFinderService
 {
+    private static readonly HashSet<string> SystemSkipNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Windows", "Program Files", "Program Files (x86)", "ProgramData",
+        "$Recycle.Bin", "System Volume Information", "Recovery", "PerfLogs",
+        "MSOCache", "Config.Msi", "Windows.old", "$WinREAgent", "WinSxS",
+        "node_modules", ".git"
+    };
+
     public static Task<List<DuplicateFileItem>> FindDuplicatesAsync(
         string rootFolder,
         long minSizeBytes = 1024,
         IProgress<(int Pct, string Status)>? progress = null,
         CancellationToken ct = default)
+        => FindDuplicatesInRootsAsync(new[] { rootFolder }, skipSystemDirs: false, minSizeBytes, progress, ct);
+
+    public static Task<List<DuplicateFileItem>> FindDuplicatesEverywhereAsync(
+        long minSizeBytes = 1024,
+        IProgress<(int Pct, string Status)>? progress = null,
+        CancellationToken ct = default)
+    {
+        var drives = DriveInfo.GetDrives()
+            .Where(d => d.IsReady && d.DriveType == DriveType.Fixed)
+            .Select(d => d.RootDirectory.FullName)
+            .ToList();
+        return FindDuplicatesInRootsAsync(drives, skipSystemDirs: true, minSizeBytes, progress, ct);
+    }
+
+    private static Task<List<DuplicateFileItem>> FindDuplicatesInRootsAsync(
+        IEnumerable<string> roots,
+        bool skipSystemDirs,
+        long minSizeBytes,
+        IProgress<(int Pct, string Status)>? progress,
+        CancellationToken ct)
     {
         return Task.Run(() =>
         {
             var results = new List<DuplicateFileItem>();
-            if (!Directory.Exists(rootFolder)) return results;
+            var validRoots = roots.Where(Directory.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+            if (validRoots.Count == 0) return results;
 
-            progress?.Report((5, $"Collecting files in {Path.GetFileName(rootFolder)}..."));
+            string label = validRoots.Count > 1 ? string.Join(", ", validRoots) : Path.GetFileName(validRoots[0].TrimEnd('\\'));
+            progress?.Report((3, $"Collecting files in {(string.IsNullOrEmpty(label) ? validRoots[0] : label)}..."));
             var bySize = new Dictionary<long, List<FileInfo>>();
             var stack = new Stack<string>();
-            stack.Push(rootFolder);
+            foreach (var r in validRoots) stack.Push(r);
 
+            int scanned = 0;
             while (stack.Count > 0)
             {
                 if (ct.IsCancellationRequested) { progress?.Report((0, "Cancelled.")); return results; }
@@ -36,6 +67,9 @@ public static class DuplicateFinderService
                 {
                     foreach (var file in Directory.GetFiles(dir))
                     {
+                        scanned++;
+                        if (scanned % 500 == 0)
+                            progress?.Report((Math.Min(32, 3 + (scanned / 400) % 29), $"Indexed {scanned:N0} files... ({dir})"));
                         try
                         {
                             var fi = new FileInfo(file);
@@ -50,7 +84,12 @@ public static class DuplicateFinderService
                         catch { }
                     }
                     foreach (var sub in Directory.GetDirectories(dir))
+                    {
+                        string subName = Path.GetFileName(sub);
+                        if (skipSystemDirs && SystemSkipNames.Contains(subName)) continue;
+                        if (skipSystemDirs && subName.Equals("AppData", StringComparison.OrdinalIgnoreCase)) continue;
                         stack.Push(sub);
+                    }
                 }
                 catch { }
             }

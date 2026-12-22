@@ -152,6 +152,7 @@
                                 <WrapPanel VerticalAlignment="Center">
                                     <Button x:Name="BtnBrowseDup" Content="📂 Browse" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBrowseDupFolder_Click" />
                                     <Button x:Name="BtnFindDupes" Content="↻ Find Duplicates" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnFindDuplicates_Click" />
+                                    <Button x:Name="BtnFindDupesEverywhere" Content="🌍 Everywhere" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindDuplicatesEverywhere_Click" ToolTip="Scan all local drives for duplicates (safely skips Windows, Program Files, AppData, node_modules, .git)" />
                                     <Button x:Name="BtnSimilarPhotos" Content="🖼 Similar Photos" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindSimilarPhotos_Click" />
                                     <Button x:Name="BtnPreviewDup" Content="👁 Preview" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewDuplicate_Click" />
                                     <Button x:Name="BtnQuarantineDup" Content="🛡 Quarantine" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnQuarantineDuplicates_Click" />
