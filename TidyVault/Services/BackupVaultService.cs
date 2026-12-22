@@ -74,7 +74,8 @@ public static class BackupVaultService
         string destinationRoot,
         bool includeBookmarks,
         bool incremental = false,
-        IProgress<(int Pct, string Status)>? progress = null)
+        IProgress<(int Pct, string Status)>? progress = null,
+        IEnumerable<string>? exclusions = null)
     {
         return Task.Run(() =>
         {
@@ -127,6 +128,7 @@ public static class BackupVaultService
                     foreach (var file in files)
                     {
                         processed++;
+                        if (VaultProService.ShouldExclude(file, exclusions)) { skippedUnchanged++; continue; }
                         try
                         {
                             string rel = file.Substring(opt.SourcePath.Length).TrimStart('\\', '/');
@@ -153,7 +155,8 @@ public static class BackupVaultService
 
                     string[] subs = Array.Empty<string>();
                     try { subs = Directory.GetDirectories(dir); } catch { }
-                    foreach (var s in subs) stack.Push(s);
+                    foreach (var s in subs)
+                        if (!VaultProService.ShouldExclude(s, exclusions)) stack.Push(s);
                 }
             }
 
