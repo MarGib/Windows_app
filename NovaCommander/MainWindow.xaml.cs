@@ -704,8 +704,15 @@ public partial class MainWindow : Window
         if (ActiveTab.IsRemote) return;
         var items = GetSelectedItems(ActiveGrid);
         if (items.Count == 0) return;
+        bool pl = LocalizationService.CurrentCode == "pl";
         bool permanent = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        if ((permanent || _confirmDelete) && MessageBox.Show(permanent ? $"PERMANENTLY delete {items.Count} item(s)?" : $"Move {items.Count} item(s) to Recycle Bin?", "Delete", MessageBoxButton.YesNo, permanent ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        string title = permanent
+            ? (pl ? "Trwałe usunięcie" : "Permanent Delete")
+            : (pl ? "Przenoszenie do Kosza" : "Move to Recycle Bin");
+        string msg = permanent
+            ? (pl ? $"TRWALE usunąć {items.Count} element(ów)?\nTej operacji nie można cofnąć!" : $"PERMANENTLY delete {items.Count} item(s)?\nThis cannot be undone!")
+            : (pl ? $"Przenieść {items.Count} element(ów) do Kosza?" : $"Move {items.Count} item(s) to Recycle Bin?");
+        if ((permanent || _confirmDelete) && !DialogsService.ShowConfirm(this, title, msg, isDanger: permanent)) return;
         var res = FileSystemService.DeleteItems(items, permanent);
         await RefreshPanelAsync(_leftActive);
         ShowToast($"Deleted {res.Deleted} item(s).");
@@ -858,7 +865,7 @@ public partial class MainWindow : Window
     {
         if (ActiveGrid.SelectedItem is not FileEntryItem it || !File.Exists(it.FullPath)) return;
         var (ok, fail, miss) = await ProToolsService.VerifySha256ManifestAsync(it.FullPath);
-        MessageBox.Show($"OK: {ok}\nMISMATCH: {fail}\nMISSING: {miss}", "SHA-256 Verify", MessageBoxButton.OK, fail == 0 && miss == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+        DialogsService.ShowInfo(this, "SHA-256 Verify", $"OK: {ok}\nMISMATCH: {fail}\nMISSING: {miss}", fail == 0 && miss == 0 ? "✓" : "⚠", fail == 0 && miss == 0 ? "#22C55E" : "#F59E0B");
     }
 
     private void BtnMetadata_Click(object sender, RoutedEventArgs e)
@@ -884,7 +891,7 @@ public partial class MainWindow : Window
         if (string.IsNullOrWhiteSpace(pw)) return;
         string outPath = it.FullPath.Substring(0, it.FullPath.Length - 6);
         try { await ProToolsService.DecryptFileAsync(it.FullPath, outPath, pw!); await RefreshPanelAsync(_leftActive); ShowToast($"Decrypted → {Path.GetFileName(outPath)}"); }
-        catch (Exception ex) { MessageBox.Show(ex.Message, "Decrypt Error", MessageBoxButton.OK, MessageBoxImage.Error); }
+        catch (Exception ex) { DialogsService.ShowInfo(this, "Decrypt Error", ex.Message, "✕", "#EF4444"); }
     }
 
     private async void BtnSplit_Click(object sender, RoutedEventArgs e)
@@ -952,7 +959,7 @@ public partial class MainWindow : Window
     private async void BtnFindDupes_Click(object sender, RoutedEventArgs e)
     {
         var dupes = await ProToolsService.FindDuplicatesInPanelsAsync(_leftItems, _rightItems);
-        MessageBox.Show(dupes.Count == 0 ? "No duplicate files found across visible panels." : $"Found {dupes.Count} duplicate file(s):\n\n" + string.Join("\n", dupes.Take(25).Select(d => $"{d.SizeDisplay} — {d.FullPath}")), "Duplicates (L+R)", MessageBoxButton.OK, MessageBoxImage.Information);
+        DialogsService.ShowInfo(this, "Duplicates (L+R)", dupes.Count == 0 ? "No duplicate files found across visible panels." : $"Found {dupes.Count} duplicate file(s):\n\n" + string.Join("\n", dupes.Take(25).Select(d => $"{d.SizeDisplay} — {d.FullPath}")), "⧉", "#38BDF8");
     }
 
     private void BtnAutoSync_Click(object sender, RoutedEventArgs e)
@@ -1079,14 +1086,15 @@ public partial class MainWindow : Window
         string text = pl
             ? "Enter — otwórz folder / uruchom plik\nBackspace — katalog wyżej (zaznacza poprzedni folder)\nTab — przełącz lewy/prawy panel\nInsert — zaznacz i przejdź niżej\nSpacja — Quick Look (zdjęcia, PDF, tekst, foldery)\nF2 — zmień nazwę\nF3 — podgląd Quick Look\nF4 — edytuj plik (Shift+F4: nowy plik)\nF5 — kopiuj w tle\nF6 — przenieś w tle\nF7 — nowy folder\nF8 / Del — do Kosza (Shift+Del: trwale)\nCtrl+F — filtr na żywo\nCtrl+Shift+F — wyszukiwarka plików\nCtrl+Q — boczny podgląd na żywo\nCtrl+H — pliki ukryte\nCtrl+D — duplikuj plik\nCtrl+T — nowa karta\nAlt+← / Alt+→ — Wstecz / Dalej"
             : "Enter — open folder / launch file\nBackspace — parent folder (re-selects previous)\nTab — switch left/right panel\nInsert — toggle selection & move down\nSpace — Quick Look (images, PDF, text, folders)\nF2 — rename\nF3 — Quick Look preview\nF4 — edit file (Shift+F4: new file)\nF5 — copy in background\nF6 — move in background\nF7 — new folder\nF8 / Del — Recycle Bin (Shift+Del: permanent)\nCtrl+F — live filter\nCtrl+Shift+F — search files\nCtrl+Q — live inline preview pane\nCtrl+H — toggle hidden files\nCtrl+D — duplicate file\nCtrl+T — new tab\nAlt+← / Alt+→ — Back / Forward";
-        MessageBox.Show(text, pl ? "Skróty klawiaturowe — NovaCommander" : "Keyboard Shortcuts — NovaCommander", MessageBoxButton.OK, MessageBoxImage.Information);
+        DialogsService.ShowInfo(this, pl ? "Skróty klawiaturowe — NovaCommander" : "Keyboard Shortcuts — NovaCommander", text, "⌨", "#38BDF8");
     }
 
     private void BtnAbout_Click(object sender, RoutedEventArgs e)
     {
-        MessageBox.Show(
-            "NovaCommander v2.1\nPortable Dual-Pane File Manager (.NET Framework 4.8)\n\nAuthor: Mariusz Gibki (MarGib)\nGitHub: https://github.com/MarGib/Windows_app\nBlog: https://margib.blogspot.com\n\nLicense: GPL-3.0 • 100% Free & Open Source",
-            "About NovaCommander", MessageBoxButton.OK, MessageBoxImage.Information);
+        DialogsService.ShowInfo(this,
+            "About NovaCommander",
+            "NovaCommander v3.0\nPortable Dual-Pane File Manager (.NET Framework 4.8)\n\nAuthor: Mariusz Gibki (MarGib)\nGitHub: https://github.com/MarGib/Windows_app\nBlog: https://margib.blogspot.com\n\nLicense: GPL-3.0 • 100% Free & Open Source",
+            "★", "#38BDF8");
     }
 
     // LANGUAGE, THEME & SESSION
