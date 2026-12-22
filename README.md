@@ -7,7 +7,7 @@
 ![Runtime: .NET Framework 4.8](https://img.shields.io/badge/Runtime-.NET%204.8%20(Built--in)-success.svg)
 ![Free & Portable](https://img.shields.io/badge/Price-100%25%20Free%20%26%20Portable-brightgreen.svg)
 
-> **[⬇ BatteryHealthMonitor.exe (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector.exe (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar.exe (~158 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
+> **[⬇ BatteryHealthMonitor (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar (~208 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)** • **[⬇ TidyVault (~97 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe)**  
 > **100% free, open-source, ultra-tiny portable utilities for Windows 10/11** — zero installer, zero ads, zero extra runtimes.
 
 Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. Both tools together take **less than 0.5 MB**.
@@ -18,7 +18,8 @@ Each application lives in its own folder and runs **directly out of the box** on
 |---|---|---|---|---|
 | **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a new battery would last (%)**, runtime & degradation forecasts, charger details, live power chart, **compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), Google replacement search, **system tray icon**, **10 languages**. | **~260 KB** | [User Guide](docs/BatteryHealthMonitor-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
-| **[WifiBluetoothRadar](WifiBluetoothRadar/)** | Native **Wi-Fi analyzer** (`wlanapi.dll`), **channel overlap spectrum & best free channel**, **live walk-test signal meter** (dBm, Rx/Tx Mbps, room checkpoints), **Bluetooth Live scanner** with `bt_history.csv` logger, Ping & saved profiles, **10 languages**. | **~158 KB** | [User Guide](docs/WifiBluetoothRadar-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
+| **[WifiBluetoothRadar](WifiBluetoothRadar/)** | Native **Wi-Fi analyzer** (`wlanapi.dll`), **channel overlap spectrum & best free channel**, **live walk-test signal meter** (dBm, Rx/Tx Mbps, room checkpoints), **Bluetooth Live scanner** with `bt_history.csv` logger, Ping & saved profiles, **10 languages**. | **~208 KB** | [User Guide](docs/WifiBluetoothRadar-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe) |
+| **[TidyVault](TidyVault/)** | **Deep Windows & browser cache cleaner**, **SHA-256 duplicate finder**, **smart file organizer + content/EXIF auto-rename** (`Undo`), **Backup & Restore Vault** (OneDrive/USB/network), **10 languages**. | **~97 KB** | [README](TidyVault/README.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe) |
 
 ### Preview — Battery Health Monitor (Animated Tour)
 ![BatteryHealthMonitor Preview](BatteryHealthMonitor/screenshots/preview.gif)
@@ -28,6 +29,9 @@ Each application lives in its own folder and runs **directly out of the box** on
 
 ### Preview — Wi-Fi & Bluetooth Radar (Animated Tour)
 ![WifiBluetoothRadar Preview](WifiBluetoothRadar/screenshots/preview.gif)
+
+### Preview — TidyVault (Animated Tour)
+![TidyVault Preview](TidyVault/screenshots/preview.gif)
 
 ## Documentation & Guides
 
