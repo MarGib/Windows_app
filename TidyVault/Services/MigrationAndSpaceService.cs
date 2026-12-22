@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Win32;
 
@@ -15,6 +16,7 @@ public sealed class InstalledAppItem
     public string Version { get; set; } = "—";
     public string Publisher { get; set; } = "—";
     public string InstallLocation { get; set; } = string.Empty;
+    public string UninstallString { get; set; } = string.Empty;
     public string Scope { get; set; } = "System";
 }
 
@@ -23,12 +25,33 @@ public sealed class LargeFileItem
     public string FileName { get; set; } = string.Empty;
     public string Extension { get; set; } = string.Empty;
     public long SizeBytes { get; set; }
+    public double SizeRatio { get; set; } // 0..100 for proportional mini bar
     public DateTime Modified { get; set; }
     public string FullPath { get; set; } = string.Empty;
     public string SizeDisplay => SizeBytes >= 1024L * 1024 * 1024
         ? $"{SizeBytes / (1024.0 * 1024.0 * 1024.0):0.00} GB"
         : $"{SizeBytes / (1024.0 * 1024.0):0.0} MB";
     public string ModifiedText => Modified.ToString("yyyy-MM-dd");
+    public string BadgeBgHex
+    {
+        get
+        {
+            int days = (int)(DateTime.Now - Modified).TotalDays;
+            if (days > 365) return "#14382A";
+            if (days > 90) return "#3E2D12";
+            return "#1E293B";
+        }
+    }
+    public string BadgeFgHex
+    {
+        get
+        {
+            int days = (int)(DateTime.Now - Modified).TotalDays;
+            if (days > 365) return "#4ADE80";
+            if (days > 90) return "#FBBF24";
+            return "#94A3B8";
+        }
+    }
 }
 
 public static class MigrationAndSpaceService
@@ -95,6 +118,7 @@ public static class MigrationAndSpaceService
                                 Version = (sub.GetValue("DisplayVersion") as string)?.Trim() ?? "—",
                                 Publisher = (sub.GetValue("Publisher") as string)?.Trim() ?? "—",
                                 InstallLocation = (sub.GetValue("InstallLocation") as string)?.Trim() ?? "",
+                                UninstallString = (sub.GetValue("UninstallString") as string)?.Trim() ?? "",
                                 Scope = scope
                             });
                         }
@@ -183,7 +207,8 @@ public static class MigrationAndSpaceService
     public static Task<List<LargeFileItem>> FindLargestFilesAsync(
         string rootFolder,
         int topN = 50,
-        IProgress<(int Pct, string Status)>? progress = null)
+        IProgress<(int Pct, string Status)>? progress = null,
+        CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
@@ -195,11 +220,13 @@ public static class MigrationAndSpaceService
 
             while (stack.Count > 0)
             {
+                if (ct.IsCancellationRequested) break;
                 string dir = stack.Pop();
                 try
                 {
                     foreach (var file in Directory.GetFiles(dir))
                     {
+                        if (ct.IsCancellationRequested) break;
                         scanned++;
                         if (scanned % 250 == 0)
                             progress?.Report((Math.Min(95, (scanned / 200) % 90 + 5), $"Scanned {scanned:N0} files..."));
@@ -233,7 +260,9 @@ public static class MigrationAndSpaceService
                 }
                 catch { }
             }
-            progress?.Report((100, $"Found top {top.Count} largest file(s) out of {scanned:N0} scanned."));
+            long maxBytes = top.Count > 0 ? Math.Max(1, top.Max(x => x.SizeBytes)) : 1;
+            foreach (var it in top) it.SizeRatio = (it.SizeBytes * 100.0) / maxBytes;
+            progress?.Report((ct.IsCancellationRequested ? 0 : 100, ct.IsCancellationRequested ? "Cancelled." : $"Found top {top.Count} largest file(s) out of {scanned:N0} scanned."));
             return top;
         });
     }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualBasic.FileIO;
 using TidyVault.Models;
@@ -14,7 +15,8 @@ public static class DuplicateFinderService
     public static Task<List<DuplicateFileItem>> FindDuplicatesAsync(
         string rootFolder,
         long minSizeBytes = 1024,
-        IProgress<(int Pct, string Status)>? progress = null)
+        IProgress<(int Pct, string Status)>? progress = null,
+        CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
@@ -28,6 +30,7 @@ public static class DuplicateFinderService
 
             while (stack.Count > 0)
             {
+                if (ct.IsCancellationRequested) { progress?.Report((0, "Cancelled.")); return results; }
                 string dir = stack.Pop();
                 try
                 {
@@ -64,6 +67,7 @@ public static class DuplicateFinderService
             var byPartial = new Dictionary<string, List<FileInfo>>();
             foreach (var fi in candidates)
             {
+                if (ct.IsCancellationRequested) { progress?.Report((0, "Cancelled.")); return results; }
                 string ph = ComputePartialHash(fi.FullName, fi.Length);
                 if (string.IsNullOrEmpty(ph)) continue;
                 string key = $"{fi.Length}:{ph}";
@@ -78,6 +82,7 @@ public static class DuplicateFinderService
             // Stage 3: full SHA-256 hash
             foreach (var fi in deepCandidates)
             {
+                if (ct.IsCancellationRequested) { progress?.Report((0, "Cancelled.")); return results; }
                 processed++;
                 if (processed % 10 == 0 || processed == deepCandidates.Count)
                     progress?.Report((45 + (processed * 50) / Math.Max(1, deepCandidates.Count), $"SHA-256 verifying {processed}/{deepCandidates.Count}..."));

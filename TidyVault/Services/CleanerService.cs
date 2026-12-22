@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using TidyVault.Models;
 
@@ -179,13 +180,14 @@ public static class CleanerService
         return dirs;
     }
 
-    public static Task ScanAsync(List<CleanCategoryItem> categories, IProgress<(int Pct, string Status)>? progress = null)
+    public static Task ScanAsync(List<CleanCategoryItem> categories, IProgress<(int Pct, string Status)>? progress = null, CancellationToken ct = default)
     {
         return Task.Run(() =>
         {
             int total = Math.Max(1, categories.Count);
             for (int i = 0; i < categories.Count; i++)
             {
+                if (ct.IsCancellationRequested) break;
                 var cat = categories[i];
                 progress?.Report(((i * 100) / total, $"Scanning: {cat.Name}..."));
 
@@ -205,9 +207,11 @@ public static class CleanerService
                 int count = 0;
                 foreach (var dir in cat.Paths)
                 {
+                    if (ct.IsCancellationRequested) break;
                     if (!Directory.Exists(dir)) continue;
                     foreach (var file in EnumerateFilesSafe(dir, cat.FilePattern))
                     {
+                        if (ct.IsCancellationRequested) break;
                         try
                         {
                             var fi = new FileInfo(file);
@@ -220,7 +224,11 @@ public static class CleanerService
                 cat.TotalBytes = bytes;
                 cat.FileCount = count;
             }
-            progress?.Report((100, "Scan complete."));
+            long maxBytes = Math.Max(1, categories.Max(c => c.TotalBytes));
+            foreach (var c in categories)
+                c.SizeRatio = c.TotalBytes > 0 ? Math.Max(2, (c.TotalBytes * 100.0) / maxBytes) : 0;
+
+            progress?.Report((ct.IsCancellationRequested ? 0 : 100, ct.IsCancellationRequested ? "Cancelled." : "Scan complete."));
         });
     }
 

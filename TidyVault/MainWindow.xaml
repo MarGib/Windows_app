@@ -3,400 +3,559 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="TidyVault — Clean, Organize &amp; Backup"
         Icon="Assets/app.ico"
-        Width="1200" Height="740"
+        Width="1220" Height="760"
         MinWidth="960" MinHeight="600"
         WindowStartupLocation="CenterScreen"
+        AllowDrop="True"
+        DragOver="Window_DragOver"
+        DragLeave="Window_DragLeave"
+        Drop="Window_Drop"
+        PreviewKeyDown="Window_PreviewKeyDown"
         Foreground="{DynamicResource TextPrimary}"
         Background="{DynamicResource WindowBgGradient}"
         FontFamily="Segoe UI">
 
-    <Grid Margin="16,12,16,10">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
+    <Grid>
+        <Grid Margin="16,12,16,10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
 
-        <!-- HEADER -->
-        <Grid Grid.Row="0" Margin="0,0,0,8">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
-                <Image Source="Assets/app.ico" Width="34" Height="34" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
-                <StackPanel VerticalAlignment="Center">
-                    <WrapPanel VerticalAlignment="Center">
-                        <TextBlock Text="TidyVault" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,10,0" />
-                        <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource AccentGreen}" BorderThickness="1.2" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
-                            <TextBlock x:Name="TxtReclaimBadge" Text="Ready to scan" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
-                        </Border>
-                    </WrapPanel>
-                    <TextBlock x:Name="TxtSubtitle" Text="Deep Windows cleaner, duplicate finder, smart file organizer &amp; backup vault" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
-                </StackPanel>
-            </StackPanel>
-
-            <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                <ComboBox x:Name="CmbLanguage" Width="82" Height="28" Margin="0,0,5,0"
-                          Style="{StaticResource DarkComboBoxStyle}"
-                          SelectionChanged="CmbLanguage_SelectionChanged">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate>
-                            <StackPanel Orientation="Horizontal">
-                                <TextBlock Text="🌐 " FontSize="11" Foreground="{DynamicResource TextPrimary}" />
-                                <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
-                            </StackPanel>
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-                <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="8,5" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
-                <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,5" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
-                <Button x:Name="BtnScanHeader" Content="↻ Scan System" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="10,5" Click="BtnScanCleaner_Click" />
-                <Button x:Name="BtnCleanHeader" Content="🧹 Clean Selected" Style="{StaticResource PrimaryButton}" Padding="10,5" Click="BtnCleanSelected_Click" />
-            </WrapPanel>
-        </Grid>
-
-        <!-- TABS -->
-        <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0">
-
-            <!-- TAB 1: DEEP CLEANER -->
-            <TabItem x:Name="TabCleaner" Header="Deep Cleaner">
-                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button x:Name="BtnSelectSafe" Content="Select Safe" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectSafe_Click" />
-                                <Button x:Name="BtnSelectAllClean" Content="Select All" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectAllClean_Click" />
-                                <Button x:Name="BtnClearClean" Content="Clear Selection" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnClearClean_Click" />
-                                <Button x:Name="BtnOldInstallers" Content="📦 Instalatory >30d" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanOldInstallers_Click" />
-                                <Button x:Name="BtnDismCleanup" Content="DISM Cleanup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDismCleanup_Click" ToolTip="Run DISM /StartComponentCleanup as Administrator" />
-                            </WrapPanel>
-                            <TextBlock x:Name="TxtCleanerSummary" Text="Check categories below and click Scan System. Safe items are pre-selected; Caution/Admin items require your choice." FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                        </DockPanel>
-                        <DataGrid x:Name="GridCleaner" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
-                            <DataGrid.Columns>
-                                <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                                <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="108" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Item" Binding="{Binding Name}" Width="225" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Risk" Binding="{Binding RiskLevel}" Width="74" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Files" Binding="{Binding FileCount}" Width="72" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="90" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Details / Safety Note" Binding="{Binding Description}" Width="*" MinWidth="220" IsReadOnly="True" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-            </TabItem>
-
-            <!-- TAB 2: DUPLICATE FINDER -->
-            <TabItem x:Name="TabDupes" Header="Duplicates">
-                <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="*" />
-                        </Grid.RowDefinitions>
-                        <StackPanel Grid.Row="0" Margin="0,0,0,8">
-                            <DockPanel Margin="0,0,0,6">
-                                <TextBlock x:Name="TxtDupFolderLabel" DockPanel.Dock="Left" Text="FOLDER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBox x:Name="TxtDupFolder" Style="{StaticResource SearchFieldStyle}" MinWidth="160" />
-                            </DockPanel>
-                            <WrapPanel VerticalAlignment="Center">
-                                <Button x:Name="BtnBrowseDup" Content="📂 Browse" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBrowseDupFolder_Click" />
-                                <Button x:Name="BtnFindDupes" Content="↻ Find Duplicates" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnFindDuplicates_Click" />
-                                <Button x:Name="BtnSimilarPhotos" Content="🖼 Similar Photos" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindSimilarPhotos_Click" />
-                                <Button x:Name="BtnPreviewDup" Content="👁 Preview" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewDuplicate_Click" />
-                                <Button x:Name="BtnQuarantineDup" Content="🛡 Quarantine" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnQuarantineDuplicates_Click" />
-                                <Button x:Name="BtnRestoreQ" Content="↶ Restore Q." Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRestoreQuarantine_Click" />
-                                <Button x:Name="BtnMoveDupesRecycle" Content="🗑 Move to Recycle Bin" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDeleteDuplicates_Click" />
-                            </WrapPanel>
-                        </StackPanel>
-                        <DataGrid x:Name="GridDuplicates" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
-                            <DataGrid.Columns>
-                                <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                                <DataGridTextColumn Header="Grp" Binding="{Binding GroupId}" Width="48" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Role" Binding="{Binding RoleLabel}" Width="105" IsReadOnly="True" />
-                                <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="84" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="125" IsReadOnly="True" />
-                                <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="*" MinWidth="200" IsReadOnly="True" />
-                            </DataGrid.Columns>
-                        </DataGrid>
-                    </Grid>
-                </Border>
-            </TabItem>
-
-            <!-- TAB 3: SMART ORGANIZER & AUTO-RENAME -->
-            <TabItem x:Name="TabOrganizer" Header="Smart Organizer">
-                <Grid Margin="0,4,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="1.1*" />
-                        <RowDefinition Height="0.9*" />
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="10,8" Margin="0,0,0,8">
-                        <DockPanel>
-                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button x:Name="BtnQuickDesktop" Content="Desktop" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Desktop" Click="BtnQuickOrgFolder_Click" />
-                                <Button x:Name="BtnQuickDownloads" Content="Downloads" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Downloads" Click="BtnQuickOrgFolder_Click" />
-                                <Button x:Name="BtnQuickDocuments" Content="Documents" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Documents" Click="BtnQuickOrgFolder_Click" />
-                                <Button Content="📂" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,6,0" Click="BtnBrowseOrgFolder_Click" />
-                                <Button x:Name="BtnPreviewOrg" Content="↻ Preview Plan" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewOrganize_Click" />
-                                <Button x:Name="BtnPhotoDates" Content="📅 YYYY/MM" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnPreviewPhotoDates_Click" ToolTip="Organize photos by EXIF Year/Month folders" />
-                                <Button x:Name="BtnUndoOrg" Content="↶ Undo Last" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnUndoOrganize_Click" />
-                            </WrapPanel>
-                            <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock x:Name="TxtOrgTargetLabel" DockPanel.Dock="Left" Text="TARGET:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBox x:Name="TxtOrgFolder" Style="{StaticResource SearchFieldStyle}" MinWidth="150" />
-                            </DockPanel>
-                        </DockPanel>
-                    </Border>
-
-                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <Button x:Name="BtnApplyOrg" DockPanel.Dock="Right" Content="✓ Apply Folder Sort" Style="{StaticResource PrimaryButton}" Padding="10,4" Click="BtnApplyOrganize_Click" />
-                                <TextBlock x:Name="TxtOrgSortTitle" Text="Category Sorting Preview (Documents, Images, Audio, Video, Archives, Installers)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                            </DockPanel>
-                            <DataGrid x:Name="GridOrganize" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
-                                <DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="260" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Target Subfolder" Binding="{Binding TargetFolderDisplay}" Width="190" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="90" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Source Path" Binding="{Binding SourcePath}" Width="*" IsReadOnly="True" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <WrapPanel DockPanel.Dock="Right">
-                                    <Button x:Name="BtnBatchRename" Content="🔢 Batch" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBatchRename_Click" />
-                                    <Button x:Name="BtnShrinkImages" Content="🖼 Shrink" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShrinkImages_Click" />
-                                    <Button x:Name="BtnApplyRename" Content="✓ Apply Smart Rename" Style="{StaticResource ActionButton}" Padding="10,4" Click="BtnApplySmartRename_Click" />
-                                </WrapPanel>
-                                <TextBlock x:Name="TxtOrgRenameTitle" Text="Content-Aware Smart Rename (generic names: image1, scan1, document1, untitled...)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                            </DockPanel>
-                            <DataGrid x:Name="GridRename" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
-                                <DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                                    <DataGridTextColumn Header="Current Name" Binding="{Binding OldName}" Width="200" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Suggested Name (from content / EXIF)" Binding="{Binding SuggestedName}" Width="300" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Detected From" Binding="{Binding Reason}" Width="*" IsReadOnly="True" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </TabItem>
-
-            <!-- TAB 4: BACKUP & RESTORE VAULT -->
-            <TabItem x:Name="TabBackup" Header="Backup &amp; Restore">
-                <Grid Margin="0,4,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                        <StackPanel>
-                            <DockPanel Margin="0,0,0,7">
-                                <TextBlock x:Name="TxtDestLabel" DockPanel.Dock="Left" Text="DESTINATION:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,8,0" />
-                                <TextBox x:Name="TxtBackupDest" Style="{StaticResource SearchFieldStyle}" MinWidth="200" />
-                            </DockPanel>
-                            <WrapPanel VerticalAlignment="Center">
-                                <Button x:Name="BtnPickDrive" Content="📂 Pick Drive / OneDrive" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPickBackupDest_Click" />
-                                <Button x:Name="BtnAddFolder" Content="➕ Add Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnAddCustomBackupFolder_Click" />
-                                <Button x:Name="BtnRunBackup" Content="💾 Run Backup" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnRunBackup_Click" />
-                                <Button x:Name="BtnSaveZip" Content="🗜 Save ZIP" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSaveBackupZip_Click" />
-                                <Button x:Name="BtnEncryptBackup" Content="🔐 AES-256" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnEncryptBackup_Click" ToolTip="Encrypt any ZIP backup archive with AES-256 password (.tvenc)" />
-                                <Button x:Name="BtnDecryptBackup" Content="🔓 Decrypt" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnDecryptBackup_Click" ToolTip="Decrypt a .tvenc archive back to .zip" />
-                                <Button x:Name="BtnWinSettings" Content="⚙ Settings" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportWinSettings_Click" ToolTip="Export Windows user PATH, wallpaper &amp; theme" />
-                                <Button x:Name="BtnVerifyBackup" Content="✓ Weryfikuj" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnVerifyBackup_Click" ToolTip="Verify backup integrity against manifest.csv" />
-                                <Button x:Name="BtnMigrationHtml" Content="📄 Raport HTML" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportMigrationHtml_Click" />
-                                <Button x:Name="BtnRestoreBackup" Content="↻ Restore Backup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnRestoreBackup_Click" />
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <Button x:Name="BtnCalcSizes" DockPanel.Dock="Right" Content="↻ Calculate Sizes" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCalcBackupSizes_Click" />
-                                <TextBlock x:Name="TxtBackupTitle" Text="Select User Folders to Include in Backup (also copies manifest.csv for reinstall recovery)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                            </DockPanel>
-                            <DataGrid x:Name="GridBackupFolders" Grid.Row="1" IsReadOnly="False">
-                                <DataGrid.Columns>
-                                    <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
-                                    <DataGridTextColumn Header="Folder" Binding="{Binding Name}" Width="225" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Files" Binding="{Binding FileCount}" Width="80" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="100" IsReadOnly="True" />
-                                    <DataGridTextColumn Header="Path" Binding="{Binding SourcePath}" Width="*" IsReadOnly="True" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
-
-                    <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12,9">
-                        <DockPanel>
-                            <Button x:Name="BtnOpenDest" DockPanel.Dock="Right" Content="📂 Open Destination" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnOpenBackupDest_Click" />
-                            <WrapPanel VerticalAlignment="Center">
-                                <CheckBox x:Name="ChkIncludeBookmarks" Content="Also back up browser bookmarks (Chrome, Edge, Brave — JSON)" IsChecked="True" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                                <CheckBox x:Name="ChkIncremental" Content="Incremental (skip unchanged)" IsChecked="True" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,14,0" />
-                                <CheckBox x:Name="ChkExcludeJunk" Content="Wyklucz node_modules/bin/obj/.git/*.tmp" IsChecked="True" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" />
-                            </WrapPanel>
-                        </DockPanel>
-                    </Border>
-                </Grid>
-            </TabItem>
-
-            <!-- TAB 5: APPS MIGRATION & DISK SPACE -->
-            <TabItem x:Name="TabMigration" Header="Apps &amp; Space">
-                <Grid Margin="0,4,0,0">
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="1.05*" />
-                        <RowDefinition Height="1*" />
-                    </Grid.RowDefinitions>
-
-                    <!-- Installed Apps Inventory & Winget Export/Import -->
-                    <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                    <Button x:Name="BtnScanApps" Content="↻ Scan Apps" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnScanApps_Click" />
-                                    <Button x:Name="BtnCsvApps" Content="CSV List" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportAppsCsv_Click" />
-                                    <Button x:Name="BtnExportWinget" Content="💾 Export Winget" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportWinget_Click" />
-                                    <Button x:Name="BtnImportWinget" Content="📥 Import Winget" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnImportWinget_Click" />
-                                </WrapPanel>
-                                <TextBlock x:Name="TxtAppsHeader" Text="Installed Applications (Migration Inventory)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                            </DockPanel>
-                            <DataGrid x:Name="GridApps" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Application Name" Binding="{Binding Name}" Width="290" />
-                                    <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="125" />
-                                    <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="210" />
-                                    <DataGridTextColumn Header="Scope" Binding="{Binding Scope}" Width="80" />
-                                    <DataGridTextColumn Header="Install Location" Binding="{Binding InstallLocation}" Width="*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </Grid>
-                    </Border>
-
-                    <!-- Top 50 Largest Files + Empty Folder Cleaner -->
-                    <Border Grid.Row="1" Style="{StaticResource CardStyle}">
-                        <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                                <RowDefinition Height="Auto" />
-                            </Grid.RowDefinitions>
-                            <StackPanel Grid.Row="0" Margin="0,0,0,7">
-                                <TextBlock x:Name="TxtSpaceHeader" Text="Largest Files Analyzer (Top 50 Space Hogs)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,5" />
-                                <WrapPanel VerticalAlignment="Center">
-                                    <Button x:Name="BtnPickSpace" Content="📂 Pick Folder/Drive" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPickSpaceFolder_Click" />
-                                    <Button x:Name="BtnFindTop50" Content="↻ Find Top 50" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindLargest_Click" />
-                                    <Button x:Name="BtnTopFolders" Content="📁 Top Foldery" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindTopFolders_Click" />
-                                    <Button x:Name="BtnOrphanAppData" Content="🧩 Resztki AppData" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindOrphanAppData_Click" />
-                                    <Button x:Name="BtnShredFile" Content="🔥 Niszczarka" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShredSelectedFile_Click" />
-                                    <Button x:Name="BtnInspectSpace" Content="👁 Zawartość" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnInspectSpaceItem_Click" ToolTip="Podgląd plików i typów danych w środku folderu" />
-                                    <Button x:Name="BtnRecycleSpaceItem" Content="🗑 Do Kosza" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRecycleSpaceItem_Click" />
-                                    <Button x:Name="BtnGoogleSpaceItem" Content="🔍 Co to jest?" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnGoogleSpaceItem_Click" />
-                                    <Button x:Name="BtnOpenLarge" Content="Open Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenLargeFile_Click" />
-                                    <Button x:Name="BtnCleanEmpty" Content="🧹 Empty Dirs" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanEmptyDirs_Click" />
-                                    <Button x:Name="BtnCleanLnk" Content="🔗 Broken .lnk" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCleanBrokenShortcuts_Click" />
-                                </WrapPanel>
-                            </StackPanel>
-                            <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged" MouseDoubleClick="GridLargeFiles_MouseDoubleClick">
-                                <DataGrid.ContextMenu>
-                                    <ContextMenu>
-                                        <MenuItem Header="👁 Podejrzyj zawartość (pliki w środku)" Click="BtnInspectSpaceItem_Click" />
-                                        <MenuItem Header="📂 Otwórz w Eksploratorze" Click="BtnOpenLargeFile_Click" />
-                                        <MenuItem Header="🔍 Co to jest? (Szukaj w Google)" Click="BtnGoogleSpaceItem_Click" />
-                                        <MenuItem Header="📋 Kopiuj pełną ścieżkę" Click="BtnCopySpacePath_Click" />
-                                        <Separator />
-                                        <MenuItem Header="🛡 Przenieś do Kwarantanny" Click="BtnQuarantineSpaceItem_Click" />
-                                        <MenuItem Header="🗑 Przenieś do Kosza (bezpiecznie)" Click="BtnRecycleSpaceItem_Click" />
-                                        <MenuItem Header="🔥 Zniszcz trwale (Niszczarka)" Click="BtnShredSelectedFile_Click" />
-                                    </ContextMenu>
-                                </DataGrid.ContextMenu>
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" />
-                                    <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="145" />
-                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="95" />
-                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="106" />
-                                    <DataGridTextColumn Header="Full Path" Binding="{Binding FullPath}" Width="*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                            <Border Grid.Row="2" Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,6,0,0">
-                                <TextBlock x:Name="TxtSpaceAdvice" Text="Kliknij dowolny wiersz powyżej, aby zobaczyć ocenę bezpieczeństwa, wiek danych i zalecaną akcję." FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
-                            </Border>
-                        </Grid>
-                    </Border>
-                </Grid>
-            </TabItem>
-        </TabControl>
-
-        <!-- LIVE PROGRESS BAR -->
-        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="10,7" Margin="0,8,0,0">
-            <Grid>
+            <!-- HEADER -->
+            <Grid Grid.Row="0" Margin="0,0,0,8">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock x:Name="TxtProgressPct" Grid.Column="0" Text="0%" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,10,0" Width="38" />
-                <ProgressBar x:Name="BarProgress" Grid.Column="1" Height="8" Minimum="0" Maximum="100" Value="0" BorderThickness="0" Background="{DynamicResource BgBadge}" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" />
-                <TextBlock x:Name="TxtProgressStatus" Grid.Column="2" Text="Ready" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="12,0,0,0" MaxWidth="460" TextTrimming="CharacterEllipsis" />
+
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,10,0">
+                    <Image Source="Assets/app.ico" Width="34" Height="34" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                    <StackPanel VerticalAlignment="Center">
+                        <WrapPanel VerticalAlignment="Center">
+                            <TextBlock Text="TidyVault" FontSize="18" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,10,0" />
+                            <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource AccentGreen}" BorderThickness="1.2" CornerRadius="6" Padding="8,2" VerticalAlignment="Center">
+                                <TextBlock x:Name="TxtReclaimBadge" Text="Ready to scan" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
+                            </Border>
+                        </WrapPanel>
+                        <TextBlock x:Name="TxtSubtitle" Text="Deep Windows cleaner, duplicate finder, smart file organizer &amp; backup vault" FontSize="11" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                    </StackPanel>
+                </StackPanel>
+
+                <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+                    <ComboBox x:Name="CmbLanguage" Width="82" Height="28" Margin="0,0,5,0"
+                              Style="{StaticResource DarkComboBoxStyle}"
+                              SelectionChanged="CmbLanguage_SelectionChanged">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="🌐 " FontSize="11" Foreground="{DynamicResource TextPrimary}" />
+                                    <TextBlock Text="{Binding Label}" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="8,5" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                    <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,5" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
+                    <Button x:Name="BtnScanHeader" Content="↻ Scan System" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="10,5" Click="BtnScanCleaner_Click" ToolTip="F5" />
+                    <Button x:Name="BtnCleanHeader" Content="🧹 Clean Selected" Style="{StaticResource PrimaryButton}" Padding="10,5" Click="BtnCleanSelected_Click" />
+                </WrapPanel>
             </Grid>
+
+            <!-- TABS -->
+            <TabControl x:Name="MainTabControl" Grid.Row="1" Background="Transparent" BorderThickness="0">
+
+                <!-- TAB 1: DEEP CLEANER -->
+                <TabItem x:Name="TabCleaner" Header="Deep Cleaner">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Button x:Name="BtnSelectSafe" Content="Select Safe" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectSafe_Click" />
+                                    <Button x:Name="BtnSelectAllClean" Content="Select All" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectAllClean_Click" />
+                                    <Button x:Name="BtnClearClean" Content="Clear Selection" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnClearClean_Click" />
+                                    <Button x:Name="BtnOldInstallers" Content="📦 Installers >30d" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanOldInstallers_Click" />
+                                    <Button x:Name="BtnDismCleanup" Content="DISM Cleanup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDismCleanup_Click" ToolTip="Run DISM /StartComponentCleanup as Administrator" />
+                                </WrapPanel>
+                                <TextBlock x:Name="TxtCleanerSummary" Text="Check categories below and click Scan System." FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+
+                            <!-- Proportional stacked category breakdown bar -->
+                            <Grid x:Name="CleanerBarGrid" Grid.Row="1" Height="7" Margin="0,0,0,8">
+                                <Border Background="{DynamicResource BgBadge}" CornerRadius="3.5" />
+                                <Grid x:Name="CleanerBarSegments" ClipToBounds="True" />
+                            </Grid>
+
+                            <DataGrid x:Name="GridCleaner" Grid.Row="2" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="MiCleanToggle" Header="Toggle selection" InputGestureText="Space" Click="MiCleanToggle_Click" />
+                                        <MenuItem x:Name="MiCleanOnlyThis" Header="Clean only this category" Click="MiCleanOnlyThis_Click" />
+                                        <Separator />
+                                        <MenuItem x:Name="MiCleanOpenFolder" Header="Open category folder" Click="MiCleanOpenFolder_Click" />
+                                        <MenuItem x:Name="MiCleanCopyDesc" Header="Copy details" Click="MiCleanCopyDesc_Click" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                                    <DataGridTextColumn Header="Category" Binding="{Binding Category}" Width="112" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Item" Binding="{Binding Name}" Width="235" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="Risk" Width="92" IsReadOnly="True" SortMemberPath="RiskLevel">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding RiskBgHex}" CornerRadius="9" Padding="8,2" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding RiskLabel}" Foreground="{Binding RiskFgHex}" FontSize="10.5" FontWeight="Bold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Files" Binding="{Binding FileCount}" Width="72" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="Size" Width="112" IsReadOnly="True" SortMemberPath="TotalBytes">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Grid MinWidth="92">
+                                                    <ProgressBar Value="{Binding SizeRatio, Mode=OneWay}" Maximum="100" Height="18" Background="Transparent" Foreground="#3338BDF8" />
+                                                    <TextBlock Text="{Binding SizeDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0,0,4,0" FontWeight="SemiBold" />
+                                                </Grid>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="Details / Safety Note" Binding="{Binding Description}" Width="*" MinWidth="220" IsReadOnly="True" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </TabItem>
+
+                <!-- TAB 2: DUPLICATE FINDER -->
+                <TabItem x:Name="TabDupes" Header="Duplicates">
+                    <Border Style="{StaticResource CardStyle}" Margin="0,4,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                                <DockPanel Margin="0,0,0,6">
+                                    <TextBox x:Name="TxtFilterDupes" DockPanel.Dock="Right" Width="210" Style="{StaticResource SearchFieldStyle}" Padding="8,4" Margin="8,0,0,0" TextChanged="TxtFilterDupes_TextChanged" ToolTip="Filter results (Ctrl+F)" />
+                                    <TextBlock x:Name="LblFilterDupes" DockPanel.Dock="Right" Text="🔍" VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource TextSecondary}" />
+                                    <TextBlock x:Name="TxtDupFolderLabel" DockPanel.Dock="Left" Text="FOLDER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBox x:Name="TxtDupFolder" Style="{StaticResource SearchFieldStyle}" MinWidth="160" />
+                                </DockPanel>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <Button x:Name="BtnBrowseDup" Content="📂 Browse" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBrowseDupFolder_Click" />
+                                    <Button x:Name="BtnFindDupes" Content="↻ Find Duplicates" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnFindDuplicates_Click" />
+                                    <Button x:Name="BtnSimilarPhotos" Content="🖼 Similar Photos" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindSimilarPhotos_Click" />
+                                    <Button x:Name="BtnPreviewDup" Content="👁 Preview" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewDuplicate_Click" />
+                                    <Button x:Name="BtnQuarantineDup" Content="🛡 Quarantine" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnQuarantineDuplicates_Click" />
+                                    <Button x:Name="BtnRestoreQ" Content="↶ Restore Q." Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRestoreQuarantine_Click" />
+                                    <Button x:Name="BtnMoveDupesRecycle" Content="🗑 Move to Recycle Bin" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDeleteDuplicates_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+                            <DataGrid x:Name="GridDuplicates" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto" MouseDoubleClick="GridDuplicates_MouseDoubleClick">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem x:Name="MiDupPreview" Header="Preview file" InputGestureText="Enter" Click="BtnPreviewDuplicate_Click" />
+                                        <MenuItem x:Name="MiDupOpenFolder" Header="Open containing folder" Click="MiDupOpenFolder_Click" />
+                                        <MenuItem x:Name="MiDupSelectGroup" Header="Select all duplicates in this group" Click="MiDupSelectGroup_Click" />
+                                        <MenuItem x:Name="MiDupCopyPath" Header="Copy full path" Click="MiDupCopyPath_Click" />
+                                        <Separator />
+                                        <MenuItem x:Name="MiDupQuarantine" Header="Move selected to Quarantine" Click="BtnQuarantineDuplicates_Click" />
+                                        <MenuItem x:Name="MiDupRecycle" Header="Move selected to Recycle Bin" InputGestureText="Del" Click="BtnDeleteDuplicates_Click" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
+                                <DataGrid.Columns>
+                                    <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                                    <DataGridTextColumn Header="Grp" Binding="{Binding GroupId}" Width="48" IsReadOnly="True" />
+                                    <DataGridTemplateColumn Header="Role" Width="118" IsReadOnly="True" SortMemberPath="IsOriginal">
+                                        <DataGridTemplateColumn.CellTemplate>
+                                            <DataTemplate>
+                                                <Border Background="{Binding RoleBgHex}" CornerRadius="9" Padding="8,2" HorizontalAlignment="Left">
+                                                    <TextBlock Text="{Binding RoleLabel}" Foreground="{Binding RoleFgHex}" FontSize="10.5" FontWeight="Bold" />
+                                                </Border>
+                                            </DataTemplate>
+                                        </DataGridTemplateColumn.CellTemplate>
+                                    </DataGridTemplateColumn>
+                                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="86" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="125" IsReadOnly="True" />
+                                    <DataGridTextColumn Header="Folder" Binding="{Binding FolderPath}" Width="*" MinWidth="200" IsReadOnly="True" />
+                                </DataGrid.Columns>
+                            </DataGrid>
+                        </Grid>
+                    </Border>
+                </TabItem>
+
+                <!-- TAB 3: SMART ORGANIZER & AUTO-RENAME -->
+                <TabItem x:Name="TabOrganizer" Header="Smart Organizer">
+                    <Grid Margin="0,4,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="1.1*" />
+                            <RowDefinition Height="0.9*" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Padding="10,8" Margin="0,0,0,8">
+                            <DockPanel>
+                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                    <Button x:Name="BtnQuickDesktop" Content="Desktop" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Desktop" Click="BtnQuickOrgFolder_Click" />
+                                    <Button x:Name="BtnQuickDownloads" Content="Downloads" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Downloads" Click="BtnQuickOrgFolder_Click" />
+                                    <Button x:Name="BtnQuickDocuments" Content="Documents" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Documents" Click="BtnQuickOrgFolder_Click" />
+                                    <Button Content="📂" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,6,0" Click="BtnBrowseOrgFolder_Click" />
+                                    <Button x:Name="BtnPreviewOrg" Content="↻ Preview Plan" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewOrganize_Click" />
+                                    <Button x:Name="BtnPhotoDates" Content="📅 YYYY/MM" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnPreviewPhotoDates_Click" ToolTip="Organize photos by EXIF Year/Month folders" />
+                                    <Button x:Name="BtnUndoOrg" Content="↶ Undo Last" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnUndoOrganize_Click" />
+                                </WrapPanel>
+                                <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                                    <TextBlock x:Name="TxtOrgTargetLabel" DockPanel.Dock="Left" Text="TARGET:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBox x:Name="TxtOrgFolder" Style="{StaticResource SearchFieldStyle}" MinWidth="150" />
+                                </DockPanel>
+                            </DockPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <Button x:Name="BtnApplyOrg" DockPanel.Dock="Right" Content="✓ Apply Folder Sort" Style="{StaticResource PrimaryButton}" Padding="10,4" Click="BtnApplyOrganize_Click" />
+                                    <TextBlock x:Name="TxtOrgSortTitle" Text="Category Sorting Preview (Documents, Images, Audio, Video, Archives, Installers)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DataGrid x:Name="GridOrganize" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="MiOrgPreview" Header="Preview file" InputGestureText="Enter" Click="MiOrgPreview_Click" />
+                                            <MenuItem x:Name="MiOrgOpen" Header="Open source folder" Click="MiOrgOpen_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MiOrgSkip" Header="Toggle skip / include" InputGestureText="Space" Click="MiOrgSkip_Click" />
+                                            <MenuItem x:Name="MiOrgCopyPath" Header="Copy source path" Click="MiOrgCopyPath_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                                        <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="260" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Target Subfolder" Binding="{Binding TargetFolderDisplay}" Width="190" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="90" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Source Path" Binding="{Binding SourcePath}" Width="*" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="2" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <WrapPanel DockPanel.Dock="Right">
+                                        <Button x:Name="BtnBatchRename" Content="🔢 Batch" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBatchRename_Click" />
+                                        <Button x:Name="BtnShrinkImages" Content="🖼 Shrink" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShrinkImages_Click" />
+                                        <Button x:Name="BtnApplyRename" Content="✓ Apply Smart Rename" Style="{StaticResource ActionButton}" Padding="10,4" Click="BtnApplySmartRename_Click" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TxtOrgRenameTitle" Text="Content-Aware Smart Rename (generic names: image1, scan1, document1, untitled...)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <DataGrid x:Name="GridRename" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="MiRenPreview" Header="Preview file" InputGestureText="Enter" Click="MiRenPreview_Click" />
+                                            <MenuItem x:Name="MiRenEdit" Header="Edit suggested name..." Click="MiRenEdit_Click" />
+                                            <MenuItem x:Name="MiRenOpen" Header="Open containing folder" Click="MiRenOpen_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MiRenSkip" Header="Toggle skip / include" InputGestureText="Space" Click="MiRenSkip_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                                        <DataGridTextColumn Header="Current Name" Binding="{Binding OldName}" Width="200" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Suggested Name (from content / EXIF)" Binding="{Binding SuggestedName}" Width="300" IsReadOnly="False" />
+                                        <DataGridTextColumn Header="Detected From" Binding="{Binding Reason}" Width="*" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 4: BACKUP & RESTORE VAULT -->
+                <TabItem x:Name="TabBackup" Header="Backup &amp; Restore">
+                    <Grid Margin="0,4,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,7">
+                                    <TextBlock x:Name="TxtDestLabel" DockPanel.Dock="Left" Text="DESTINATION:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                    <TextBox x:Name="TxtBackupDest" Style="{StaticResource SearchFieldStyle}" MinWidth="200" />
+                                </DockPanel>
+                                <WrapPanel VerticalAlignment="Center">
+                                    <Button x:Name="BtnPickDrive" Content="📂 Pick Drive / OneDrive" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnPickBackupDest_Click" />
+                                    <Button x:Name="BtnAddFolder" Content="➕ Add Folder" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnAddCustomBackupFolder_Click" />
+                                    <Button x:Name="BtnRunBackup" Content="💾 Run Backup" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,4,0" Click="BtnRunBackup_Click" />
+                                    <Button x:Name="BtnSaveZip" Content="🗜 Save ZIP" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnSaveBackupZip_Click" />
+                                    <Button x:Name="BtnEncryptBackup" Content="🔐 AES-256" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnEncryptBackup_Click" ToolTip="Encrypt any ZIP backup archive with AES-256 password (.tvenc)" />
+                                    <Button x:Name="BtnDecryptBackup" Content="🔓 Decrypt" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnDecryptBackup_Click" ToolTip="Decrypt a .tvenc archive back to .zip" />
+                                    <Button x:Name="BtnWinSettings" Content="⚙ Settings" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnExportWinSettings_Click" ToolTip="Export Windows user PATH, wallpaper &amp; theme" />
+                                    <Button x:Name="BtnVerifyBackup" Content="✓ Verify" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnVerifyBackup_Click" ToolTip="Verify backup integrity against manifest.csv" />
+                                    <Button x:Name="BtnMigrationHtml" Content="📄 HTML Report" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Click="BtnExportMigrationHtml_Click" />
+                                    <Button x:Name="BtnRestoreBackup" Content="↻ Restore Backup" Style="{StaticResource ActionButton}" Padding="8,4" Click="BtnRestoreBackup_Click" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <Button x:Name="BtnCalcSizes" DockPanel.Dock="Right" Content="↻ Calculate Sizes" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCalcBackupSizes_Click" />
+                                    <TextBlock x:Name="TxtBackupTitle" Text="Select User Folders to Include in Backup (also copies manifest.csv for reinstall recovery)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                </DockPanel>
+                                <DataGrid x:Name="GridBackupFolders" Grid.Row="1" IsReadOnly="False">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="MiBakOpen" Header="Open folder" Click="MiBakOpen_Click" />
+                                            <MenuItem x:Name="MiBakCalcOne" Header="Calculate size of this folder" Click="MiBakCalcOne_Click" />
+                                            <MenuItem x:Name="MiBakCopyPath" Header="Copy path" Click="MiBakCopyPath_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MiBakRemove" Header="Remove from list" Click="MiBakRemove_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
+                                        <DataGridTextColumn Header="Folder" Binding="{Binding Name}" Width="225" IsReadOnly="True" />
+                                        <DataGridTextColumn Header="Files" Binding="{Binding FileCount}" Width="80" IsReadOnly="True" />
+                                        <DataGridTemplateColumn Header="Size" Width="116" IsReadOnly="True" SortMemberPath="TotalBytes">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid MinWidth="96">
+                                                        <ProgressBar Value="{Binding SizeRatio, Mode=OneWay}" Maximum="100" Height="18" Background="Transparent" Foreground="#3322C55E" />
+                                                        <TextBlock Text="{Binding SizeDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0,0,4,0" FontWeight="SemiBold" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Path" Binding="{Binding SourcePath}" Width="*" IsReadOnly="True" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="12,9">
+                            <DockPanel>
+                                <Button x:Name="BtnOpenDest" DockPanel.Dock="Right" Content="📂 Open Destination" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnOpenBackupDest_Click" />
+                                <WrapPanel VerticalAlignment="Center">
+                                    <CheckBox x:Name="ChkIncludeBookmarks" Content="Also back up browser bookmarks (Chrome, Edge, Brave — JSON)" IsChecked="True" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <CheckBox x:Name="ChkIncremental" Content="Incremental (skip unchanged)" IsChecked="True" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                    <CheckBox x:Name="ChkExcludeJunk" Content="Exclude node__modules/bin/obj/.git/*.tmp" IsChecked="True" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" />
+                                </WrapPanel>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </TabItem>
+
+                <!-- TAB 5: APPS MIGRATION & DISK SPACE -->
+                <TabItem x:Name="TabMigration" Header="Apps &amp; Space">
+                    <Grid Margin="0,4,0,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="1.05*" />
+                            <RowDefinition Height="1*" />
+                        </Grid.RowDefinitions>
+
+                        <!-- Installed Apps Inventory & Winget Export/Import -->
+                        <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <DockPanel Grid.Row="0" Margin="0,0,0,6">
+                                    <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                                        <TextBlock Text="🔍" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" />
+                                        <TextBox x:Name="TxtFilterApps" Width="170" Style="{StaticResource SearchFieldStyle}" Padding="8,3" Margin="0,0,8,0" TextChanged="TxtFilterApps_TextChanged" ToolTip="Filter applications (Ctrl+F)" />
+                                        <Button x:Name="BtnScanApps" Content="↻ Scan Apps" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnScanApps_Click" />
+                                        <Button x:Name="BtnCsvApps" Content="CSV List" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportAppsCsv_Click" />
+                                        <Button x:Name="BtnExportWinget" Content="💾 Export Winget" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportWinget_Click" />
+                                        <Button x:Name="BtnImportWinget" Content="📥 Import Winget" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnImportWinget_Click" />
+                                    </WrapPanel>
+                                    <TextBlock x:Name="TxtAppsHeader" Text="Installed Applications (Migration Inventory)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </DockPanel>
+                                <DataGrid x:Name="GridApps" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="MiAppOpen" Header="Open install location" Click="MiAppOpen_Click" />
+                                            <MenuItem x:Name="MiAppGoogle" Header="Search on Google" Click="MiAppGoogle_Click" />
+                                            <MenuItem x:Name="MiAppCopy" Header="Copy name &amp; version" Click="MiAppCopy_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MiAppUninstall" Header="Uninstall application..." Click="MiAppUninstall_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Application Name" Binding="{Binding Name}" Width="290" />
+                                        <DataGridTextColumn Header="Version" Binding="{Binding Version}" Width="125" />
+                                        <DataGridTextColumn Header="Publisher" Binding="{Binding Publisher}" Width="210" />
+                                        <DataGridTextColumn Header="Scope" Binding="{Binding Scope}" Width="80" />
+                                        <DataGridTextColumn Header="Install Location" Binding="{Binding InstallLocation}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Top 50 Largest Files + Empty Folder Cleaner -->
+                        <Border Grid.Row="1" Style="{StaticResource CardStyle}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <StackPanel Grid.Row="0" Margin="0,0,0,7">
+                                    <DockPanel Margin="0,0,0,5">
+                                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                                            <TextBlock Text="🔍" VerticalAlignment="Center" Margin="0,0,4,0" Foreground="{DynamicResource TextSecondary}" />
+                                            <TextBox x:Name="TxtFilterSpace" Width="170" Style="{StaticResource SearchFieldStyle}" Padding="8,3" TextChanged="TxtFilterSpace_TextChanged" ToolTip="Filter results (Ctrl+F)" />
+                                        </StackPanel>
+                                        <TextBlock x:Name="TxtSpaceHeader" Text="Largest Files Analyzer (Top 50 Space Hogs)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                    <WrapPanel VerticalAlignment="Center">
+                                        <Button x:Name="BtnPickSpace" Content="📂 Pick Folder/Drive" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPickSpaceFolder_Click" />
+                                        <Button x:Name="BtnFindTop50" Content="↻ Find Top 50" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindLargest_Click" />
+                                        <Button x:Name="BtnTopFolders" Content="📁 Top Folders" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindTopFolders_Click" />
+                                        <Button x:Name="BtnOrphanAppData" Content="🧩 Orphan AppData" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindOrphanAppData_Click" />
+                                        <Button x:Name="BtnInspectSpace" Content="👁 Inspect" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnInspectSpaceItem_Click" />
+                                        <Button x:Name="BtnRecycleSpaceItem" Content="🗑 Recycle Bin" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRecycleSpaceItem_Click" />
+                                        <Button x:Name="BtnGoogleSpaceItem" Content="🔍 What is this?" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnGoogleSpaceItem_Click" />
+                                        <Button x:Name="BtnOpenLarge" Content="Open Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenLargeFile_Click" />
+                                        <Button x:Name="BtnMoreSpace" Content="⋯ More" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnMoreSpace_Click">
+                                            <Button.ContextMenu>
+                                                <ContextMenu x:Name="CtxMoreSpace">
+                                                    <MenuItem x:Name="MiMoreEmpty" Header="🧹 Clean empty folders" Click="BtnCleanEmptyDirs_Click" />
+                                                    <MenuItem x:Name="MiMoreLnk" Header="🔗 Clean broken .lnk shortcuts" Click="BtnCleanBrokenShortcuts_Click" />
+                                                    <Separator />
+                                                    <MenuItem x:Name="MiMoreQuarantine" Header="🛡 Quarantine selected item" Click="BtnQuarantineSpaceItem_Click" />
+                                                    <MenuItem x:Name="MiMoreShred" Header="🔥 Secure Shred selected file" Click="BtnShredSelectedFile_Click" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                        </Button>
+                                    </WrapPanel>
+                                </StackPanel>
+                                <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged" MouseDoubleClick="GridLargeFiles_MouseDoubleClick">
+                                    <DataGrid.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem x:Name="MiSpaceInspect" Header="👁 Inspect folder contents" InputGestureText="Enter" Click="BtnInspectSpaceItem_Click" />
+                                            <MenuItem x:Name="MiSpaceOpen" Header="📂 Open in Explorer" Click="BtnOpenLargeFile_Click" />
+                                            <MenuItem x:Name="MiSpaceGoogle" Header="🔍 What is this? (Google)" Click="BtnGoogleSpaceItem_Click" />
+                                            <MenuItem x:Name="MiSpaceCopy" Header="📋 Copy full path" Click="BtnCopySpacePath_Click" />
+                                            <Separator />
+                                            <MenuItem x:Name="MiSpaceQuarantine" Header="🛡 Move to Quarantine" Click="BtnQuarantineSpaceItem_Click" />
+                                            <MenuItem x:Name="MiSpaceRecycle" Header="🗑 Move to Recycle Bin (safe)" InputGestureText="Del" Click="BtnRecycleSpaceItem_Click" />
+                                            <MenuItem x:Name="MiSpaceShred" Header="🔥 Securely shred file" Click="BtnShredSelectedFile_Click" />
+                                        </ContextMenu>
+                                    </DataGrid.ContextMenu>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" />
+                                        <DataGridTemplateColumn Header="Type" Width="155" SortMemberPath="Extension">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Border Background="{Binding BadgeBgHex}" CornerRadius="9" Padding="8,2" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding Extension}" Foreground="{Binding BadgeFgHex}" FontSize="10.5" FontWeight="Bold" />
+                                                    </Border>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="Size" Width="116" SortMemberPath="SizeBytes">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <Grid MinWidth="96">
+                                                        <ProgressBar Value="{Binding SizeRatio, Mode=OneWay}" Maximum="100" Height="18" Background="Transparent" Foreground="#3338BDF8" />
+                                                        <TextBlock Text="{Binding SizeDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0,0,4,0" FontWeight="SemiBold" />
+                                                    </Grid>
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="106" />
+                                        <DataGridTextColumn Header="Full Path" Binding="{Binding FullPath}" Width="*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                                <Border Grid.Row="2" Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,6,0,0">
+                                    <TextBlock x:Name="TxtSpaceAdvice" Text="Click any row above to see safety advice, age, and recommended action." FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                                </Border>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </TabItem>
+            </TabControl>
+
+            <!-- LIVE PROGRESS BAR + CANCEL -->
+            <Border Grid.Row="2" Style="{StaticResource CardStyle}" Padding="10,7" Margin="0,8,0,0">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="TxtProgressPct" Grid.Column="0" Text="0%" FontSize="11.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,10,0" Width="38" />
+                    <ProgressBar x:Name="BarProgress" Grid.Column="1" Height="8" Minimum="0" Maximum="100" Value="0" VerticalAlignment="Center" />
+                    <TextBlock x:Name="TxtProgressStatus" Grid.Column="2" Text="Ready" FontSize="11.5" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" Margin="12,0,8,0" MaxWidth="440" TextTrimming="CharacterEllipsis" />
+                    <Button x:Name="BtnCancelOp" Grid.Column="3" Content="⏹ Cancel" Style="{StaticResource ActionButton}" Padding="8,2" FontSize="11" Visibility="Collapsed" Click="BtnCancelOp_Click" ToolTip="Esc" />
+                </Grid>
+            </Border>
+
+            <!-- FOOTER -->
+            <Grid Grid.Row="3" Margin="0,6,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TxtFooterLeft" Grid.Column="0" Text="Portable • Zero-Install • .NET 4.8" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0">
+                    <Run x:Name="RunAuthorPrefix" Text="Author" />
+                    <Run Text=": Mariusz Gibki (MarGib)  •  " />
+                    <Hyperlink NavigateUri="https://github.com/MarGib/Windows_app" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">GitHub</Hyperlink>
+                    <Run Text="  •  " />
+                    <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
+                </TextBlock>
+                <TextBlock x:Name="TxtTimestamp" Grid.Column="2" Text="—" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+            </Grid>
+        </Grid>
+
+        <!-- NON-BLOCKING TOAST / SNACKBAR -->
+        <Border x:Name="ToastBorder" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                Margin="0,0,22,74" Background="{DynamicResource BgPopup}" BorderBrush="{DynamicResource AccentBlue}"
+                BorderThickness="1.2" CornerRadius="9" Padding="14,9" MaxWidth="440">
+            <Border.Effect>
+                <DropShadowEffect Color="#000000" BlurRadius="18" ShadowDepth="4" Opacity="0.38" />
+            </Border.Effect>
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock x:Name="TxtToastMsg" Text="" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" MaxWidth="310" VerticalAlignment="Center" />
+                <Button x:Name="BtnToastAction" Content="Open" Style="{StaticResource PrimaryButton}" Padding="9,3" FontSize="11" Margin="12,0,0,0" Visibility="Collapsed" Click="BtnToastAction_Click" />
+            </StackPanel>
         </Border>
 
-        <!-- FOOTER -->
-        <Grid Grid.Row="3" Margin="0,6,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="TxtFooterLeft" Grid.Column="0" Text="Portable • Zero-Install • .NET 4.8" FontSize="11" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-            <TextBlock Grid.Column="1" FontSize="11" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="12,0">
-                <Run x:Name="RunAuthorPrefix" Text="Author" />
-                <Run Text=": Mariusz Gibki (MarGib)  •  " />
-                <Hyperlink NavigateUri="https://github.com/MarGib/Windows_app" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">GitHub</Hyperlink>
-                <Run Text="  •  " />
-                <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
-            </TextBlock>
-            <TextBlock x:Name="TxtTimestamp" Grid.Column="2" Text="—" FontSize="11" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
-        </Grid>
+        <!-- DRAG & DROP OVERLAY -->
+        <Border x:Name="DragOverlay" Visibility="Collapsed" Background="#B80B1120" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="3" CornerRadius="12" Margin="12" IsHitTestVisible="False">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="📂" FontSize="42" HorizontalAlignment="Center" Margin="0,0,0,8" />
+                <TextBlock x:Name="TxtDragHint" Text="Drop folder or file to analyze in active tab" FontSize="16" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>
