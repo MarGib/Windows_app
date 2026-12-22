@@ -131,6 +131,34 @@ public partial class MainWindow : Window
         TxtFooterLeft.Text = LocalizationService.T("FooterTag");
         RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
         TxtProgressStatus.Text = LocalizationService.T("Ready");
+        LocalizeGridHeaders();
+    }
+
+    private void LocalizeGridHeaders()
+    {
+        bool pl = LocalizationService.CurrentCode == "pl";
+        void SetCols(System.Windows.Controls.DataGrid grid, params string[] headers)
+        {
+            for (int i = 0; i < Math.Min(grid.Columns.Count, headers.Length); i++)
+                grid.Columns[i].Header = headers[i];
+        }
+        SetCols(GridCleaner, "✓", pl ? "Kategoria" : "Category", pl ? "Element" : "Item", pl ? "Ryzyko" : "Risk", pl ? "Pliki" : "Files", pl ? "Rozmiar" : "Size", pl ? "Opis / Bezpieczeństwo" : "Details / Safety Note");
+        SetCols(GridDuplicates, "✓", pl ? "Grp" : "Grp", pl ? "Rola" : "Role", pl ? "Nazwa pliku" : "File Name", pl ? "Rozmiar" : "Size", pl ? "Zmodyfikowano" : "Modified", pl ? "Folder" : "Folder");
+        SetCols(GridOrganize, "✓", pl ? "Nazwa pliku" : "File Name", pl ? "Folder docelowy" : "Target Subfolder", pl ? "Rozmiar" : "Size", pl ? "Ścieżka źródłowa" : "Source Path");
+        SetCols(GridRename, "✓", pl ? "Obecna nazwa" : "Current Name", pl ? "Proponowana nazwa (treść / EXIF)" : "Suggested Name (content / EXIF)", pl ? "Źródło" : "Detected From");
+        SetCols(GridBackupFolders, "✓", pl ? "Folder / Konfiguracja" : "Folder / Config", pl ? "Pliki" : "Files", pl ? "Rozmiar" : "Size", pl ? "Ścieżka" : "Path");
+        SetCols(GridApps, pl ? "Nazwa aplikacji" : "Application Name", pl ? "Wersja" : "Version", pl ? "Wydawca" : "Publisher", pl ? "Zakres" : "Scope", pl ? "Lokalizacja" : "Install Location");
+        SetCols(GridLargeFiles, pl ? "Nazwa" : "File Name", pl ? "Typ" : "Type", pl ? "Rozmiar" : "Size", pl ? "Zmodyfikowano" : "Modified", pl ? "Pełna ścieżka" : "Full Path");
+
+        BtnOldInstallers.Content = pl ? "📦 Instalatory >30d" : "📦 Installers >30d";
+        BtnPhotoDates.Content = pl ? "📅 Rok/Miesiąc" : "📅 YYYY/MM";
+        BtnEncryptBackup.Content = "🔐 AES-256";
+        BtnVerifyBackup.Content = pl ? "✓ Weryfikuj" : "✓ Verify";
+        BtnMigrationHtml.Content = pl ? "📄 Raport HTML" : "📄 HTML Report";
+        ChkExcludeJunk.Content = pl ? "Wyklucz node__modules/bin/obj/.git/*.tmp" : "Exclude node__modules/bin/obj/.git/*.tmp";
+        BtnTopFolders.Content = pl ? "📁 Top Foldery" : "📁 Top Folders";
+        BtnOrphanAppData.Content = pl ? "🧩 Resztki AppData" : "🧩 Orphan AppData";
+        BtnShredFile.Content = pl ? "🔥 Niszczarka" : "🔥 Shred File";
     }
 
     private IProgress<(int Pct, string Status)> CreateProgress() =>
@@ -300,7 +328,7 @@ public partial class MainWindow : Window
     {
         var sel = _backupOptions.Where(o => o.IsSelected).ToList();
         if (sel.Count == 0) { MessageBox.Show("Select at least one folder to back up.", "Backup Vault", MessageBoxButton.OK, MessageBoxImage.Information); return; }
-        var res = await BackupVaultService.RunBackupAsync(sel, TxtBackupDest.Text.Trim(), ChkIncludeBookmarks.IsChecked == true, ChkIncremental.IsChecked == true, CreateProgress());
+        var res = await BackupVaultService.RunBackupAsync(sel, TxtBackupDest.Text.Trim(), ChkIncludeBookmarks.IsChecked == true, ChkIncremental.IsChecked == true, CreateProgress(), ChkExcludeJunk.IsChecked == true ? VaultProService.DefaultExcludePatterns : null);
         MessageBox.Show($"Copied: {res.CopiedFiles:N0} file(s) ({res.CopiedBytes / (1024.0 * 1024.0):0.0} MB)\nSkipped unchanged: {res.SkippedUnchanged:N0}\n\nSaved to:\n{res.BackupPath}", "Backup Complete", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
@@ -433,6 +461,98 @@ public partial class MainWindow : Window
         string msg = $"Scanned {res.Scanned} shortcut(s), moved {res.Removed} broken .lnk file(s) to Recycle Bin.";
         TxtProgressStatus.Text = msg;
         MessageBox.Show(msg + (res.Names.Count > 0 ? "\n\n" + string.Join("\n", res.Names.Take(15)) : ""), "Broken Shortcuts Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnCleanOldInstallers_Click(object sender, RoutedEventArgs e)
+    {
+        string dl = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+        var res = await DiskProService.CleanOldInstallersAsync(dl, 30);
+        string msg = $"Found {res.Found} old installer(s) (>30 days), moved {res.Moved} to Recycle Bin ({res.FreedBytes / (1024.0 * 1024.0):0.0} MB).";
+        TxtProgressStatus.Text = msg;
+        MessageBox.Show(msg, "Old Installers Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnPreviewPhotoDates_Click(object sender, RoutedEventArgs e)
+    {
+        _orgPlan = DiskProService.BuildPhotoDatePlan(TxtOrgFolder.Text.Trim());
+        GridOrganize.ItemsSource = _orgPlan;
+        TxtProgressStatus.Text = $"EXIF Photo Plan: {_orgPlan.Count} photo(s) mapped to YYYY/YYYY-MM folders.";
+    }
+
+    private async void BtnEncryptBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog { Filter = "ZIP Archive (*.zip)|*.zip" };
+        if (dlg.ShowDialog() != true) return;
+        string? pw = PromptPassword("Enter AES-256 encryption password:");
+        if (string.IsNullOrWhiteSpace(pw)) return;
+        string outPath = dlg.FileName + ".tvenc";
+        TxtProgressStatus.Text = "Encrypting backup with AES-256...";
+        await VaultProService.EncryptFileAes256Async(dlg.FileName, outPath, pw!);
+        TxtProgressStatus.Text = $"Encrypted: {Path.GetFileName(outPath)}";
+        MessageBox.Show($"Created encrypted backup:\n{outPath}\n\nKeep your password safe!", "AES-256 Encrypted", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnVerifyBackup_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Select a TidyVault backup folder containing manifest.csv" };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+        var res = await VaultProService.VerifyBackupIntegrityAsync(dlg.SelectedPath);
+        string msg = $"Verified OK: {res.Verified:N0}\nMissing: {res.Missing:N0}\nSize mismatch: {res.SizeMismatch:N0}";
+        TxtProgressStatus.Text = $"Integrity: {res.Verified} OK, {res.Missing} missing, {res.SizeMismatch} mismatch";
+        MessageBox.Show(msg, "Backup Integrity Check", MessageBoxButton.OK, res.Missing == 0 && res.SizeMismatch == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+    }
+
+    private async void BtnExportMigrationHtml_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installedApps.Count == 0) _installedApps = await MigrationAndSpaceService.GetInstalledAppsAsync();
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "HTML Report (*.html)|*.html", FileName = $"migration_checklist_{DateTime.Now:yyyyMMdd}.html" };
+        if (dlg.ShowDialog() != true) return;
+        VaultProService.ExportMigrationChecklistHtml(dlg.FileName, _backupOptions, _installedApps, TxtBackupDest.Text.Trim());
+        try { Process.Start(new ProcessStartInfo(dlg.FileName) { UseShellExecute = true }); } catch { }
+    }
+
+    private async void BtnFindTopFolders_Click(object sender, RoutedEventArgs e)
+    {
+        TxtProgressStatus.Text = $"Analyzing heaviest subfolders in {_spaceTargetFolder}...";
+        _largeFiles = await DiskProService.GetTopFoldersAsync(_spaceTargetFolder, 20);
+        GridLargeFiles.ItemsSource = _largeFiles;
+        TxtProgressStatus.Text = $"Found top {_largeFiles.Count} heaviest folder(s).";
+    }
+
+    private async void BtnFindOrphanAppData_Click(object sender, RoutedEventArgs e)
+    {
+        if (_installedApps.Count == 0) _installedApps = await MigrationAndSpaceService.GetInstalledAppsAsync();
+        TxtProgressStatus.Text = "Scanning AppData for potential orphaned folders...";
+        _largeFiles = await DiskProService.FindOrphanedAppDataAsync(_installedApps);
+        GridLargeFiles.ItemsSource = _largeFiles;
+        TxtProgressStatus.Text = $"Found {_largeFiles.Count} potential AppData leftover folder(s). Review carefully before deleting.";
+    }
+
+    private async void BtnShredSelectedFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item || !File.Exists(item.FullPath))
+        {
+            MessageBox.Show("Select a single file (not a folder) from the table first.", "File Shredder", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        if (MessageBox.Show($"PERMANENTLY shred (overwrite with random + zeros, cannot be undone!):\n\n{item.FullPath}?", "Secure File Shredder", MessageBoxButton.YesNo, MessageBoxImage.Warning) != MessageBoxResult.Yes) return;
+        await DiskProService.ShredFileAsync(item.FullPath);
+        _largeFiles.Remove(item);
+        GridLargeFiles.Items.Refresh();
+        TxtProgressStatus.Text = $"Shredded: {item.FileName}";
+    }
+
+    private string? PromptPassword(string title)
+    {
+        string? res = null;
+        var win = new Window { Title = title, Width = 340, Height = 155, ResizeMode = ResizeMode.NoResize, WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this, Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A)) };
+        var sp = new StackPanel { Margin = new Thickness(16) };
+        var pb = new System.Windows.Controls.PasswordBox { FontSize = 13, Padding = new Thickness(6), Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)), Foreground = System.Windows.Media.Brushes.White };
+        var ok = new System.Windows.Controls.Button { Content = "OK", IsDefault = true, Margin = new Thickness(0, 12, 0, 0), Padding = new Thickness(12, 5, 12, 5), HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        ok.Click += (_, _) => { res = pb.Password; win.DialogResult = true; };
+        sp.Children.Add(pb); sp.Children.Add(ok);
+        win.Content = sp;
+        return win.ShowDialog() == true ? res : null;
     }
 
     // THEME

@@ -73,6 +73,7 @@
                                 <Button x:Name="BtnSelectSafe" Content="Select Safe" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectSafe_Click" />
                                 <Button x:Name="BtnSelectAllClean" Content="Select All" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSelectAllClean_Click" />
                                 <Button x:Name="BtnClearClean" Content="Clear Selection" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnClearClean_Click" />
+                                <Button x:Name="BtnOldInstallers" Content="📦 Instalatory >30d" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanOldInstallers_Click" />
                                 <Button x:Name="BtnDismCleanup" Content="DISM Cleanup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDismCleanup_Click" ToolTip="Run DISM /StartComponentCleanup as Administrator" />
                             </WrapPanel>
                             <TextBlock x:Name="TxtCleanerSummary" Text="Check categories below and click Scan System. Safe items are pre-selected; Caution/Admin items require your choice." FontSize="12" Foreground="{DynamicResource TextSecondary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
@@ -144,6 +145,7 @@
                                 <Button x:Name="BtnQuickDocuments" Content="Documents" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,4,0" Tag="Documents" Click="BtnQuickOrgFolder_Click" />
                                 <Button Content="📂" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,6,0" Click="BtnBrowseOrgFolder_Click" />
                                 <Button x:Name="BtnPreviewOrg" Content="↻ Preview Plan" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewOrganize_Click" />
+                                <Button x:Name="BtnPhotoDates" Content="📅 YYYY/MM" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnPreviewPhotoDates_Click" ToolTip="Organize photos by EXIF Year/Month folders" />
                                 <Button x:Name="BtnUndoOrg" Content="↶ Undo Last" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnUndoOrganize_Click" />
                             </WrapPanel>
                             <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
@@ -208,19 +210,22 @@
                     </Grid.RowDefinitions>
 
                     <Border Grid.Row="0" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
-                        <DockPanel>
-                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button x:Name="BtnPickDrive" Content="📂 Pick Drive / OneDrive" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,0" Click="BtnPickBackupDest_Click" />
-                                <Button x:Name="BtnAddFolder" Content="➕ Add Folder" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,0" Click="BtnAddCustomBackupFolder_Click" />
-                                <Button x:Name="BtnRunBackup" Content="💾 Run Backup" Style="{StaticResource PrimaryButton}" Padding="10,5" Margin="0,0,5,0" Click="BtnRunBackup_Click" />
-                                <Button x:Name="BtnSaveZip" Content="🗜 Save ZIP" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,0" Click="BtnSaveBackupZip_Click" />
-                                <Button x:Name="BtnRestoreBackup" Content="↻ Restore Backup" Style="{StaticResource ActionButton}" Padding="10,5" Click="BtnRestoreBackup_Click" />
-                            </WrapPanel>
-                            <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
-                                <TextBlock x:Name="TxtDestLabel" DockPanel.Dock="Left" Text="DESTINATION:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                                <TextBox x:Name="TxtBackupDest" Style="{StaticResource SearchFieldStyle}" MinWidth="180" />
+                        <StackPanel>
+                            <DockPanel Margin="0,0,0,7">
+                                <TextBlock x:Name="TxtDestLabel" DockPanel.Dock="Left" Text="DESTINATION:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                <TextBox x:Name="TxtBackupDest" Style="{StaticResource SearchFieldStyle}" MinWidth="200" />
                             </DockPanel>
-                        </DockPanel>
+                            <WrapPanel VerticalAlignment="Center">
+                                <Button x:Name="BtnPickDrive" Content="📂 Pick Drive / OneDrive" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPickBackupDest_Click" />
+                                <Button x:Name="BtnAddFolder" Content="➕ Add Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnAddCustomBackupFolder_Click" />
+                                <Button x:Name="BtnRunBackup" Content="💾 Run Backup" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnRunBackup_Click" />
+                                <Button x:Name="BtnSaveZip" Content="🗜 Save ZIP" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSaveBackupZip_Click" />
+                                <Button x:Name="BtnEncryptBackup" Content="🔐 AES-256" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnEncryptBackup_Click" ToolTip="Encrypt any ZIP backup archive with AES-256 password (.tvenc)" />
+                                <Button x:Name="BtnVerifyBackup" Content="✓ Weryfikuj" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnVerifyBackup_Click" ToolTip="Verify backup integrity against manifest.csv" />
+                                <Button x:Name="BtnMigrationHtml" Content="📄 Raport HTML" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportMigrationHtml_Click" />
+                                <Button x:Name="BtnRestoreBackup" Content="↻ Restore Backup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnRestoreBackup_Click" />
+                            </WrapPanel>
+                        </StackPanel>
                     </Border>
 
                     <Border Grid.Row="1" Style="{StaticResource CardStyle}" Margin="0,0,0,8">
@@ -249,8 +254,9 @@
                         <DockPanel>
                             <Button x:Name="BtnOpenDest" DockPanel.Dock="Right" Content="📂 Open Destination" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnOpenBackupDest_Click" />
                             <WrapPanel VerticalAlignment="Center">
-                                <CheckBox x:Name="ChkIncludeBookmarks" Content="Also back up browser bookmarks (Chrome, Edge, Brave — JSON)" IsChecked="True" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,18,0" />
-                                <CheckBox x:Name="ChkIncremental" Content="Incremental (skip unchanged)" IsChecked="True" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" />
+                                <CheckBox x:Name="ChkIncludeBookmarks" Content="Also back up browser bookmarks (Chrome, Edge, Brave — JSON)" IsChecked="True" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <CheckBox x:Name="ChkIncremental" Content="Incremental (skip unchanged)" IsChecked="True" Foreground="{DynamicResource AccentGreen}" VerticalAlignment="Center" Margin="0,0,14,0" />
+                                <CheckBox x:Name="ChkExcludeJunk" Content="Wyklucz node_modules/bin/obj/.git/*.tmp" IsChecked="True" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" />
                             </WrapPanel>
                         </DockPanel>
                     </Border>
@@ -300,22 +306,25 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+                            <StackPanel Grid.Row="0" Margin="0,0,0,7">
+                                <TextBlock x:Name="TxtSpaceHeader" Text="Largest Files Analyzer (Top 50 Space Hogs)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,5" />
+                                <WrapPanel VerticalAlignment="Center">
                                     <Button x:Name="BtnPickSpace" Content="📂 Pick Folder/Drive" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPickSpaceFolder_Click" />
                                     <Button x:Name="BtnFindTop50" Content="↻ Find Top 50" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindLargest_Click" />
+                                    <Button x:Name="BtnTopFolders" Content="📁 Top Foldery" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindTopFolders_Click" />
+                                    <Button x:Name="BtnOrphanAppData" Content="🧩 Resztki AppData" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindOrphanAppData_Click" />
+                                    <Button x:Name="BtnShredFile" Content="🔥 Niszczarka" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShredSelectedFile_Click" />
                                     <Button x:Name="BtnOpenLarge" Content="Open Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenLargeFile_Click" />
                                     <Button x:Name="BtnCleanEmpty" Content="🧹 Empty Dirs" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanEmptyDirs_Click" />
                                     <Button x:Name="BtnCleanLnk" Content="🔗 Broken .lnk" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCleanBrokenShortcuts_Click" />
                                 </WrapPanel>
-                                <TextBlock x:Name="TxtSpaceHeader" Text="Largest Files Analyzer (Top 50 Space Hogs)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
-                            </DockPanel>
+                            </StackPanel>
                             <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="240" />
-                                    <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="75" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="78" />
                                     <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="95" />
-                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="96" />
+                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="116" />
                                     <DataGridTextColumn Header="Full Path" Binding="{Binding FullPath}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
