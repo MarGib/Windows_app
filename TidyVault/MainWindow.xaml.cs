@@ -290,6 +290,10 @@ public partial class MainWindow : Window
         TxtDupFolderLabel.Text = LocalizationService.T("LblFolder");
         BtnBrowseDup.Content = LocalizationService.T("Browse");
         BtnFindDupes.Content = LocalizationService.T("FindDupes");
+        BtnFindDupesEverywhere.Content = pl ? "🌍 Wszędzie" : "🌍 Everywhere";
+        BtnFindDupesEverywhere.ToolTip = pl
+            ? "Skanuje wszystkie lokalne dyski w poszukiwaniu duplikatów (bezpiecznie pomija Windows, Program Files, AppData, node_modules, .git)"
+            : "Scan all local drives for duplicates (safely skips Windows, Program Files, AppData, node_modules, .git)";
         BtnSimilarPhotos.Content = LocalizationService.T("SimilarPhotos");
         BtnMoveDupesRecycle.Content = LocalizationService.T("MoveToRecycle");
         TxtOrgTargetLabel.Text = LocalizationService.T("LblTarget");
@@ -636,6 +640,28 @@ public partial class MainWindow : Window
     }
 
     private async void BtnFindDuplicates_Click(object sender, RoutedEventArgs e) => await RunFindDuplicatesAsync(TxtDupFolder.Text.Trim());
+
+    private async void BtnFindDuplicatesEverywhere_Click(object sender, RoutedEventArgs e)
+    {
+        bool pl = LocalizationService.CurrentCode == "pl";
+        var drives = string.Join(", ", DriveInfo.GetDrives().Where(d => d.IsReady && d.DriveType == DriveType.Fixed).Select(d => d.Name));
+        if (MessageBox.Show(
+            pl ? $"Przeskanować wszystkie dyski lokalne ({drives}) w poszukiwaniu duplikatów?\n\nFoldery systemowe (Windows, Program Files, AppData, node_modules, .git) zostaną bezpiecznie pominięte. Możesz przerwać skan w dowolnej chwili przyciskiem 'Anuluj' (lub Esc)."
+               : $"Scan all local fixed drives ({drives}) for duplicates?\n\nSystem folders (Windows, Program Files, AppData, node_modules, .git) are safely skipped. You can stop anytime with 'Cancel' (or Esc).",
+            pl ? "Szukaj duplikatów wszędzie" : "Find Duplicates Everywhere",
+            MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        var ct = BeginOp();
+        try
+        {
+            TxtDupFolder.Text = pl ? $"Wszystkie dyski ({drives})" : $"All local drives ({drives})";
+            _duplicates = await DuplicateFinderService.FindDuplicatesEverywhereAsync(1024, CreateProgress(), ct);
+            foreach (var d in _duplicates) d.RoleText = d.IsOriginal ? (pl ? "Zachowaj (najnowszy)" : "Keep (Newest)") : (pl ? "Duplikat" : "Duplicate");
+            ApplyDupesFilter();
+            ShowToast(pl ? $"Znaleziono {_duplicates.Count(d => !d.IsOriginal)} duplikatów na wszystkich dyskach." : $"Found {_duplicates.Count(d => !d.IsOriginal)} duplicate(s) across all drives.");
+        }
+        finally { EndOp(); }
+    }
 
     private async void BtnFindSimilarPhotos_Click(object sender, RoutedEventArgs e)
     {
