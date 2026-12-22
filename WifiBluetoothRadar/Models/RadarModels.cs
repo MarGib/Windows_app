@@ -94,11 +94,12 @@ public sealed class BluetoothDeviceEntry
     public DateTime FirstSeen { get; set; } = DateTime.Now;
     public DateTime LastSeen { get; set; } = DateTime.Now;
     public int SeenCount { get; set; } = 1;
+    public string Alias { get; set; } = string.Empty;
     public string ExtraInfo { get; set; } = string.Empty;
 
     public string FirstSeenText => FirstSeen.ToString("HH:mm:ss");
     public string LastSeenText => LastSeen.ToString("HH:mm:ss");
-    public string SearchableText => $"{Name} {Address} {DeviceType} {DeviceClass} {Status} {ExtraInfo}".ToLowerInvariant();
+    public string SearchableText => $"{Name} {Alias} {Address} {DeviceType} {DeviceClass} {Status} {ExtraInfo}".ToLowerInvariant();
 }
 
 public sealed class SavedWifiProfile

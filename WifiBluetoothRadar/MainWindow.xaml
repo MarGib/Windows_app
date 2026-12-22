@@ -344,6 +344,7 @@
                                     <Button x:Name="BtnBtLive" Content="● Live" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnToggleBtLive_Click" />
                                     <Button x:Name="BtnBtScanNow" Content="↻ BT" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnBtScanNow_Click" />
                                     <Button x:Name="BtnBleScan" Content="📡 BLE / AirTags" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnScanBleBeacons_Click" ToolTip="Scan unpaired BLE beacons (Apple AirTag / Find My, Samsung SmartTag, Tile) with live RSSI &amp; distance" />
+                                    <Button Content="✎ Tag" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnTagBtDevice_Click" ToolTip="Assign custom label/note (e.g. Owner, Room)" />
                                     <Button Content="CSV" Style="{StaticResource ActionButton}" Padding="8,4" Margin="0,0,5,0" Click="BtnExportBtCsv_Click" />
                                     <Button Content="Clear" Style="{StaticResource ActionButton}" Padding="8,4" Click="BtnClearBtLog_Click" />
                                 </WrapPanel>
@@ -355,8 +356,9 @@
 
                             <DataGrid x:Name="GridBluetooth" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="195" MinWidth="130" />
-                                    <DataGridTextColumn Header="Address (MAC)" Binding="{Binding Address}" Width="138" MinWidth="115" />
+                                    <DataGridTextColumn Header="Device Name" Binding="{Binding Name}" Width="180" MinWidth="120" />
+                                    <DataGridTextColumn Header="Alias / Tag" Binding="{Binding Alias}" Width="125" />
+                                    <DataGridTextColumn Header="Address (MAC)" Binding="{Binding Address}" Width="134" MinWidth="115" />
                                     <DataGridTextColumn Header="Type" Binding="{Binding DeviceType}" Width="92" />
                                     <DataGridTextColumn Header="Class / Tag" Binding="{Binding DeviceClass}" Width="146" />
                                     <DataGridTextColumn Header="RSSI / Dist." Binding="{Binding RssiDisplay}" Width="118" />
@@ -409,6 +411,7 @@
                                 <Button Content="↻ Full Pro Audit" Style="{StaticResource PrimaryButton}" Padding="10,5" Margin="0,0,5,3" Click="BtnRunSecurityAudit_Click" />
                                 <Button Content="🔐 Gen PW" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnGenPassword_Click" ToolTip="Generate strong 20-char password" />
                                 <Button Content="✓ Trust MAC" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnTrustLanDevice_Click" ToolTip="Add selected LAN device to trusted whitelist" />
+                                <Button Content="✎ Tag" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnTagLanDevice_Click" ToolTip="Assign custom label/note to selected LAN device" />
                                 <Button Content="📄 Report" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,5,3" Click="BtnExportSecurityReport_Click" />
                                 <Button Content="↻ LAN" Style="{StaticResource ActionButton}" Padding="9,5" Margin="0,0,0,3" Click="BtnRefreshLanArp_Click" />
                             </WrapPanel>
@@ -451,9 +454,10 @@
                             <TextBlock x:Name="TxtLanHeader" Grid.Row="0" Text="Local Network Devices (ARP Neighbor Table)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,4" />
                             <DataGrid x:Name="GridLanDevices" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="IP Address" Binding="{Binding IpAddress}" Width="140" />
-                                    <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="155" />
-                                    <DataGridTextColumn Header="Vendor (OUI)" Binding="{Binding Vendor}" Width="220" />
+                                    <DataGridTextColumn Header="IP Address" Binding="{Binding IpAddress}" Width="132" />
+                                    <DataGridTextColumn Header="MAC Address" Binding="{Binding MacAddress}" Width="148" />
+                                    <DataGridTextColumn Header="Alias / Tag" Binding="{Binding Alias}" Width="170" />
+                                    <DataGridTextColumn Header="Vendor (OUI)" Binding="{Binding Vendor}" Width="195" />
                                     <DataGridTextColumn Header="Type" Binding="{Binding Type}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
