@@ -1,0 +1,376 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using System.Windows.Navigation;
+using System.Windows.Threading;
+using TidyVault.Models;
+using TidyVault.Services;
+using Color = System.Windows.Media.Color;
+using FolderBrowserDialog = System.Windows.Forms.FolderBrowserDialog;
+using MessageBox = System.Windows.MessageBox;
+
+namespace TidyVault;
+
+public partial class MainWindow : Window
+{
+    private List<CleanCategoryItem> _cleanItems = new();
+    private List<DuplicateFileItem> _duplicates = new();
+    private List<OrganizePlanItem> _orgPlan = new();
+    private List<SmartRenameItem> _renamePlan = new();
+    private List<BackupFolderOption> _backupOptions = new();
+    private bool _isLightTheme;
+
+    private static string SettingsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+        "TidyVault", "settings.ini");
+
+    public MainWindow()
+    {
+        InitializeComponent();
+
+        CmbLanguage.ItemsSource = LocalizationService.SupportedLanguages;
+        CmbLanguage.SelectedValuePath = "Code";
+        CmbLanguage.SelectedValue = LocalizationService.CurrentCode;
+        ApplyLanguage();
+        LocalizationService.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
+
+        var work = SystemParameters.WorkArea;
+        if (Width > work.Width - 20) Width = Math.Max(MinWidth, work.Width - 20);
+        if (Height > work.Height - 20) Height = Math.Max(MinHeight, work.Height - 20);
+
+        LoadThemePreference();
+
+        _cleanItems = CleanerService.BuildDefaultCategories();
+        GridCleaner.ItemsSource = _cleanItems;
+
+        string userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+        TxtDupFolder.Text = Path.Combine(userProfile, "Downloads");
+        TxtOrgFolder.Text = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+        TxtBackupDest.Text = BackupVaultService.DetectDefaultBackupDestination();
+
+        _backupOptions = BackupVaultService.GetDefaultFolders();
+        GridBackupFolders.ItemsSource = _backupOptions;
+
+        Loaded += async (_, _) =>
+        {
+            await ScanCleanerAsync();
+
+            var args = Environment.GetCommandLineArgs();
+            int capIdx = Array.IndexOf(args, "--capture-screenshots");
+            if (capIdx >= 0 && capIdx + 1 < args.Length)
+                await CaptureScreenshotsAsync(args[capIdx + 1]);
+        };
+    }
+
+    private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (CmbLanguage.SelectedValue is string code) LocalizationService.SetLanguage(code);
+    }
+
+    private void ApplyLanguage()
+    {
+        TabCleaner.Header = LocalizationService.T("TabCleaner");
+        TabDupes.Header = LocalizationService.T("TabDupes");
+        TabOrganizer.Header = LocalizationService.T("TabOrganizer");
+        TabBackup.Header = LocalizationService.T("TabBackup");
+        BtnScanHeader.Content = LocalizationService.T("ScanJunk");
+        BtnCleanHeader.Content = LocalizationService.T("CleanNow");
+        RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
+    }
+
+    private IProgress<(int Pct, string Status)> CreateProgress() =>
+        new Progress<(int Pct, string Status)>(p =>
+        {
+            BarProgress.Value = Math.Max(0, Math.Min(100, p.Pct));
+            TxtProgressPct.Text = $"{p.Pct}%";
+            TxtProgressStatus.Text = p.Status;
+        });
+
+    // CLEANER
+    private async Task ScanCleanerAsync()
+    {
+        BtnScanHeader.IsEnabled = false;
+        try
+        {
+            await CleanerService.ScanAsync(_cleanItems, CreateProgress());
+            GridCleaner.Items.Refresh();
+            UpdateReclaimBadge();
+            TxtTimestamp.Text = $"Scanned: {DateTime.Now:HH:mm:ss}";
+        }
+        finally { BtnScanHeader.IsEnabled = true; }
+    }
+
+    private void UpdateReclaimBadge()
+    {
+        long total = _cleanItems.Where(c => c.IsSelected).Sum(c => c.TotalBytes);
+        double mb = total / (1024.0 * 1024.0);
+        string fmt = mb >= 1024 ? $"{mb / 1024.0:0.00} GB" : $"{mb:0.0} MB";
+        TxtReclaimBadge.Text = $"Reclaimable: {fmt}";
+        TxtCleanerSummary.Text = $"Selected: {fmt} across {_cleanItems.Count(c => c.IsSelected)} categories ({_cleanItems.Where(c => c.IsSelected).Sum(c => c.FileCount):N0} files).";
+    }
+
+    private async void BtnScanCleaner_Click(object sender, RoutedEventArgs e) => await ScanCleanerAsync();
+
+    private async void BtnCleanSelected_Click(object sender, RoutedEventArgs e)
+    {
+        var selected = _cleanItems.Where(c => c.IsSelected).ToList();
+        if (selected.Count == 0) { MessageBox.Show("Select at least one category to clean.", "TidyVault", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        bool hasRisky = selected.Any(c => c.RiskLevel != "Safe");
+        string msg = hasRisky
+            ? $"Clean {selected.Count} selected categories (includes Caution/Admin items such as Recycle Bin / Prefetch / Windows Update)?"
+            : $"Clean {selected.Count} selected Safe cache/temp categories?";
+        if (MessageBox.Show(msg, "Confirm Cleaning", MessageBoxButton.YesNo, hasRisky ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        BtnCleanHeader.IsEnabled = false;
+        try
+        {
+            var res = await CleanerService.CleanAsync(selected, CreateProgress());
+            GridCleaner.Items.Refresh();
+            UpdateReclaimBadge();
+            MessageBox.Show($"Deleted {res.DeletedFiles:N0} file(s)\nFreed {res.FreedBytes / (1024.0 * 1024.0):0.0} MB\nSkipped (in use/protected): {res.SkippedFiles:N0}", "Cleaning Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        finally { BtnCleanHeader.IsEnabled = true; }
+    }
+
+    private void BtnSelectSafe_Click(object sender, RoutedEventArgs e) { foreach (var c in _cleanItems) c.IsSelected = c.RiskLevel == "Safe"; GridCleaner.Items.Refresh(); UpdateReclaimBadge(); }
+    private void BtnSelectAllClean_Click(object sender, RoutedEventArgs e) { foreach (var c in _cleanItems) c.IsSelected = true; GridCleaner.Items.Refresh(); UpdateReclaimBadge(); }
+    private void BtnClearClean_Click(object sender, RoutedEventArgs e) { foreach (var c in _cleanItems) c.IsSelected = false; GridCleaner.Items.Refresh(); UpdateReclaimBadge(); }
+
+    // DUPLICATES
+    private void BtnBrowseDupFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { SelectedPath = TxtDupFolder.Text };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) TxtDupFolder.Text = dlg.SelectedPath;
+    }
+
+    private async void BtnFindDuplicates_Click(object sender, RoutedEventArgs e)
+    {
+        _duplicates = await DuplicateFinderService.FindDuplicatesAsync(TxtDupFolder.Text.Trim(), 1024, CreateProgress());
+        GridDuplicates.ItemsSource = _duplicates;
+    }
+
+    private void BtnDeleteDuplicates_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = _duplicates.Where(d => d.IsSelected).ToList();
+        if (sel.Count == 0) { MessageBox.Show("No duplicate files selected.", "Duplicates", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        if (MessageBox.Show($"Move {sel.Count} selected duplicate file(s) to the Recycle Bin?", "Confirm Move", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        var res = DuplicateFinderService.MoveToRecycleBin(sel);
+        _duplicates = _duplicates.Where(d => File.Exists(d.FullPath)).ToList();
+        GridDuplicates.ItemsSource = _duplicates;
+        MessageBox.Show($"Moved {res.Deleted} file(s) to Recycle Bin ({res.FreedBytes / (1024.0 * 1024.0):0.0} MB).", "Duplicates Cleaned", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    // SMART ORGANIZER
+    private void BtnQuickOrgFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is System.Windows.Controls.Button b && b.Tag is string tag)
+        {
+            string user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
+            TxtOrgFolder.Text = tag switch
+            {
+                "Desktop" => Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                "Downloads" => Path.Combine(user, "Downloads"),
+                _ => Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+            };
+            PreviewOrganize();
+        }
+    }
+
+    private void BtnBrowseOrgFolder_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { SelectedPath = TxtOrgFolder.Text };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) { TxtOrgFolder.Text = dlg.SelectedPath; PreviewOrganize(); }
+    }
+
+    private void PreviewOrganize()
+    {
+        string folder = TxtOrgFolder.Text.Trim();
+        _orgPlan = SmartOrganizerService.BuildOrganizePlan(folder);
+        _renamePlan = SmartOrganizerService.BuildSmartRenamePlan(folder);
+        GridOrganize.ItemsSource = _orgPlan;
+        GridRename.ItemsSource = _renamePlan;
+        TxtProgressStatus.Text = $"Preview: {_orgPlan.Count} file(s) to sort, {_renamePlan.Count} generic name(s) suggested for rename.";
+        BarProgress.Value = 100;
+        TxtProgressPct.Text = "100%";
+    }
+
+    private void BtnPreviewOrganize_Click(object sender, RoutedEventArgs e) => PreviewOrganize();
+
+    private void BtnApplyOrganize_Click(object sender, RoutedEventArgs e)
+    {
+        int moved = SmartOrganizerService.ApplyOrganizePlan(_orgPlan);
+        MessageBox.Show($"Organized {moved} file(s) into category folders.\n(You can click 'Undo Last' anytime to revert.)", "Smart Organizer", MessageBoxButton.OK, MessageBoxImage.Information);
+        PreviewOrganize();
+    }
+
+    private void BtnApplySmartRename_Click(object sender, RoutedEventArgs e)
+    {
+        int renamed = SmartOrganizerService.ApplySmartRenames(_renamePlan);
+        MessageBox.Show($"Renamed {renamed} file(s) based on file content / EXIF metadata.", "Smart Rename", MessageBoxButton.OK, MessageBoxImage.Information);
+        PreviewOrganize();
+    }
+
+    private void BtnUndoOrganize_Click(object sender, RoutedEventArgs e)
+    {
+        int restored = SmartOrganizerService.UndoLastAction();
+        MessageBox.Show(restored > 0 ? $"Restored {restored} file(s) to their original locations." : "No undo journal found.", "Undo", MessageBoxButton.OK, MessageBoxImage.Information);
+        PreviewOrganize();
+    }
+
+    // BACKUP VAULT
+    private void BtnPickBackupDest_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { SelectedPath = TxtBackupDest.Text };
+        if (dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK) TxtBackupDest.Text = dlg.SelectedPath;
+    }
+
+    private async void BtnCalcBackupSizes_Click(object sender, RoutedEventArgs e)
+    {
+        TxtProgressStatus.Text = "Calculating user folder sizes...";
+        await BackupVaultService.CalculateSizesAsync(_backupOptions);
+        GridBackupFolders.Items.Refresh();
+        TxtProgressStatus.Text = $"Total selected: {_backupOptions.Where(o => o.IsSelected).Sum(o => o.TotalBytes) / (1024.0 * 1024.0):0.0} MB";
+    }
+
+    private async void BtnRunBackup_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = _backupOptions.Where(o => o.IsSelected).ToList();
+        if (sel.Count == 0) { MessageBox.Show("Select at least one folder to back up.", "Backup Vault", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var res = await BackupVaultService.RunBackupAsync(sel, TxtBackupDest.Text.Trim(), ChkIncludeBookmarks.IsChecked == true, CreateProgress());
+        MessageBox.Show($"Backed up {res.CopiedFiles:N0} file(s) ({res.CopiedBytes / (1024.0 * 1024.0):0.0} MB)\n\nSaved to:\n{res.BackupPath}", "Backup Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnRestoreBackup_Click(object sender, RoutedEventArgs e)
+    {
+        using var dlg = new FolderBrowserDialog { Description = "Select a TidyVault_Backup_* folder to restore" };
+        if (dlg.ShowDialog() != System.Windows.Forms.DialogResult.OK) return;
+        var res = await BackupVaultService.RestoreBackupAsync(dlg.SelectedPath, CreateProgress());
+        MessageBox.Show($"Restored {res.RestoredFiles:N0} file(s)\nSkipped (already existed): {res.Skipped:N0}", "Restore Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnOpenBackupDest_Click(object sender, RoutedEventArgs e)
+    {
+        string d = TxtBackupDest.Text.Trim();
+        try { Directory.CreateDirectory(d); Process.Start("explorer.exe", d); } catch { }
+    }
+
+    // THEME
+    private void BtnToggleTheme_Click(object sender, RoutedEventArgs e) => ApplyTheme(!_isLightTheme, save: true);
+
+    private void LoadThemePreference()
+    {
+        try { if (File.Exists(SettingsPath) && File.ReadAllText(SettingsPath).Contains("theme=light")) ApplyTheme(true, save: false); } catch { }
+    }
+
+    private void SaveThemePreference()
+    {
+        try { Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!); File.WriteAllText(SettingsPath, _isLightTheme ? "theme=light" : "theme=dark"); } catch { }
+    }
+
+    private void ApplyTheme(bool isLight, bool save)
+    {
+        _isLightTheme = isLight;
+        var res = System.Windows.Application.Current.Resources;
+        if (_isLightTheme)
+        {
+            res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0xF1, 0xF5, 0xF9), Color.FromRgb(0xE2, 0xE8, 0xF0), 45);
+            res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xF8, 0xFA, 0xFC), 45);
+            res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgInput"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["BgAltRow"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BgTabSelected"] = new SolidColorBrush(Color.FromRgb(0xE0, 0xF2, 0xFE));
+            res["BgTabHover"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgBadge"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["BgPopup"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
+            res["BorderSubtle"] = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1));
+            res["BorderControl"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["BorderHover"] = new SolidColorBrush(Color.FromRgb(0x3B, 0x82, 0xF6));
+            res["GridLineBrush"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
+            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x02, 0x84, 0xC7));
+            BtnToggleTheme.Content = "☾";
+        }
+        else
+        {
+            res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x08, 0x0E, 0x1C), Color.FromRgb(0x07, 0x0C, 0x17), 45);
+            res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x16, 0x21, 0x36), Color.FromRgb(0x10, 0x18, 0x29), 45);
+            res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
+            res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0x2D, 0x3B, 0x52));
+            res["BgInput"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A));
+            res["BgAltRow"] = new SolidColorBrush(Color.FromRgb(0x17, 0x22, 0x35));
+            res["BgTabSelected"] = new SolidColorBrush(Color.FromRgb(0x1B, 0x28, 0x40));
+            res["BgTabHover"] = new SolidColorBrush(Color.FromRgb(0x15, 0x20, 0x36));
+            res["BgBadge"] = new SolidColorBrush(Color.FromRgb(0x16, 0x22, 0x35));
+            res["BgPopup"] = new SolidColorBrush(Color.FromRgb(0x12, 0x1C, 0x2E));
+            res["BorderSubtle"] = new SolidColorBrush(Color.FromRgb(0x25, 0x34, 0x4E));
+            res["BorderControl"] = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55));
+            res["BorderHover"] = new SolidColorBrush(Color.FromRgb(0x3A, 0x52, 0x7A));
+            res["GridLineBrush"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x2D, 0x45));
+            res["TextPrimary"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
+            res["TextSecondary"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["TextMuted"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["AccentBlue"] = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            BtnToggleTheme.Content = "◐";
+        }
+        if (save) SaveThemePreference();
+    }
+
+    private void Hyperlink_RequestNavigate(object sender, RequestNavigateEventArgs e)
+    {
+        try { Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true }); } catch { }
+        e.Handled = true;
+    }
+
+    private async Task CaptureScreenshotsAsync(string outDir)
+    {
+        Directory.CreateDirectory(outDir);
+        await Task.Delay(350);
+        SavePng(Path.Combine(outDir, "01-cleaner.png"));
+
+        MainTabControl.SelectedIndex = 1;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "02-duplicates.png"));
+
+        MainTabControl.SelectedIndex = 2;
+        PreviewOrganize();
+        await Task.Delay(300);
+        SavePng(Path.Combine(outDir, "03-organizer.png"));
+
+        MainTabControl.SelectedIndex = 3;
+        await Task.Delay(300);
+        SavePng(Path.Combine(outDir, "04-backup-vault.png"));
+
+        bool origLight = _isLightTheme;
+        ApplyTheme(!origLight, save: false);
+        MainTabControl.SelectedIndex = 0;
+        await Task.Delay(250);
+        SavePng(Path.Combine(outDir, "05-cleaner-light.png"));
+        ApplyTheme(origLight, save: false);
+
+        System.Windows.Application.Current.Shutdown();
+    }
+
+    private void SavePng(string path)
+    {
+        UpdateLayout();
+        Dispatcher.Invoke(() => { }, DispatcherPriority.ApplicationIdle);
+        Dispatcher.Invoke(() => { }, DispatcherPriority.Render);
+        var rtb = new RenderTargetBitmap(Math.Max(1, (int)ActualWidth), Math.Max(1, (int)ActualHeight), 96, 96, PixelFormats.Pbgra32);
+        rtb.Render(this);
+        var enc = new PngBitmapEncoder();
+        enc.Frames.Add(BitmapFrame.Create(rtb));
+        using var fs = File.Create(path);
+        enc.Save(fs);
+    }
+}
