@@ -38,6 +38,9 @@ public partial class MainWindow : Window
     private bool _isLightTheme;
     private bool _showHidden;
     private bool _showPreviewPane;
+    private bool _confirmDelete = true;
+    private int _tooltipDelayMs = 1800;
+    private double _listFontSize = 12;
     private Point _dragStartPoint;
 
     private readonly List<PanelTabState> _leftTabs = new();
@@ -81,8 +84,8 @@ public partial class MainWindow : Window
 
         Loaded += async (_, _) =>
         {
-            await RefreshPanelAsync(isLeft: true);
-            await RefreshPanelAsync(isLeft: false);
+            await RefreshPanelAsync(isLeft: true, focusGrid: true);
+            await RefreshPanelAsync(isLeft: false, focusGrid: false);
             UpdateActiveBorder();
 
             var args = Environment.GetCommandLineArgs();
@@ -224,10 +227,11 @@ public partial class MainWindow : Window
         await RefreshPanelAsync(isLeft);
     }
 
-    private async Task RefreshPanelAsync(bool isLeft)
+    private async Task RefreshPanelAsync(bool isLeft, bool focusGrid = false, string? selectName = null)
     {
         var tab = isLeft ? _leftTabs[_leftTabIdx] : _rightTabs[_rightTabIdx];
         var tbPath = isLeft ? TxtLeftPath : TxtRightPath;
+        var grid = isLeft ? GridLeft : GridRight;
         tbPath.Text = tab.IsRemote ? $"{tab.RemoteSite!.Protocol.ToLowerInvariant()}://{tab.RemoteSite.Host}:{tab.RemoteSite.Port}{tab.Path}" : tab.Path;
         RenderTabs(isLeft);
         RenderBreadcrumbs(isLeft);
@@ -238,11 +242,54 @@ public partial class MainWindow : Window
             try { items = await RemoteClientService.ListFtpAsync(tab.RemoteSite, tab.Path, tab.SessionPassword); }
             catch (Exception ex) { ShowToast($"Remote error: {ex.Message}"); items = new(); }
         }
-        else items = FileSystemService.ListDirectory(tab.Path, _showHidden);
+        else items = await FileSystemService.ListDirectoryAsync(tab.Path, _showHidden);
 
         if (isLeft) _leftItems = items; else _rightItems = items;
         ApplyFilter(isLeft);
         UpdatePanelFooter(isLeft);
+
+        if (grid.Items.Count > 0)
+        {
+            int targetIdx = 0;
+            if (!string.IsNullOrEmpty(selectName))
+            {
+                for (int i = 0; i < grid.Items.Count; i++)
+                {
+                    if (grid.Items[i] is FileEntryItem fe && fe.Name.Equals(selectName, StringComparison.OrdinalIgnoreCase))
+                    { targetIdx = i; break; }
+                }
+            }
+            grid.SelectedIndex = targetIdx;
+            grid.CurrentCell = new DataGridCellInfo(grid.Items[targetIdx], grid.Columns[1]);
+            grid.ScrollIntoView(grid.Items[targetIdx]);
+        }
+        if (focusGrid)
+            FocusGridRow(grid);
+    }
+
+    private void FocusGridRow(DataGrid grid)
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Input, new Action(() =>
+        {
+            if (grid.Items.Count == 0) { grid.Focus(); return; }
+            if (grid.SelectedIndex < 0) grid.SelectedIndex = 0;
+            var item = grid.SelectedItem;
+            if (item != null) grid.ScrollIntoView(item);
+            if (grid.ItemContainerGenerator.ContainerFromIndex(grid.SelectedIndex) is DataGridRow row)
+                row.Focus();
+            else
+                grid.Focus();
+        }));
+    }
+
+    private void Row_ToolTipOpening(object sender, ToolTipEventArgs e)
+    {
+        if (sender is DataGridRow row && row.Item is FileEntryItem item)
+        {
+            ToolTipService.SetInitialShowDelay(row, _tooltipDelayMs);
+            bool pl = LocalizationService.CurrentCode == "pl";
+            row.ToolTip = FileSystemService.BuildHoverTooltip(item, pl);
+        }
     }
 
     private void ApplyFilter(bool isLeft)
@@ -439,6 +486,7 @@ public partial class MainWindow : Window
     private async Task GoUpAsync(bool isLeft)
     {
         var tab = isLeft ? _leftTabs[_leftTabIdx] : _rightTabs[_rightTabIdx];
+        string leavingName = Path.GetFileName(tab.Path.TrimEnd('\\', '/'));
         if (tab.IsRemote)
         {
             string trimmed = tab.Path.TrimEnd('/');
@@ -447,7 +495,13 @@ public partial class MainWindow : Window
             return;
         }
         var p = Directory.GetParent(tab.Path);
-        if (p != null) await NavigateAsync(isLeft, p.FullName);
+        if (p != null)
+        {
+            tab.BackStack.Push(tab.Path);
+            tab.ForwardStack.Clear();
+            tab.Path = p.FullName;
+            await RefreshPanelAsync(isLeft, focusGrid: true, selectName: leavingName);
+        }
     }
 
     private async void TxtLeftPath_KeyDown(object sender, KeyEventArgs e) { if (e.Key == Key.Enter) await NavigateAsync(true, TxtLeftPath.Text.Trim()); }
@@ -460,7 +514,15 @@ public partial class MainWindow : Window
         var grid = isLeft ? GridLeft : GridRight;
         var tab = isLeft ? _leftTabs[_leftTabIdx] : _rightTabs[_rightTabIdx];
         if (grid.SelectedItem is not FileEntryItem item) return;
-        if (item.IsDirectory) { await NavigateAsync(isLeft, item.FullPath, tab.RemoteSite, tab.SessionPassword); return; }
+        if (item.IsParentEntry) { await GoUpAsync(isLeft); return; }
+        if (item.IsDirectory)
+        {
+            tab.BackStack.Push(tab.Path);
+            tab.ForwardStack.Clear();
+            tab.Path = item.FullPath;
+            await RefreshPanelAsync(isLeft, focusGrid: true);
+            return;
+        }
         if (tab.IsRemote) { ShowToast("Use F5 Copy to download remote file."); return; }
         try { Process.Start(new ProcessStartInfo(item.FullPath) { UseShellExecute = true }); } catch { }
     }
@@ -489,10 +551,24 @@ public partial class MainWindow : Window
         if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Right) { await GoForwardAsync(_leftActive); e.Handled = true; return; }
         if (typing) return;
 
-        if (e.Key == Key.Tab) { _leftActive = !_leftActive; UpdateActiveBorder(); ActiveGrid.Focus(); e.Handled = true; }
+        if (e.Key == Key.Tab) { _leftActive = !_leftActive; UpdateActiveBorder(); FocusGridRow(ActiveGrid); e.Handled = true; }
         else if (e.Key == Key.Space) { BtnQuickLook_Click(sender, e); e.Handled = true; }
         else if (e.Key == Key.Back) { await GoUpAsync(_leftActive); e.Handled = true; }
         else if (e.Key == Key.Enter) { await OpenSelectedAsync(_leftActive); e.Handled = true; }
+        else if (e.Key == Key.Insert)
+        {
+            var g = ActiveGrid;
+            if (g.SelectedItem is FileEntryItem cur && !cur.IsParentEntry)
+            {
+                if (g.SelectedItems.Contains(cur)) g.SelectedItems.Remove(cur);
+                else g.SelectedItems.Add(cur);
+                int next = Math.Min(g.Items.Count - 1, g.SelectedIndex + 1);
+                g.SelectedIndex = next;
+                if (g.Items[next] != null) g.ScrollIntoView(g.Items[next]);
+                FocusGridRow(g);
+            }
+            e.Handled = true;
+        }
         else if (e.Key == Key.Delete) { BtnF8Delete_Click(sender, e); e.Handled = true; }
     }
 
@@ -606,7 +682,7 @@ public partial class MainWindow : Window
         var items = GetSelectedItems(ActiveGrid);
         if (items.Count == 0) return;
         bool permanent = Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
-        if (MessageBox.Show(permanent ? $"PERMANENTLY delete {items.Count} item(s)?" : $"Move {items.Count} item(s) to Recycle Bin?", "Delete", MessageBoxButton.YesNo, permanent ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+        if ((permanent || _confirmDelete) && MessageBox.Show(permanent ? $"PERMANENTLY delete {items.Count} item(s)?" : $"Move {items.Count} item(s) to Recycle Bin?", "Delete", MessageBoxButton.YesNo, permanent ? MessageBoxImage.Warning : MessageBoxImage.Question) != MessageBoxResult.Yes) return;
         var res = FileSystemService.DeleteItems(items, permanent);
         await RefreshPanelAsync(_leftActive);
         ShowToast($"Deleted {res.Deleted} item(s).");
@@ -724,6 +800,64 @@ public partial class MainWindow : Window
     }
     private void BtnHideQueue_Click(object sender, RoutedEventArgs e) => QueueBorder.Visibility = Visibility.Collapsed;
 
+    // TOP MENU BAR HANDLERS
+    private void TmExit_Click(object sender, RoutedEventArgs e) => Close();
+    private void TmSelectAll_Click(object sender, RoutedEventArgs e) => ActiveGrid.SelectAll();
+    private async void TmRefresh_Click(object sender, RoutedEventArgs e) => await RefreshPanelAsync(_leftActive, focusGrid: true);
+    private void TmSwitch_Click(object sender, RoutedEventArgs e) { _leftActive = !_leftActive; UpdateActiveBorder(); FocusGridRow(ActiveGrid); }
+
+    private async void BtnNewFile_Click(object sender, RoutedEventArgs e)
+    {
+        if (ActiveTab.IsRemote) return;
+        string? name = DialogsService.PromptText(this, "New File", "File name:", "notes.txt");
+        if (string.IsNullOrWhiteSpace(name)) return;
+        string p = Path.Combine(ActiveTab.Path, name!.Trim());
+        if (!File.Exists(p)) File.WriteAllText(p, "");
+        EditorService.OpenEditor(this, p);
+        await RefreshPanelAsync(_leftActive, focusGrid: true);
+    }
+
+    private async void BtnSetup_Click(object sender, RoutedEventArgs e)
+    {
+        var cfg = new DialogsService.AppSetup
+        {
+            IsLightTheme = _isLightTheme,
+            ShowHidden = _showHidden,
+            ConfirmDelete = _confirmDelete,
+            TooltipDelayMs = _tooltipDelayMs,
+            BufferSizeKb = TransferService.BufferSizeKb,
+            FontSize = _listFontSize
+        };
+        if (!DialogsService.ShowSetupDialog(this, cfg)) return;
+        _showHidden = cfg.ShowHidden;
+        _confirmDelete = cfg.ConfirmDelete;
+        _tooltipDelayMs = cfg.TooltipDelayMs;
+        TransferService.BufferSizeKb = cfg.BufferSizeKb;
+        _listFontSize = cfg.FontSize;
+        GridLeft.FontSize = _listFontSize;
+        GridRight.FontSize = _listFontSize;
+        ApplyTheme(cfg.IsLightTheme, save: true);
+        await RefreshPanelAsync(true);
+        await RefreshPanelAsync(false);
+        ShowToast(LocalizationService.CurrentCode == "pl" ? "Zapisano konfigurację." : "Configuration saved.");
+    }
+
+    private void BtnShortcutsHelp_Click(object sender, RoutedEventArgs e)
+    {
+        bool pl = LocalizationService.CurrentCode == "pl";
+        string text = pl
+            ? "Enter — otwórz folder / uruchom plik\nBackspace — katalog wyżej (zaznacza poprzedni folder)\nTab — przełącz lewy/prawy panel\nInsert — zaznacz i przejdź niżej\nSpacja — Quick Look (zdjęcia, PDF, tekst, foldery)\nF2 — zmień nazwę\nF3 — podgląd Quick Look\nF4 — edytuj plik (Shift+F4: nowy plik)\nF5 — kopiuj w tle\nF6 — przenieś w tle\nF7 — nowy folder\nF8 / Del — do Kosza (Shift+Del: trwale)\nCtrl+F — filtr na żywo\nCtrl+Shift+F — wyszukiwarka plików\nCtrl+Q — boczny podgląd na żywo\nCtrl+H — pliki ukryte\nCtrl+D — duplikuj plik\nCtrl+T — nowa karta\nAlt+← / Alt+→ — Wstecz / Dalej"
+            : "Enter — open folder / launch file\nBackspace — parent folder (re-selects previous)\nTab — switch left/right panel\nInsert — toggle selection & move down\nSpace — Quick Look (images, PDF, text, folders)\nF2 — rename\nF3 — Quick Look preview\nF4 — edit file (Shift+F4: new file)\nF5 — copy in background\nF6 — move in background\nF7 — new folder\nF8 / Del — Recycle Bin (Shift+Del: permanent)\nCtrl+F — live filter\nCtrl+Shift+F — search files\nCtrl+Q — live inline preview pane\nCtrl+H — toggle hidden files\nCtrl+D — duplicate file\nCtrl+T — new tab\nAlt+← / Alt+→ — Back / Forward";
+        MessageBox.Show(text, pl ? "Skróty klawiaturowe — NovaCommander" : "Keyboard Shortcuts — NovaCommander", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private void BtnAbout_Click(object sender, RoutedEventArgs e)
+    {
+        MessageBox.Show(
+            "NovaCommander v2.1\nPortable Dual-Pane File Manager (.NET Framework 4.8)\n\nAuthor: Mariusz Gibki (MarGib)\nGitHub: https://github.com/MarGib/Windows_app\nBlog: https://margib.blogspot.com\n\nLicense: GPL-3.0 • 100% Free & Open Source",
+            "About NovaCommander", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
     // LANGUAGE, THEME & SESSION
     private void CmbLanguage_SelectionChanged(object sender, SelectionChangedEventArgs e) { if (CmbLanguage.SelectedValue is string code) LocalizationService.SetLanguage(code); }
 
@@ -774,6 +908,52 @@ public partial class MainWindow : Window
         }
         LocMenu(MiLQuickLook, MiLEdit, MiLOpen, MiLReveal, MiLCopy, MiLMove, MiLRename, MiLDup, MiLPack, MiLHash, MiLCopyPath, MiLDelete, "➡", "➜");
         LocMenu(MiRQuickLook, MiREdit, MiROpen, MiRReveal, MiRCopy, MiRMove, MiRRename, MiRDup, MiRPack, MiRHash, MiRCopyPath, MiRDelete, "⬅", "←");
+
+        // Localize Top Menu Bar
+        TopMenuFile.Header = pl ? "_Plik" : "_File";
+        TmNewFile.Header = pl ? "Nowy plik" : "New file";
+        TmNewDir.Header = pl ? "Nowy folder" : "New folder";
+        TmEdit.Header = pl ? "Edytuj plik" : "Edit file";
+        TmQuickLook.Header = "Quick Look";
+        TmRename.Header = pl ? "Zmień nazwę" : "Rename";
+        TmDup.Header = pl ? "Duplikuj tutaj" : "Duplicate here";
+        TmPack.Header = pl ? "Spakuj do ZIP" : "Pack to ZIP";
+        TmUnpack.Header = pl ? "Rozpakuj ZIP" : "Unpack ZIP";
+        TmHash.Header = pl ? "Sumy kontrolne (SHA-256 / MD5)" : "Checksums (SHA-256 / MD5)";
+        TmDelete.Header = pl ? "Przenieś do Kosza" : "Delete to Recycle Bin";
+        TmExit.Header = pl ? "Zakończ" : "Exit";
+
+        TopMenuEdit.Header = pl ? "_Edycja" : "_Edit";
+        TmCopy.Header = pl ? "Kopiuj do drugiego panelu" : "Copy to opposite";
+        TmMove.Header = pl ? "Przenieś do drugiego panelu" : "Move to opposite";
+        TmCopyPath.Header = pl ? "Kopiuj pełną ścieżkę" : "Copy full path";
+        TmSelAll.Header = pl ? "Zaznacz wszystko" : "Select all";
+        TmMultiRename.Header = pl ? "Masowa zmiana nazw..." : "Multi-Rename tool...";
+
+        TopMenuCmd.Header = pl ? "_Polecenia" : "_Commands";
+        TmSearch.Header = pl ? "Szukaj plików..." : "Search files...";
+        TmSync.Header = pl ? "Synchronizuj katalogi..." : "Sync directories...";
+        TmCompare.Header = pl ? "Porównaj panele" : "Compare panels";
+        TmSizes.Header = pl ? "Oblicz rozmiary folderów" : "Calculate folder sizes";
+        TmTerm.Header = pl ? "Otwórz PowerShell tutaj" : "Open PowerShell here";
+
+        TopMenuView.Header = pl ? "_Widok" : "_View";
+        TmPreview.Header = pl ? "Boczny podgląd na żywo" : "Live preview pane";
+        TmHidden.Header = pl ? "Pokaż pliki ukryte" : "Show hidden files";
+        TmTheme.Header = pl ? "Przełącz motyw Dark / Light" : "Toggle Dark / Light theme";
+        TmRefresh.Header = pl ? "Odśwież aktywny panel" : "Refresh active panel";
+        TmSwitch.Header = pl ? "Przełącz panel" : "Switch panel";
+
+        TopMenuNet.Header = pl ? "_Sieć" : "_Network";
+        TmSites.Header = pl ? "Menedżer serwerów FTP / FTPS / SFTP..." : "FTP / FTPS / SFTP Site Manager...";
+
+        TopMenuOpt.Header = pl ? "_Konfiguracja" : "_Options";
+        TmSetup.Header = pl ? "Ustawienia / Konfiguracja..." : "Setup / Configuration...";
+
+        TopMenuHelp.Header = pl ? "P_omoc" : "_Help";
+        TmKeys.Header = pl ? "Skróty klawiaturowe..." : "Keyboard shortcuts...";
+        TmAbout.Header = pl ? "O programie NovaCommander..." : "About NovaCommander...";
+
         BuildDriveBar(LeftDrivesBar, true);
         BuildDriveBar(RightDrivesBar, false);
 
@@ -803,6 +983,10 @@ public partial class MainWindow : Window
             }
             if (map.TryGetValue("theme", out var th) && th == "light") ApplyTheme(true, false);
             if (map.TryGetValue("hidden", out var hd) && hd == "1") _showHidden = true;
+            if (map.TryGetValue("confirmDelete", out var cd)) _confirmDelete = cd != "0";
+            if (map.TryGetValue("tooltipDelay", out var td) && int.TryParse(td, out int ms) && ms >= 200) _tooltipDelayMs = ms;
+            if (map.TryGetValue("bufferKb", out var bk) && int.TryParse(bk, out int kb) && kb >= 64) TransferService.BufferSizeKb = kb;
+            if (map.TryGetValue("fontSize", out var fs) && double.TryParse(fs, out double fsv) && fsv >= 10 && fsv <= 18) { _listFontSize = fsv; GridLeft.FontSize = fsv; GridRight.FontSize = fsv; }
             if (map.TryGetValue("left", out var lp) && Directory.Exists(lp)) _leftTabs[0].Path = lp;
             if (map.TryGetValue("right", out var rp) && Directory.Exists(rp)) _rightTabs[0].Path = rp;
         }
@@ -817,7 +1001,11 @@ public partial class MainWindow : Window
             var lines = new List<string>
             {
                 $"theme={(_isLightTheme ? "light" : "dark")}",
-                $"hidden={(_showHidden ? "1" : "0")}"
+                $"hidden={(_showHidden ? "1" : "0")}",
+                $"confirmDelete={(_confirmDelete ? "1" : "0")}",
+                $"tooltipDelay={_tooltipDelayMs}",
+                $"bufferKb={TransferService.BufferSizeKb}",
+                $"fontSize={_listFontSize}"
             };
             if (!_leftTabs[_leftTabIdx].IsRemote) lines.Add($"left={_leftTabs[_leftTabIdx].Path}");
             if (!_rightTabs[_rightTabIdx].IsRemote) lines.Add($"right={_rightTabs[_rightTabIdx].Path}");
@@ -834,6 +1022,8 @@ public partial class MainWindow : Window
         {
             res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0xF1, 0xF5, 0xF9), Color.FromRgb(0xE2, 0xE8, 0xF0), 45);
             res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0xFF, 0xFF, 0xFF), Color.FromRgb(0xF8, 0xFA, 0xFC), 45);
+            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0xF1, 0xF5, 0xF9));
+            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xFF, 0xFF));
             res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
             res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
             res["BgInput"] = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC));
@@ -877,6 +1067,8 @@ public partial class MainWindow : Window
         {
             res["WindowBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x07, 0x0D, 0x1A), Color.FromRgb(0x07, 0x0B, 0x16), 45);
             res["CardBgGradient"] = new LinearGradientBrush(Color.FromRgb(0x14, 0x1F, 0x34), Color.FromRgb(0x0E, 0x17, 0x28), 45);
+            res["BgPrimary"] = new SolidColorBrush(Color.FromRgb(0x09, 0x0F, 0x1D));
+            res["BgCard"] = new SolidColorBrush(Color.FromRgb(0x11, 0x1A, 0x2E));
             res["BgSurface"] = new SolidColorBrush(Color.FromRgb(0x1B, 0x26, 0x3B));
             res["BgSurfaceHover"] = new SolidColorBrush(Color.FromRgb(0x28, 0x37, 0x50));
             res["BgInput"] = new SolidColorBrush(Color.FromRgb(0x0D, 0x15, 0x26));

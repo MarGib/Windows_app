@@ -12,6 +12,7 @@ namespace NovaCommander.Services;
 public static class TransferService
 {
     public static ObservableCollection<TransferJob> Jobs { get; } = new();
+    public static int BufferSizeKb { get; set; } = 256;
 
     public static Task RunLocalCopyOrMoveAsync(
         List<FileEntryItem> items,
@@ -63,7 +64,7 @@ public static class TransferService
             if (totalBytes <= 0) totalBytes = 1;
             long doneBytes = 0;
             var sw = Stopwatch.StartNew();
-            byte[] buf = new byte[1024 * 256]; // 256 KB streaming buffer
+            byte[] buf = new byte[Math.Max(64, BufferSizeKb) * 1024]; // configurable streaming buffer
 
             try
             {

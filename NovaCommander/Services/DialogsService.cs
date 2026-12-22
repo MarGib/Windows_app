@@ -10,6 +10,7 @@ using Color = System.Windows.Media.Color;
 using TextBox = System.Windows.Controls.TextBox;
 using ComboBox = System.Windows.Controls.ComboBox;
 using Button = System.Windows.Controls.Button;
+using CheckBox = System.Windows.Controls.CheckBox;
 using ListBox = System.Windows.Controls.ListBox;
 using MessageBox = System.Windows.MessageBox;
 
@@ -270,5 +271,65 @@ public static class DialogsService
         sp.Children.Add(bCopy);
         win.Content = sp;
         win.ShowDialog();
+    }
+
+    public sealed class AppSetup
+    {
+        public bool IsLightTheme { get; set; }
+        public bool ShowHidden { get; set; }
+        public bool ConfirmDelete { get; set; } = true;
+        public int TooltipDelayMs { get; set; } = 1800;
+        public int BufferSizeKb { get; set; } = 256;
+        public double FontSize { get; set; } = 12;
+    }
+
+    public static bool ShowSetupDialog(Window owner, AppSetup cfg)
+    {
+        bool pl = LocalizationService.CurrentCode == "pl";
+        var win = new Window
+        {
+            Title = pl ? "Konfiguracja — NovaCommander" : "Setup / Options — NovaCommander",
+            Width = 440, Height = 365, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = owner,
+            Background = (System.Windows.Media.Brush)owner.FindResource("BgPopup")
+        };
+        var sp = new StackPanel { Margin = new Thickness(18) };
+        var chkLight = new CheckBox { Content = pl ? "Jasny motyw (Light Mode)" : "Light Theme", IsChecked = cfg.IsLightTheme, Foreground = (System.Windows.Media.Brush)owner.FindResource("TextPrimary"), Margin = new Thickness(0, 0, 0, 8) };
+        var chkHidden = new CheckBox { Content = pl ? "Pokazuj pliki ukryte domyślnie (Ctrl+H)" : "Show hidden files by default (Ctrl+H)", IsChecked = cfg.ShowHidden, Foreground = (System.Windows.Media.Brush)owner.FindResource("TextPrimary"), Margin = new Thickness(0, 0, 0, 8) };
+        var chkConfirm = new CheckBox { Content = pl ? "Pytaj przed przeniesieniem do Kosza" : "Confirm before moving to Recycle Bin", IsChecked = cfg.ConfirmDelete, Foreground = (System.Windows.Media.Brush)owner.FindResource("TextPrimary"), Margin = new Thickness(0, 0, 0, 12) };
+
+        sp.Children.Add(chkLight);
+        sp.Children.Add(chkHidden);
+        sp.Children.Add(chkConfirm);
+
+        sp.Children.Add(new TextBlock { Text = pl ? "Bufor kopiowania (szybkość dużych transferów):" : "Copy buffer size (large transfer speed):", Foreground = (System.Windows.Media.Brush)owner.FindResource("TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 3) });
+        var cmbBuf = new ComboBox { ItemsSource = new[] { 64, 256, 1024, 4096 }, SelectedItem = cfg.BufferSizeKb, Height = 28, Margin = new Thickness(0, 0, 0, 10) };
+        sp.Children.Add(cmbBuf);
+
+        sp.Children.Add(new TextBlock { Text = pl ? "Opóźnienie dymka podpowiedzi (ms):" : "Hover tooltip delay (ms):", Foreground = (System.Windows.Media.Brush)owner.FindResource("TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 3) });
+        var tbDelay = new TextBox { Text = cfg.TooltipDelayMs.ToString(), Style = (Style)owner.FindResource("SearchFieldStyle"), Margin = new Thickness(0, 0, 0, 10) };
+        sp.Children.Add(tbDelay);
+
+        sp.Children.Add(new TextBlock { Text = pl ? "Rozmiar czcionki listy plików:" : "File list font size:", Foreground = (System.Windows.Media.Brush)owner.FindResource("TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 3) });
+        var cmbFont = new ComboBox { ItemsSource = new double[] { 11, 11.5, 12, 13, 14 }, SelectedItem = cfg.FontSize, Height = 28 };
+        sp.Children.Add(cmbFont);
+
+        var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
+        var ok = new Button { Content = pl ? "✓ Zapisz" : "✓ Save", IsDefault = true, Style = (Style)owner.FindResource("PrimaryButton"), Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(0, 0, 6, 0) };
+        var cancel = new Button { Content = pl ? "Anuluj" : "Cancel", IsCancel = true, Style = (Style)owner.FindResource("ActionButton"), Padding = new Thickness(12, 5, 12, 5) };
+        ok.Click += (_, _) =>
+        {
+            cfg.IsLightTheme = chkLight.IsChecked == true;
+            cfg.ShowHidden = chkHidden.IsChecked == true;
+            cfg.ConfirmDelete = chkConfirm.IsChecked == true;
+            if (cmbBuf.SelectedItem is int kb) cfg.BufferSizeKb = kb;
+            if (int.TryParse(tbDelay.Text, out int ms) && ms >= 200 && ms <= 10000) cfg.TooltipDelayMs = ms;
+            if (cmbFont.SelectedItem is double fs) cfg.FontSize = fs;
+            win.DialogResult = true;
+        };
+        row.Children.Add(ok); row.Children.Add(cancel);
+        sp.Children.Add(row);
+        win.Content = sp;
+        return win.ShowDialog() == true;
     }
 }

@@ -13,6 +13,29 @@ namespace NovaCommander.Services;
 
 public static class FileSystemService
 {
+    public static Task<List<FileEntryItem>> ListDirectoryAsync(string path, bool showHidden = false)
+        => Task.Run(() => ListDirectory(path, showHidden));
+
+    public static string BuildHoverTooltip(FileEntryItem item, bool pl)
+    {
+        if (item.IsParentEntry) return pl ? "Wróć do katalogu nadrzędnego (Backspace)" : "Go to parent folder (Backspace)";
+        if (item.IsRemote) return $"{item.Name}\n{item.FullPath}\n{item.SizeDisplay}";
+
+        if (item.IsDirectory)
+        {
+            string counts = "";
+            try
+            {
+                int dirs = Directory.GetDirectories(item.FullPath).Length;
+                int files = Directory.GetFiles(item.FullPath).Length;
+                counts = pl ? $"\nZawartość: {dirs} folderów, {files} plików" : $"\nContents: {dirs} folders, {files} files";
+            }
+            catch { }
+            return $"[{item.IconGlyph}] {item.Name}{counts}\n{(pl ? "Zmodyfikowano" : "Modified")}: {item.ModifiedDisplay}\n{item.FullPath}\n\n{(pl ? "Enter — otwórz  •  Spacja — podgląd zawartości" : "Enter — open  •  Space — inspect contents")}";
+        }
+        return $"[{item.IconGlyph}] {item.Name}\n{(pl ? "Rozmiar" : "Size")}: {item.SizeDisplay} ({item.SizeBytes:N0} B)\n{(pl ? "Zmodyfikowano" : "Modified")}: {item.ModifiedDisplay}\n{(pl ? "Atrybuty" : "Attributes")}: {item.AttributesText}\n{item.FullPath}\n\n{(pl ? "Spacja — Quick Look  •  F4 — edytuj" : "Space — Quick Look  •  F4 — edit")}";
+    }
+
     public static List<FileEntryItem> ListDirectory(string path, bool showHidden = false)
     {
         var list = new List<FileEntryItem>();
