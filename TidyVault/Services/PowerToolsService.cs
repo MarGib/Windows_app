@@ -175,54 +175,157 @@ public static class PowerToolsService
         return list;
     }
 
-    // #6 Quick Preview Window (Image or text snippet)
+    // #6 macOS-style Quick Look Window (Space/Esc closes; supports Images, PDF, Text & metadata)
     public static void ShowQuickPreview(Window owner, string path)
     {
         if (!File.Exists(path)) return;
-        string ext = Path.GetExtension(path).ToLowerInvariant();
+        bool pl = LocalizationService.CurrentCode == "pl";
+        var fi = new FileInfo(path);
+        string ext = fi.Extension.ToLowerInvariant();
+        string sizeText = fi.Length >= 1024L * 1024
+            ? $"{fi.Length / (1024.0 * 1024.0):0.00} MB"
+            : $"{fi.Length / 1024.0:0.0} KB";
+
         var win = new Window
         {
-            Title = $"Preview — {Path.GetFileName(path)}",
-            Width = 640, Height = 460,
+            Title = $"{fi.Name} — Quick Look",
+            Width = 820, Height = 600,
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = owner,
-            Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A))
+            Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x20))
         };
 
-        if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp" || ext == ".gif")
+        // Close immediately on Space or Esc (just like macOS Quick Look)
+        win.PreviewKeyDown += (_, e) =>
         {
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.UriSource = new Uri(path);
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.EndInit();
-            win.Content = new System.Windows.Controls.Image { Source = bmp, Stretch = Stretch.Uniform, Margin = new Thickness(12) };
+            if (e.Key == System.Windows.Input.Key.Space || e.Key == System.Windows.Input.Key.Escape)
+            {
+                e.Handled = true;
+                win.Close();
+            }
+        };
+
+        var root = new Grid();
+        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+        UIElement body;
+        string metaExtra = "";
+
+        if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".bmp" || ext == ".gif" || ext == ".tif" || ext == ".tiff" || ext == ".ico")
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.UriSource = new Uri(path);
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.EndInit();
+                metaExtra = $" • {bmp.PixelWidth}×{bmp.PixelHeight} px";
+                body = new System.Windows.Controls.Image { Source = bmp, Stretch = Stretch.Uniform, Margin = new Thickness(12) };
+            }
+            catch
+            {
+                body = BuildFallbackCard(fi, sizeText, pl);
+            }
         }
-        else if (ext == ".txt" || ext == ".md" || ext == ".csv" || ext == ".json" || ext == ".xml" || ext == ".log")
+        else if (ext == ".pdf")
         {
-            string snippet = File.ReadAllText(path, Encoding.UTF8);
-            if (snippet.Length > 4000) snippet = snippet.Substring(0, 4000) + "\n... (truncated)";
-            win.Content = new System.Windows.Controls.TextBox
+            try
+            {
+                var wb = new System.Windows.Controls.WebBrowser();
+                wb.Navigate(new Uri(path));
+                win.Closed += (_, _) => { try { wb.Dispose(); } catch { } };
+                body = wb;
+            }
+            catch
+            {
+                body = BuildFallbackCard(fi, sizeText, pl);
+            }
+        }
+        else if (ext == ".txt" || ext == ".md" || ext == ".csv" || ext == ".json" || ext == ".xml" || ext == ".log" || ext == ".ini" || ext == ".cs" || ext == ".py" || ext == ".js" || ext == ".html" || ext == ".css" || ext == ".bat" || ext == ".ps1")
+        {
+            string snippet;
+            try
+            {
+                snippet = File.ReadAllText(path, Encoding.UTF8);
+                if (snippet.Length > 12000) snippet = snippet.Substring(0, 12000) + "\n... (truncated)";
+            }
+            catch (Exception ex) { snippet = ex.Message; }
+            body = new System.Windows.Controls.TextBox
             {
                 Text = snippet, IsReadOnly = true, TextWrapping = TextWrapping.Wrap,
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-                Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
+                Background = new SolidColorBrush(Color.FromRgb(0x13, 0x1C, 0x2E)),
                 Foreground = System.Windows.Media.Brushes.White,
-                Padding = new Thickness(12), FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12
+                BorderThickness = new Thickness(0),
+                Padding = new Thickness(14), FontFamily = new System.Windows.Media.FontFamily("Consolas"), FontSize = 12.5
             };
         }
         else
         {
-            var fi = new FileInfo(path);
-            win.Width = 420; win.Height = 200;
-            win.Content = new TextBlock
-            {
-                Text = $"File: {fi.Name}\nSize: {fi.Length / 1024.0:0.0} KB\nModified: {fi.LastWriteTime:yyyy-MM-dd HH:mm:ss}\nPath: {fi.FullName}",
-                Foreground = System.Windows.Media.Brushes.White, Margin = new Thickness(18), TextWrapping = TextWrapping.Wrap, FontSize = 13
-            };
+            win.Width = 520; win.Height = 250;
+            body = BuildFallbackCard(fi, sizeText, pl);
         }
+
+        Grid.SetRow(body, 0);
+        root.Children.Add(body);
+
+        // Bottom macOS-style bar with info & quick actions
+        var bar = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0x13, 0x1C, 0x2E)),
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x25, 0x34, 0x4E)),
+            BorderThickness = new Thickness(0, 1, 0, 0),
+            Padding = new Thickness(14, 8, 14, 8)
+        };
+        var dock = new DockPanel();
+        var btns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal };
+        var btnReveal = new System.Windows.Controls.Button
+        {
+            Content = pl ? "📂 Pokaż w folderze" : "📂 Reveal in Explorer",
+            Padding = new Thickness(10, 4, 10, 4),
+            Margin = new Thickness(0, 0, 6, 0),
+            Cursor = System.Windows.Input.Cursors.Hand
+        };
+        btnReveal.Click += (_, _) => { try { System.Diagnostics.Process.Start("explorer.exe", $"/select,\"{path}\""); } catch { } };
+        var btnOpen = new System.Windows.Controls.Button
+        {
+            Content = pl ? "↗ Otwórz w aplikacji" : "↗ Open with default app",
+            Padding = new Thickness(10, 4, 10, 4),
+            Cursor = System.Windows.Input.Cursors.Hand
+        };
+        btnOpen.Click += (_, _) => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(path) { UseShellExecute = true }); } catch { } };
+        btns.Children.Add(btnReveal);
+        btns.Children.Add(btnOpen);
+        DockPanel.SetDock(btns, Dock.Right);
+        dock.Children.Add(btns);
+
+        dock.Children.Add(new TextBlock
+        {
+            Text = $"{sizeText}{metaExtra}  •  {fi.LastWriteTime:yyyy-MM-dd HH:mm}  •  {(pl ? "Spacja / Esc — zamknij" : "Space / Esc — close")}",
+            Foreground = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8)),
+            FontSize = 11.5, VerticalAlignment = VerticalAlignment.Center,
+            TextTrimming = TextTrimming.CharacterEllipsis
+        });
+        bar.Child = dock;
+        Grid.SetRow(bar, 1);
+        root.Children.Add(bar);
+
+        win.Content = root;
         win.ShowDialog();
     }
+
+    private static UIElement BuildFallbackCard(FileInfo fi, string sizeText, bool pl) =>
+        new TextBlock
+        {
+            Text = pl
+                ? $"Plik: {fi.Name}\nRozmiar: {sizeText}\nZmodyfikowano: {fi.LastWriteTime:yyyy-MM-dd HH:mm:ss}\nŚcieżka: {fi.FullName}\n\nKliknij „Otwórz w aplikacji”, aby uruchomić domyślny program."
+                : $"File: {fi.Name}\nSize: {sizeText}\nModified: {fi.LastWriteTime:yyyy-MM-dd HH:mm:ss}\nPath: {fi.FullName}\n\nClick 'Open with default app' to launch externally.",
+            Foreground = System.Windows.Media.Brushes.White,
+            Margin = new Thickness(22), TextWrapping = TextWrapping.Wrap, FontSize = 13,
+            VerticalAlignment = VerticalAlignment.Center
+        };
 
     // Guided Folder Content Inspector: lists top files, file types breakdown & direct safe actions
     public static string? ShowFolderInspector(Window owner, string path, bool pl)
@@ -287,6 +390,14 @@ public static class PowerToolsService
             WindowStartupLocation = WindowStartupLocation.CenterOwner,
             Owner = owner,
             Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A))
+        };
+        win.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Space || e.Key == System.Windows.Input.Key.Escape)
+            {
+                e.Handled = true;
+                win.Close();
+            }
         };
 
         var root = new Grid { Margin = new Thickness(14) };

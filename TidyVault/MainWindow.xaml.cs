@@ -188,22 +188,40 @@ public partial class MainWindow : Window
 
         if (typing) return;
 
-        if (e.Key == Key.Enter)
+        if (e.Key == Key.Space)
         {
-            if (MainTabControl.SelectedIndex == 1 && GridDuplicates.SelectedItem != null) { BtnPreviewDuplicate_Click(sender, e); e.Handled = true; }
-            else if (MainTabControl.SelectedIndex == 4 && GridLargeFiles.SelectedItem != null) { BtnInspectSpaceItem_Click(sender, e); e.Handled = true; }
+            if (MainTabControl.SelectedIndex == 1 && GridDuplicates.SelectedItem is DuplicateFileItem dup)
+            {
+                PowerToolsService.ShowQuickPreview(this, dup.FullPath);
+                e.Handled = true;
+            }
+            else if (MainTabControl.SelectedIndex == 2)
+            {
+                if (GridRename.IsKeyboardFocusWithin && GridRename.SelectedItem is SmartRenameItem ren)
+                {
+                    PowerToolsService.ShowQuickPreview(this, ren.FullPath);
+                    e.Handled = true;
+                }
+                else if (GridOrganize.SelectedItem is OrganizePlanItem org)
+                {
+                    PowerToolsService.ShowQuickPreview(this, org.SourcePath);
+                    e.Handled = true;
+                }
+            }
+            else if (MainTabControl.SelectedIndex == 4 && GridLargeFiles.SelectedItem != null)
+            {
+                BtnInspectSpaceItem_Click(sender, e);
+                e.Handled = true;
+            }
+            else if (MainTabControl.SelectedIndex == 0 && GridCleaner.SelectedItem is CleanCategoryItem c)
+            {
+                c.IsSelected = !c.IsSelected; GridCleaner.Items.Refresh(); UpdateReclaimBadge(); e.Handled = true;
+            }
         }
         else if (e.Key == Key.Delete)
         {
             if (MainTabControl.SelectedIndex == 1 && GridDuplicates.SelectedItem != null) { BtnDeleteDuplicates_Click(sender, e); e.Handled = true; }
             else if (MainTabControl.SelectedIndex == 4 && GridLargeFiles.SelectedItem != null) { BtnRecycleSpaceItem_Click(sender, e); e.Handled = true; }
-        }
-        else if (e.Key == Key.Space)
-        {
-            if (MainTabControl.SelectedIndex == 0 && GridCleaner.SelectedItem is CleanCategoryItem c)
-            {
-                c.IsSelected = !c.IsSelected; GridCleaner.Items.Refresh(); UpdateReclaimBadge(); e.Handled = true;
-            }
         }
     }
 
