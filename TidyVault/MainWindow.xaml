@@ -329,6 +329,7 @@
                                     <Button x:Name="BtnTopFolders" Content="📁 Top Foldery" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindTopFolders_Click" />
                                     <Button x:Name="BtnOrphanAppData" Content="🧩 Resztki AppData" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindOrphanAppData_Click" />
                                     <Button x:Name="BtnShredFile" Content="🔥 Niszczarka" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShredSelectedFile_Click" />
+                                    <Button x:Name="BtnInspectSpace" Content="👁 Zawartość" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnInspectSpaceItem_Click" ToolTip="Podgląd plików i typów danych w środku folderu" />
                                     <Button x:Name="BtnRecycleSpaceItem" Content="🗑 Do Kosza" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRecycleSpaceItem_Click" />
                                     <Button x:Name="BtnGoogleSpaceItem" Content="🔍 Co to jest?" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnGoogleSpaceItem_Click" />
                                     <Button x:Name="BtnOpenLarge" Content="Open Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenLargeFile_Click" />
@@ -336,7 +337,19 @@
                                     <Button x:Name="BtnCleanLnk" Content="🔗 Broken .lnk" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCleanBrokenShortcuts_Click" />
                                 </WrapPanel>
                             </StackPanel>
-                            <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged">
+                            <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged" MouseDoubleClick="GridLargeFiles_MouseDoubleClick">
+                                <DataGrid.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="👁 Podejrzyj zawartość (pliki w środku)" Click="BtnInspectSpaceItem_Click" />
+                                        <MenuItem Header="📂 Otwórz w Eksploratorze" Click="BtnOpenLargeFile_Click" />
+                                        <MenuItem Header="🔍 Co to jest? (Szukaj w Google)" Click="BtnGoogleSpaceItem_Click" />
+                                        <MenuItem Header="📋 Kopiuj pełną ścieżkę" Click="BtnCopySpacePath_Click" />
+                                        <Separator />
+                                        <MenuItem Header="🛡 Przenieś do Kwarantanny" Click="BtnQuarantineSpaceItem_Click" />
+                                        <MenuItem Header="🗑 Przenieś do Kosza (bezpiecznie)" Click="BtnRecycleSpaceItem_Click" />
+                                        <MenuItem Header="🔥 Zniszcz trwale (Niszczarka)" Click="BtnShredSelectedFile_Click" />
+                                    </ContextMenu>
+                                </DataGrid.ContextMenu>
                                 <DataGrid.Columns>
                                     <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" />
                                     <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="145" />
