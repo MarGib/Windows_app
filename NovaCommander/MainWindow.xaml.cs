@@ -81,6 +81,11 @@ public partial class MainWindow : Window
         ApplyLanguage();
 
         Closing += (_, _) => SavePreferences();
+        StateChanged += (_, _) =>
+        {
+            RootFrame.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            BtnWinMax.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
+        };
 
         Loaded += async (_, _) =>
         {
@@ -547,6 +552,8 @@ public partial class MainWindow : Window
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.R) { await RefreshPanelAsync(_leftActive); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.D) { BtnDuplicateHere_Click(sender, e); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.T) { if (_leftActive) BtnLeftAddTab_Click(sender, e); else BtnRightAddTab_Click(sender, e); e.Handled = true; return; }
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.W) { await CloseActiveTabAsync(); e.Handled = true; return; }
+        if (Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.Tab) { await NextTabAsync(); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Left) { await GoBackAsync(_leftActive); e.Handled = true; return; }
         if (Keyboard.Modifiers == ModifierKeys.Alt && e.SystemKey == Key.Right) { await GoForwardAsync(_leftActive); e.Handled = true; return; }
         if (typing) return;
@@ -800,6 +807,30 @@ public partial class MainWindow : Window
     }
     private void BtnHideQueue_Click(object sender, RoutedEventArgs e) => QueueBorder.Visibility = Visibility.Collapsed;
 
+    private async Task CloseActiveTabAsync()
+    {
+        var tabs = _leftActive ? _leftTabs : _rightTabs;
+        if (tabs.Count <= 1) return;
+        int idx = _leftActive ? _leftTabIdx : _rightTabIdx;
+        tabs.RemoveAt(idx);
+        if (_leftActive) _leftTabIdx = Math.Max(0, Math.Min(_leftTabIdx, tabs.Count - 1));
+        else _rightTabIdx = Math.Max(0, Math.Min(_rightTabIdx, tabs.Count - 1));
+        await RefreshPanelAsync(_leftActive, focusGrid: true);
+    }
+
+    private async Task NextTabAsync()
+    {
+        var tabs = _leftActive ? _leftTabs : _rightTabs;
+        if (tabs.Count <= 1) return;
+        if (_leftActive) _leftTabIdx = (_leftTabIdx + 1) % tabs.Count;
+        else _rightTabIdx = (_rightTabIdx + 1) % tabs.Count;
+        await RefreshPanelAsync(_leftActive, focusGrid: true);
+    }
+
+    private void BtnWinMin_Click(object sender, RoutedEventArgs e) => WindowState = WindowState.Minimized;
+    private void BtnWinMax_Click(object sender, RoutedEventArgs e) => WindowState = WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized;
+    private void BtnWinClose_Click(object sender, RoutedEventArgs e) => Close();
+
     // TOP MENU BAR HANDLERS
     private void TmExit_Click(object sender, RoutedEventArgs e) => Close();
     private void TmSelectAll_Click(object sender, RoutedEventArgs e) => ActiveGrid.SelectAll();
@@ -865,7 +896,7 @@ public partial class MainWindow : Window
     {
         bool pl = LocalizationService.CurrentCode == "pl";
         TxtSubtitle.Text = pl ? "Dwupanelowy menedżer • Karty • Kolejka • Edytor • FTP/SFTP" : "Dual-pane manager • Tabs • Queue • Editor • FTP/SFTP";
-        TxtActiveBadge.Text = pl ? "v2.0 • Gotowy" : "v2.0 • Ready";
+        TxtActiveBadge.Text = pl ? "v2.2 • Gotowy" : "v2.2 • Ready";
         BtnSites.Content = "🌐 FTP/SFTP";
         BtnSearch.Content = pl ? "🔍 Szukaj" : "🔍 Search";
         BtnSync.Content = "⇄ Sync";
