@@ -221,6 +221,13 @@ public static class SmartOrganizerService
                 var firstLine = content.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
                     .Select(l => l.Trim().TrimStart('#', '*', '-', ' '))
                     .FirstOrDefault(l => l.Length >= 4);
+                var invoiceMatch = Regex.Match(content, @"\b(faktura|invoice|umowa|contract|paragon|receipt)\b", RegexOptions.IgnoreCase);
+                var dateMatch = Regex.Match(content, @"\b(20\d{2}[-/.]\d{2}[-/.]\d{2})\b");
+                if (invoiceMatch.Success)
+                {
+                    string docDate = dateMatch.Success ? dateMatch.Groups[1].Value.Replace('/', '-').Replace('.', '-') : fi.LastWriteTime.ToString("yyyy-MM-dd");
+                    return ($"{invoiceMatch.Groups[1].Value}_{docDate}", "Document keyword + date");
+                }
                 if (!string.IsNullOrWhiteSpace(firstLine))
                 {
                     string cut = firstLine.Length > 48 ? firstLine.Substring(0, 48).Trim() : firstLine;

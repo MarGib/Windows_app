@@ -79,13 +79,58 @@ public partial class MainWindow : Window
 
     private void ApplyLanguage()
     {
+        TxtSubtitle.Text = LocalizationService.T("Subtitle");
         TabCleaner.Header = LocalizationService.T("TabCleaner");
         TabDupes.Header = LocalizationService.T("TabDupes");
         TabOrganizer.Header = LocalizationService.T("TabOrganizer");
         TabBackup.Header = LocalizationService.T("TabBackup");
+        TabMigration.Header = LocalizationService.T("TabMigration");
         BtnScanHeader.Content = LocalizationService.T("ScanJunk");
         BtnCleanHeader.Content = LocalizationService.T("CleanNow");
+        BtnSelectSafe.Content = LocalizationService.T("SelectSafe");
+        BtnSelectAllClean.Content = LocalizationService.T("SelectAll");
+        BtnClearClean.Content = LocalizationService.T("ClearSelection");
+        BtnDismCleanup.Content = LocalizationService.T("DismCleanup");
+        TxtDupFolderLabel.Text = LocalizationService.T("LblFolder");
+        BtnBrowseDup.Content = LocalizationService.T("Browse");
+        BtnFindDupes.Content = LocalizationService.T("FindDupes");
+        BtnSimilarPhotos.Content = LocalizationService.T("SimilarPhotos");
+        BtnMoveDupesRecycle.Content = LocalizationService.T("MoveToRecycle");
+        TxtOrgTargetLabel.Text = LocalizationService.T("LblTarget");
+        BtnQuickDesktop.Content = LocalizationService.T("Desktop");
+        BtnQuickDownloads.Content = LocalizationService.T("Downloads");
+        BtnQuickDocuments.Content = LocalizationService.T("Documents");
+        BtnPreviewOrg.Content = LocalizationService.T("PreviewPlan");
+        BtnUndoOrg.Content = LocalizationService.T("UndoLast");
+        TxtOrgSortTitle.Text = LocalizationService.T("OrgSortTitle");
+        BtnApplyOrg.Content = LocalizationService.T("ApplySort");
+        TxtOrgRenameTitle.Text = LocalizationService.T("OrgRenameTitle");
+        BtnApplyRename.Content = LocalizationService.T("ApplyRename");
+        TxtDestLabel.Text = LocalizationService.T("LblDest");
+        BtnPickDrive.Content = LocalizationService.T("PickDrive");
+        BtnAddFolder.Content = LocalizationService.T("AddFolder");
+        BtnRunBackup.Content = LocalizationService.T("RunBackup");
+        BtnSaveZip.Content = LocalizationService.T("BackupZip");
+        BtnRestoreBackup.Content = LocalizationService.T("RestoreBackup");
+        TxtBackupTitle.Text = LocalizationService.T("BackupTitle");
+        BtnCalcSizes.Content = LocalizationService.T("CalcSizes");
+        ChkIncludeBookmarks.Content = LocalizationService.T("ChkBookmarks");
+        ChkIncremental.Content = LocalizationService.T("ChkIncremental");
+        BtnOpenDest.Content = LocalizationService.T("OpenDest");
+        TxtAppsHeader.Text = LocalizationService.T("AppsTitle");
+        BtnScanApps.Content = LocalizationService.T("ScanApps");
+        BtnCsvApps.Content = LocalizationService.T("CsvList");
+        BtnExportWinget.Content = LocalizationService.T("ExportWinget");
+        BtnImportWinget.Content = LocalizationService.T("ImportWinget");
+        TxtSpaceHeader.Text = LocalizationService.T("SpaceTitle");
+        BtnPickSpace.Content = LocalizationService.T("PickSpace");
+        BtnFindTop50.Content = LocalizationService.T("FindTop50");
+        BtnOpenLarge.Content = LocalizationService.T("OpenFolder");
+        BtnCleanEmpty.Content = LocalizationService.T("RemoveEmpty");
+        BtnCleanLnk.Content = LocalizationService.T("CleanLnk");
+        TxtFooterLeft.Text = LocalizationService.T("FooterTag");
         RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
+        TxtProgressStatus.Text = LocalizationService.T("Ready");
     }
 
     private IProgress<(int Pct, string Status)> CreateProgress() =>
@@ -115,7 +160,7 @@ public partial class MainWindow : Window
         long total = _cleanItems.Where(c => c.IsSelected).Sum(c => c.TotalBytes);
         double mb = total / (1024.0 * 1024.0);
         string fmt = mb >= 1024 ? $"{mb / 1024.0:0.00} GB" : $"{mb:0.0} MB";
-        TxtReclaimBadge.Text = $"Reclaimable: {fmt}";
+        TxtReclaimBadge.Text = $"{LocalizationService.T("ReclaimPrefix")}: {fmt}";
         TxtCleanerSummary.Text = $"Selected: {fmt} across {_cleanItems.Count(c => c.IsSelected)} categories ({_cleanItems.Where(c => c.IsSelected).Sum(c => c.FileCount):N0} files).";
     }
 
@@ -158,6 +203,12 @@ public partial class MainWindow : Window
     private async void BtnFindDuplicates_Click(object sender, RoutedEventArgs e)
     {
         _duplicates = await DuplicateFinderService.FindDuplicatesAsync(TxtDupFolder.Text.Trim(), 1024, CreateProgress());
+        GridDuplicates.ItemsSource = _duplicates;
+    }
+
+    private async void BtnFindSimilarPhotos_Click(object sender, RoutedEventArgs e)
+    {
+        _duplicates = await SimilarPhotosService.FindSimilarPhotosAsync(TxtDupFolder.Text.Trim(), 6, CreateProgress());
         GridDuplicates.ItemsSource = _duplicates;
     }
 
@@ -249,8 +300,29 @@ public partial class MainWindow : Window
     {
         var sel = _backupOptions.Where(o => o.IsSelected).ToList();
         if (sel.Count == 0) { MessageBox.Show("Select at least one folder to back up.", "Backup Vault", MessageBoxButton.OK, MessageBoxImage.Information); return; }
-        var res = await BackupVaultService.RunBackupAsync(sel, TxtBackupDest.Text.Trim(), ChkIncludeBookmarks.IsChecked == true, CreateProgress());
-        MessageBox.Show($"Backed up {res.CopiedFiles:N0} file(s) ({res.CopiedBytes / (1024.0 * 1024.0):0.0} MB)\n\nSaved to:\n{res.BackupPath}", "Backup Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        var res = await BackupVaultService.RunBackupAsync(sel, TxtBackupDest.Text.Trim(), ChkIncludeBookmarks.IsChecked == true, ChkIncremental.IsChecked == true, CreateProgress());
+        MessageBox.Show($"Copied: {res.CopiedFiles:N0} file(s) ({res.CopiedBytes / (1024.0 * 1024.0):0.0} MB)\nSkipped unchanged: {res.SkippedUnchanged:N0}\n\nSaved to:\n{res.BackupPath}", "Backup Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnSaveBackupZip_Click(object sender, RoutedEventArgs e)
+    {
+        var sel = _backupOptions.Where(o => o.IsSelected).ToList();
+        if (sel.Count == 0) { MessageBox.Show("Select at least one folder first.", "ZIP Backup", MessageBoxButton.OK, MessageBoxImage.Information); return; }
+        var dlg = new Microsoft.Win32.SaveFileDialog { Filter = "ZIP Archive (*.zip)|*.zip", FileName = $"TidyVault_Backup_{DateTime.Now:yyyyMMdd_HHmm}.zip" };
+        if (dlg.ShowDialog() != true) return;
+        string tempStage = Path.Combine(Path.GetTempPath(), $"TidyVault_Stage_{Guid.NewGuid():N}");
+        try
+        {
+            var res = await BackupVaultService.RunBackupAsync(sel, tempStage, ChkIncludeBookmarks.IsChecked == true, false, CreateProgress());
+            TxtProgressStatus.Text = "Compressing ZIP archive...";
+            await BackupVaultService.CreateZipFromFolderAsync(res.BackupPath, dlg.FileName);
+            TxtProgressStatus.Text = $"Saved ZIP: {Path.GetFileName(dlg.FileName)}";
+            MessageBox.Show($"Saved backup ZIP:\n{dlg.FileName}", "ZIP Backup Complete", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        finally
+        {
+            try { if (Directory.Exists(tempStage)) Directory.Delete(tempStage, true); } catch { }
+        }
     }
 
     private async void BtnRestoreBackup_Click(object sender, RoutedEventArgs e)
@@ -353,6 +425,14 @@ public partial class MainWindow : Window
         int removed = await MigrationAndSpaceService.CleanEmptyFoldersAsync(_spaceTargetFolder);
         TxtProgressStatus.Text = $"Removed {removed} empty folder(s).";
         MessageBox.Show($"Removed {removed} empty folder(s).", "Empty Folders Cleaned", MessageBoxButton.OK, MessageBoxImage.Information);
+    }
+
+    private async void BtnCleanBrokenShortcuts_Click(object sender, RoutedEventArgs e)
+    {
+        var res = await BrokenShortcutService.CleanBrokenShortcutsAsync();
+        string msg = $"Scanned {res.Scanned} shortcut(s), moved {res.Removed} broken .lnk file(s) to Recycle Bin.";
+        TxtProgressStatus.Text = msg;
+        MessageBox.Show(msg + (res.Names.Count > 0 ? "\n\n" + string.Join("\n", res.Names.Take(15)) : ""), "Broken Shortcuts Cleaner", MessageBoxButton.OK, MessageBoxImage.Information);
     }
 
     // THEME
