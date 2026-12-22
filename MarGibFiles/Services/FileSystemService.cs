@@ -55,26 +55,30 @@ public static class FileSystemService
 
         try
         {
+            var tags = ProToolsService.LoadTags();
             var di = new DirectoryInfo(path);
-            foreach (var d in di.GetDirectories().OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var d in di.GetDirectories().OrderBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance))
             {
                 if (!showHidden && (d.Attributes & FileAttributes.Hidden) != 0) continue;
+                tags.TryGetValue(d.FullName, out string? tag);
                 list.Add(new FileEntryItem
                 {
                     Name = d.Name,
                     FullPath = d.FullName,
                     IsDirectory = true,
                     Modified = d.LastWriteTime,
-                    AttributesText = FormatAttrs(d.Attributes)
+                    AttributesText = FormatAttrs(d.Attributes),
+                    TagColor = tag ?? ""
                 });
             }
 
             long maxFile = 1;
             var files = new List<FileEntryItem>();
-            foreach (var f in di.GetFiles().OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            foreach (var f in di.GetFiles().OrderBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance))
             {
                 if (!showHidden && (f.Attributes & FileAttributes.Hidden) != 0) continue;
                 if (f.Length > maxFile) maxFile = f.Length;
+                tags.TryGetValue(f.FullName, out string? tag);
                 files.Add(new FileEntryItem
                 {
                     Name = f.Name,
@@ -83,7 +87,8 @@ public static class FileSystemService
                     IsDirectory = false,
                     SizeBytes = f.Length,
                     Modified = f.LastWriteTime,
-                    AttributesText = FormatAttrs(f.Attributes)
+                    AttributesText = FormatAttrs(f.Attributes),
+                    TagColor = tag ?? ""
                 });
             }
 

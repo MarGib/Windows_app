@@ -13,6 +13,7 @@ public static class TransferService
 {
     public static ObservableCollection<TransferJob> Jobs { get; } = new();
     public static int BufferSizeKb { get; set; } = 256;
+    public static double SpeedLimitMbps { get; set; } = 0; // 0 = unlimited
 
     public static Task RunLocalCopyOrMoveAsync(
         List<FileEntryItem> items,
@@ -103,9 +104,16 @@ public static class TransferService
                         int read;
                         while ((read = inStream.Read(buf, 0, buf.Length)) > 0)
                         {
+                            job.PauseEvent.Wait(job.Cts.Token);
                             if (job.Cts.IsCancellationRequested) break;
                             outStream.Write(buf, 0, read);
                             doneBytes += read;
+                            if (SpeedLimitMbps > 0)
+                            {
+                                double expectedMs = (doneBytes / (1024.0 * 1024.0)) / SpeedLimitMbps * 1000.0;
+                                double lag = expectedMs - sw.ElapsedMilliseconds;
+                                if (lag > 10) System.Threading.Thread.Sleep((int)Math.Min(250, lag));
+                            }
                             if (sw.ElapsedMilliseconds - lastUiMs >= 80)
                             {
                                 lastUiMs = sw.ElapsedMilliseconds;

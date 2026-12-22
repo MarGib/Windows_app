@@ -116,9 +116,12 @@
             </DataTemplate.Triggers>
         </DataTemplate>
 
-        <!-- Semantic Colorized File/Folder Name -->
+        <!-- Semantic Colorized File/Folder Name + User Color Tag dot -->
         <DataTemplate x:Key="ColorizedNameTemplate">
-            <TextBlock x:Name="Txt" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="{Binding TagDot}" Foreground="{Binding TagDotBrushHex}" FontSize="11" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <TextBlock x:Name="Txt" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+            </StackPanel>
             <DataTemplate.Triggers>
                 <DataTrigger Binding="{Binding FileKind}" Value="dir">
                     <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeDirFg}" />

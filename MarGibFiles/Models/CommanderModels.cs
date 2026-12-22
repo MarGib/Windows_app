@@ -16,6 +16,17 @@ public sealed class FileEntryItem : INotifyPropertyChanged
     public DateTime Modified { get; set; }
     public string AttributesText { get; set; } = string.Empty;
     public string CompareTag { get; set; } = string.Empty; // "", "unique", "newer", "older", "diff"
+    public string TagColor { get; set; } = string.Empty; // "", "Red", "Orange", "Green", "Blue", "Purple"
+    public string TagDot => string.IsNullOrEmpty(TagColor) ? "" : "●";
+    public string TagDotBrushHex => TagColor switch
+    {
+        "Red" => "#EF4444",
+        "Orange" => "#F59E0B",
+        "Green" => "#22C55E",
+        "Blue" => "#38BDF8",
+        "Purple" => "#A855F7",
+        _ => "Transparent"
+    };
 
     private long _sizeBytes;
     public long SizeBytes
@@ -125,6 +136,11 @@ public sealed class TransferJob : INotifyPropertyChanged
     public string Operation { get; set; } = "Copy"; // Copy, Move, Delete, Upload, Download
     public string Title { get; set; } = string.Empty;
     public CancellationTokenSource Cts { get; } = new();
+    public ManualResetEventSlim PauseEvent { get; } = new(true);
+
+    private bool _isPaused;
+    public bool IsPaused { get => _isPaused; set { _isPaused = value; if (value) PauseEvent.Reset(); else PauseEvent.Set(); OnPropertyChanged(); OnPropertyChanged(nameof(PauseGlyph)); OnPropertyChanged(nameof(StatusLine)); } }
+    public string PauseGlyph => IsPaused ? "▶" : "⏸";
 
     private double _percent;
     public double Percent { get => _percent; set { _percent = value; OnPropertyChanged(); OnPropertyChanged(nameof(StatusLine)); } }
