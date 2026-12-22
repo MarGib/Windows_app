@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Security.Cryptography;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.VisualBasic.FileIO;
+using NovaCommander.Models;
+
+namespace NovaCommander.Services;
+
+public static class FileSystemService
+{
+    public static List<FileEntryItem> ListDirectory(string path, bool showHidden = false)
+    {
+        var list = new List<FileEntryItem>();
+        if (string.IsNullOrWhiteSpace(path) || !Directory.Exists(path)) return list;
+
+        var parent = Directory.GetParent(path);
+        if (parent != null)
+        {
+            list.Add(new FileEntryItem
+            {
+                Name = "..",
+                FullPath = parent.FullName,
+                IsDirectory = true,
+                IsParentEntry = true
+            });
+        }
+
+        try
+        {
+            var di = new DirectoryInfo(path);
+            foreach (var d in di.GetDirectories().OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!showHidden && (d.Attributes & FileAttributes.Hidden) != 0) continue;
+                list.Add(new FileEntryItem
+                {
+                    Name = d.Name,
+                    FullPath = d.FullName,
+                    IsDirectory = true,
+                    Modified = d.LastWriteTime,
+                    AttributesText = FormatAttrs(d.Attributes)
+                });
+            }
+
+            long maxFile = 1;
+            var files = new List<FileEntryItem>();
+            foreach (var f in di.GetFiles().OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            {
+                if (!showHidden && (f.Attributes & FileAttributes.Hidden) != 0) continue;
+                if (f.Length > maxFile) maxFile = f.Length;
+                files.Add(new FileEntryItem
+                {
+                    Name = f.Name,
+                    FullPath = f.FullName,
+                    Extension = f.Extension.TrimStart('.').ToUpperInvariant(),
+                    IsDirectory = false,
+                    SizeBytes = f.Length,
+                    Modified = f.LastWriteTime,
+                    AttributesText = FormatAttrs(f.Attributes)
+                });
+            }
+
+            foreach (var f in files)
+                f.SizeRatio = f.SizeBytes > 0 ? Math.Max(2, (f.SizeBytes * 100.0) / maxFile) : 0;
+
+            list.AddRange(files);
+        }
+        catch { }
+
+        return list;
+    }
+
+    private static string FormatAttrs(FileAttributes a)
+    {
+        string s = "";
+        if ((a & FileAttributes.ReadOnly) != 0) s += "R";
+        if ((a & FileAttributes.Hidden) != 0) s += "H";
+        if ((a & FileAttributes.System) != 0) s += "S";
+        if ((a & FileAttributes.Archive) != 0) s += "A";
+        return string.IsNullOrEmpty(s) ? "—" : s;
+    }
+
+    public static string GetDriveFreeText(string path)
+    {
+        try
+        {
+            string root = Path.GetPathRoot(path) ?? "";
+            if (string.IsNullOrEmpty(root)) return "";
+            var d = new DriveInfo(root);
+            if (!d.IsReady) return "";
+            return $"{FileEntryItem.FormatBytes(d.AvailableFreeSpace)} / {FileEntryItem.FormatBytes(d.TotalSize)}";
+        }
+        catch { return ""; }
+    }
+
+    public static Task CalculateFolderSizesAsync(IEnumerable<FileEntryItem> entries, CancellationToken ct = default)
+    {
+        var dirs = entries.Where(e => e.IsDirectory && !e.IsParentEntry && !e.IsRemote).ToList();
+        return Task.Run(() =>
+        {
+            foreach (var d in dirs)
+            {
+                if (ct.IsCancellationRequested) break;
+                long sum = 0;
+                var stack = new Stack<string>();
+                stack.Push(d.FullPath);
+                while (stack.Count > 0 && !ct.IsCancellationRequested)
+                {
+                    string cur = stack.Pop();
+                    try
+                    {
+                        foreach (var f in Directory.GetFiles(cur))
+                        {
+                            try { sum += new FileInfo(f).Length; } catch { }
+                        }
+                        foreach (var sub in Directory.GetDirectories(cur))
+                            stack.Push(sub);
+                    }
+                    catch { }
+                }
+                d.SizeBytes = sum;
+            }
+        }, ct);
+    }
+
+    public static (int UniqueLeft, int UniqueRight, int Different) ComparePanels(List<FileEntryItem> left, List<FileEntryItem> right)
+    {
+        foreach (var it in left) it.CompareTag = "";
+        foreach (var it in right) it.CompareTag = "";
+
+        var lMap = left.Where(x => !x.IsParentEntry).ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+        var rMap = right.Where(x => !x.IsParentEntry).ToDictionary(x => x.Name, StringComparer.OrdinalIgnoreCase);
+
+        int uL = 0, uR = 0, diff = 0;
+        foreach (var kv in lMap)
+        {
+            if (!rMap.TryGetValue(kv.Key, out var r)) { kv.Value.CompareTag = "unique"; uL++; }
+            else if (!kv.Value.IsDirectory && !r.IsDirectory && (kv.Value.SizeBytes != r.SizeBytes || Math.Abs((kv.Value.Modified - r.Modified).TotalSeconds) > 2))
+            {
+                if (kv.Value.Modified > r.Modified) { kv.Value.CompareTag = "newer"; r.CompareTag = "diff"; }
+                else { r.CompareTag = "newer"; kv.Value.CompareTag = "diff"; }
+                diff++;
+            }
+        }
+        foreach (var kv in rMap)
+        {
+            if (!lMap.ContainsKey(kv.Key)) { kv.Value.CompareTag = "unique"; uR++; }
+        }
+        return (uL, uR, diff);
+    }
+
+    public static (int Deleted, int Failed) DeleteItems(IEnumerable<FileEntryItem> items, bool permanent)
+    {
+        int del = 0, fail = 0;
+        foreach (var it in items.Where(i => !i.IsParentEntry && !i.IsRemote))
+        {
+            try
+            {
+                if (it.IsDirectory)
+                {
+                    if (permanent) Directory.Delete(it.FullPath, true);
+                    else FileSystem.DeleteDirectory(it.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                }
+                else
+                {
+                    if (permanent) File.Delete(it.FullPath);
+                    else FileSystem.DeleteFile(it.FullPath, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
+                }
+                del++;
+            }
+            catch { fail++; }
+        }
+        return (del, fail);
+    }
+
+    public static Task<(string Sha256, string Md5)> ComputeHashesAsync(string path)
+    {
+        return Task.Run(() =>
+        {
+            using var fs = File.OpenRead(path);
+            using var sha = SHA256.Create();
+            string s256 = BitConverter.ToString(sha.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+            fs.Position = 0;
+            using var md5 = MD5.Create();
+            string m5 = BitConverter.ToString(md5.ComputeHash(fs)).Replace("-", "").ToLowerInvariant();
+            return (s256, m5);
+        });
+    }
+
+    public static Task PackToZipAsync(IEnumerable<FileEntryItem> items, string destZip)
+    {
+        var list = items.Where(i => !i.IsParentEntry && !i.IsRemote).ToList();
+        return Task.Run(() =>
+        {
+            if (File.Exists(destZip)) File.Delete(destZip);
+            using var zip = ZipFile.Open(destZip, ZipArchiveMode.Create);
+            foreach (var it in list)
+            {
+                if (it.IsDirectory)
+                {
+                    string baseDir = Path.GetDirectoryName(it.FullPath) ?? it.FullPath;
+                    foreach (var f in Directory.GetFiles(it.FullPath, "*", System.IO.SearchOption.AllDirectories))
+                    {
+                        string entry = f.Substring(baseDir.Length).TrimStart('\\').Replace('\\', '/');
+                        zip.CreateEntryFromFile(f, entry, CompressionLevel.Optimal);
+                    }
+                }
+                else
+                {
+                    zip.CreateEntryFromFile(it.FullPath, it.Name, CompressionLevel.Optimal);
+                }
+            }
+        });
+    }
+
+    public static Task UnpackZipAsync(string zipPath, string destDir)
+    {
+        return Task.Run(() =>
+        {
+            Directory.CreateDirectory(destDir);
+            using var zip = ZipFile.OpenRead(zipPath);
+            foreach (var entry in zip.Entries)
+            {
+                if (string.IsNullOrEmpty(entry.Name)) continue;
+                string outPath = Path.Combine(destDir, entry.FullName.Replace('/', '\\'));
+                Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
+                entry.ExtractToFile(outPath, overwrite: true);
+            }
+        });
+    }
+}
