@@ -22,6 +22,7 @@ public sealed class LanDeviceEntry
     public string IpAddress { get; set; } = string.Empty;
     public string MacAddress { get; set; } = string.Empty;
     public string Vendor { get; set; } = "—";
+    public string Alias { get; set; } = string.Empty;
     public string Type { get; set; } = "Dynamic";
 }
 

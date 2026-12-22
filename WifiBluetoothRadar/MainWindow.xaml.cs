@@ -499,6 +499,12 @@ public partial class MainWindow : Window
             .ThenByDescending(d => d.IsConnected)
             .ThenByDescending(d => d.LastSeen)
             .ToList();
+        var aliases = ProExpansionService.LoadAliases();
+        foreach (var d in list)
+        {
+            string key = (!string.IsNullOrWhiteSpace(d.Address) && d.Address != "PnP") ? d.Address : d.Name;
+            d.Alias = aliases.TryGetValue(key, out var a) ? a : string.Empty;
+        }
         GridBluetooth.ItemsSource = list;
         if (TxtBtCount != null) TxtBtCount.Text = $"{list.Count} / {_btDevices.Count} BT";
     }
@@ -695,8 +701,12 @@ public partial class MainWindow : Window
 
         var lan = await SecurityAuditService.GetLanArpDevicesAsync();
         var trusted = SecurityProService.LoadTrustedMacs();
+        var auditAliases = ProExpansionService.LoadAliases();
         foreach (var d in lan)
+        {
             d.Type = trusted.Contains(d.MacAddress) ? "Trusted ✓" : d.Type;
+            d.Alias = auditAliases.TryGetValue(d.MacAddress, out var a) ? a : string.Empty;
+        }
         _lastLan = lan;
 
         res.Findings.Add(SecurityProService.CheckGatewayMacPin(_connection.Gateway, lan));
@@ -724,11 +734,79 @@ public partial class MainWindow : Window
     {
         var lan = await SecurityAuditService.GetLanArpDevicesAsync();
         var trusted = SecurityProService.LoadTrustedMacs();
+        var aliases = ProExpansionService.LoadAliases();
         foreach (var d in lan)
+        {
             d.Type = trusted.Contains(d.MacAddress) ? "Trusted ✓" : d.Type;
+            d.Alias = aliases.TryGetValue(d.MacAddress, out var a) ? a : string.Empty;
+        }
         _lastLan = lan;
         GridLanDevices.ItemsSource = lan;
         TxtLanHeader.Text = $"Local Network Devices — ARP Table ({lan.Count} device(s), {trusted.Count} trusted)";
+    }
+
+    private void BtnTagBtDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridBluetooth.SelectedItem is not BluetoothDeviceEntry dev) return;
+        string key = (!string.IsNullOrWhiteSpace(dev.Address) && dev.Address != "PnP") ? dev.Address : dev.Name;
+        string? newAlias = PromptForAlias(dev.Name, key, dev.Alias);
+        if (newAlias == null) return;
+        ProExpansionService.SaveAlias(key, newAlias);
+        dev.Alias = newAlias;
+        GridBluetooth.Items.Refresh();
+        TxtFooterStatus.Text = string.IsNullOrWhiteSpace(newAlias) ? $"Removed tag for {dev.Name}" : $"Tagged {dev.Name} → '{newAlias}'";
+    }
+
+    private void BtnTagLanDevice_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLanDevices.SelectedItem is not LanDeviceEntry dev) return;
+        string? newAlias = PromptForAlias(dev.IpAddress, dev.MacAddress, dev.Alias);
+        if (newAlias == null) return;
+        ProExpansionService.SaveAlias(dev.MacAddress, newAlias);
+        dev.Alias = newAlias;
+        GridLanDevices.Items.Refresh();
+        TxtFooterStatus.Text = string.IsNullOrWhiteSpace(newAlias) ? $"Removed tag for {dev.MacAddress}" : $"Tagged {dev.IpAddress} → '{newAlias}'";
+    }
+
+    private string? PromptForAlias(string displayName, string key, string currentAlias)
+    {
+        string? result = null;
+        var win = new Window
+        {
+            Title = "Custom Device Label / Tag",
+            Width = 360, Height = 175, ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = this,
+            Background = new SolidColorBrush(Color.FromRgb(0x0F, 0x17, 0x2A))
+        };
+        var sp = new StackPanel { Margin = new Thickness(16) };
+        sp.Children.Add(new TextBlock
+        {
+            Text = $"{displayName}  ({key})",
+            FontSize = 12, FontWeight = FontWeights.SemiBold,
+            Foreground = System.Windows.Media.Brushes.White,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            Margin = new Thickness(0, 0, 0, 8)
+        });
+        var tb = new System.Windows.Controls.TextBox
+        {
+            Text = currentAlias,
+            FontSize = 13, Padding = new Thickness(8, 5, 8, 5),
+            Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B)),
+            Foreground = System.Windows.Media.Brushes.White,
+            BorderBrush = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)),
+            BorderThickness = new Thickness(1)
+        };
+        sp.Children.Add(tb);
+        var btns = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+        var ok = new System.Windows.Controls.Button { Content = "Save Tag", IsDefault = true, Padding = new Thickness(12, 5, 12, 5), Margin = new Thickness(0, 0, 6, 0), Background = new SolidColorBrush(Color.FromRgb(0x25, 0x63, 0xEB)), Foreground = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(0) };
+        var cancel = new System.Windows.Controls.Button { Content = "Cancel", IsCancel = true, Padding = new Thickness(10, 5, 10, 5), Background = new SolidColorBrush(Color.FromRgb(0x33, 0x41, 0x55)), Foreground = System.Windows.Media.Brushes.White, BorderThickness = new Thickness(0) };
+        ok.Click += (_, _) => { result = tb.Text.Trim(); win.DialogResult = true; };
+        btns.Children.Add(ok);
+        btns.Children.Add(cancel);
+        sp.Children.Add(btns);
+        win.Content = sp;
+        win.Loaded += (_, _) => { tb.Focus(); tb.SelectAll(); };
+        return win.ShowDialog() == true ? result : null;
     }
 
     private void BtnTrustLanDevice_Click(object sender, RoutedEventArgs e)
