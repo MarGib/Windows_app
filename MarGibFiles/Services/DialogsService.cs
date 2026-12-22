@@ -273,6 +273,111 @@ public static class DialogsService
         win.ShowDialog();
     }
 
+    public static bool ShowConfirm(Window owner, string title, string message, bool isDanger = false)
+    {
+        bool pl = LocalizationService.CurrentCode == "pl";
+        bool result = false;
+        var win = BuildStyledDialogWindow(owner, title, isDanger ? "#EF4444" : "#38BDF8", isDanger ? "🗑" : "?", message, out var btnRow);
+        var btnYes = new Button
+        {
+            Content = pl ? (isDanger ? "🗑 Usuń" : "✓ Tak") : (isDanger ? "🗑 Delete" : "✓ Yes"),
+            IsDefault = true,
+            Style = (Style)owner.FindResource("PrimaryButton"),
+            Padding = new Thickness(18, 6, 18, 6),
+            Margin = new Thickness(0, 0, 8, 0)
+        };
+        if (isDanger) btnYes.Background = new SolidColorBrush(Color.FromRgb(0xDC, 0x26, 0x26));
+        var btnNo = new Button
+        {
+            Content = pl ? "Nie" : "No",
+            IsCancel = true,
+            Style = (Style)owner.FindResource("ActionButton"),
+            Padding = new Thickness(18, 6, 18, 6)
+        };
+        btnYes.Click += (_, _) => { result = true; win.Close(); };
+        btnNo.Click += (_, _) => { result = false; win.Close(); };
+        btnRow.Children.Add(btnYes);
+        btnRow.Children.Add(btnNo);
+        win.ShowDialog();
+        return result;
+    }
+
+    public static void ShowInfo(Window owner, string title, string message, string glyph = "ℹ", string accentHex = "#38BDF8")
+    {
+        var win = BuildStyledDialogWindow(owner, title, accentHex, glyph, message, out var btnRow);
+        var btnOk = new Button
+        {
+            Content = "OK",
+            IsDefault = true,
+            IsCancel = true,
+            Style = (Style)owner.FindResource("PrimaryButton"),
+            Padding = new Thickness(24, 6, 24, 6)
+        };
+        btnOk.Click += (_, _) => win.Close();
+        btnRow.Children.Add(btnOk);
+        win.ShowDialog();
+    }
+
+    private static Window BuildStyledDialogWindow(Window owner, string title, string accentHex, string glyph, string message, out StackPanel btnRow)
+    {
+        var accent = (SolidColorBrush)new BrushConverter().ConvertFromString(accentHex)!;
+        var win = new Window
+        {
+            Width = 440, SizeToContent = SizeToContent.Height,
+            WindowStyle = WindowStyle.None,
+            AllowsTransparency = true,
+            Background = System.Windows.Media.Brushes.Transparent,
+            ResizeMode = ResizeMode.NoResize,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            Owner = owner,
+            ShowInTaskbar = false
+        };
+
+        var card = new Border
+        {
+            Background = (System.Windows.Media.Brush)owner.FindResource("BgPopup"),
+            BorderBrush = (System.Windows.Media.Brush)owner.FindResource("BorderControl"),
+            BorderThickness = new Thickness(1.2),
+            CornerRadius = new CornerRadius(12),
+            Margin = new Thickness(12),
+            Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Colors.Black, BlurRadius = 22, ShadowDepth = 6, Opacity = 0.45 }
+        };
+        var root = new StackPanel { Margin = new Thickness(20, 16, 20, 18) };
+
+        // Draggable header
+        var head = new DockPanel { Margin = new Thickness(0, 0, 0, 12) };
+        head.MouseLeftButtonDown += (_, _) => { try { win.DragMove(); } catch { } };
+        var bClose = new Button { Content = "✕", Width = 26, Height = 26, Background = System.Windows.Media.Brushes.Transparent, BorderThickness = new Thickness(0), Foreground = (System.Windows.Media.Brush)owner.FindResource("TextMuted"), Cursor = System.Windows.Input.Cursors.Hand };
+        bClose.Click += (_, _) => win.Close();
+        DockPanel.SetDock(bClose, Dock.Right);
+        head.Children.Add(bClose);
+        head.Children.Add(new TextBlock { Text = title, FontSize = 13.5, FontWeight = FontWeights.Bold, Foreground = (System.Windows.Media.Brush)owner.FindResource("TextPrimary"), VerticalAlignment = VerticalAlignment.Center });
+        root.Children.Add(head);
+
+        // Icon + Message
+        var body = new DockPanel { Margin = new Thickness(0, 0, 0, 18) };
+        var iconBadge = new Border
+        {
+            Width = 38, Height = 38, CornerRadius = new CornerRadius(19),
+            Background = new SolidColorBrush(Color.FromArgb(40, accent.Color.R, accent.Color.G, accent.Color.B)),
+            BorderBrush = accent, BorderThickness = new Thickness(1.2),
+            Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Top
+        };
+        iconBadge.Child = new TextBlock { Text = glyph, FontSize = 16, FontWeight = FontWeights.Bold, Foreground = accent, HorizontalAlignment = System.Windows.HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+        DockPanel.SetDock(iconBadge, Dock.Left);
+        body.Children.Add(iconBadge);
+        body.Children.Add(new TextBlock { Text = message, FontSize = 12.5, Foreground = (System.Windows.Media.Brush)owner.FindResource("TextPrimary"), TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center, LineHeight = 19 });
+        root.Children.Add(body);
+
+        // Action Buttons
+        btnRow = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right };
+        root.Children.Add(btnRow);
+
+        card.Child = root;
+        win.Content = card;
+        return win;
+    }
+
     public sealed class AppSetup
     {
         public bool IsLightTheme { get; set; }
