@@ -42,6 +42,7 @@ public partial class MainWindow : Window
     private int _tooltipDelayMs = 1800;
     private double _listFontSize = 12;
     private Point _dragStartPoint;
+    private List<string> _cachedDrives = new() { @"C:\" };
 
     private readonly List<PanelTabState> _leftTabs = new();
     private int _leftTabIdx;
@@ -86,8 +87,6 @@ public partial class MainWindow : Window
         _rightTabs.Add(new PanelTabState { Path = Directory.Exists(defRight) ? defRight : user });
 
         LoadPreferences();
-        BuildDriveBar(LeftDrivesBar, isLeft: true);
-        BuildDriveBar(RightDrivesBar, isLeft: false);
         ApplyLanguage();
 
         Closing += (_, _) => SavePreferences();
@@ -97,13 +96,19 @@ public partial class MainWindow : Window
             BtnWinMax.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
         };
 
+        ContentRendered += (_, _) =>
+        {
+            Activate();
+            FocusGridRow(GridLeft);
+        };
+
         Loaded += async (_, _) =>
         {
-            await RefreshPanelAsync(isLeft: true, focusGrid: false);
-            await RefreshPanelAsync(isLeft: false, focusGrid: false);
+            await Task.WhenAll(
+                RefreshPanelAsync(isLeft: true, focusGrid: false),
+                RefreshPanelAsync(isLeft: false, focusGrid: false));
             _leftActive = true;
             UpdateActiveBorder();
-            Activate();
             if (GridLeft.Items.Count > 0)
             {
                 GridLeft.SelectedIndex = 0;
@@ -111,6 +116,18 @@ public partial class MainWindow : Window
                 GridLeft.ScrollIntoView(GridLeft.Items[0]);
             }
             FocusGridRow(GridLeft);
+
+            // Discover extra drives asynchronously so startup never waits on cloud/network drives
+            _ = Task.Run(() =>
+            {
+                var found = DriveInfo.GetDrives().Where(x => { try { return x.IsReady; } catch { return false; } }).Select(d => d.RootDirectory.FullName).ToList();
+                if (found.Count > 0) Dispatcher.Invoke(() =>
+                {
+                    _cachedDrives = found;
+                    BuildDriveBar(LeftDrivesBar, true);
+                    BuildDriveBar(RightDrivesBar, false);
+                });
+            });
 
             var args = Environment.GetCommandLineArgs();
             int capIdx = Array.IndexOf(args, "--capture-screenshots");
@@ -148,9 +165,8 @@ public partial class MainWindow : Window
     private void BuildDriveBar(WrapPanel bar, bool isLeft)
     {
         bar.Children.Clear();
-        foreach (var d in DriveInfo.GetDrives().Where(x => x.IsReady))
+        foreach (var root in _cachedDrives)
         {
-            string root = d.RootDirectory.FullName;
             var btn = new Button { Content = $"💾 {root.TrimEnd('\\')}", Style = (Style)FindResource("DriveChipButton") };
             btn.Click += async (_, _) => await NavigateAsync(isLeft, root);
             bar.Children.Add(btn);
@@ -350,7 +366,13 @@ public partial class MainWindow : Window
         txtStatus.Text = sel.Count > 0
             ? (pl ? $"Zazn.: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})" : $"Sel: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})")
             : (pl ? $"{realCount} elem." : $"{realCount} items");
-        txtFree.Text = tab.IsRemote ? tab.RemoteSite!.Protocol : FileSystemService.GetDriveFreeText(tab.Path);
+        if (tab.IsRemote) txtFree.Text = tab.RemoteSite!.Protocol;
+        else
+        {
+            string p = tab.Path;
+            _ = Task.Run(() => FileSystemService.GetDriveFreeText(p)).ContinueWith(t =>
+                Dispatcher.Invoke(() => { if (t.Status == TaskStatus.RanToCompletion) txtFree.Text = t.Result; }));
+        }
     }
 
     private void UpdateInlinePreview(FileEntryItem? item)
