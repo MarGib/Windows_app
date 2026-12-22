@@ -166,6 +166,11 @@ public partial class MainWindow : Window
         BtnTopFolders.Content = pl ? "📁 Top Foldery" : "📁 Top Folders";
         BtnOrphanAppData.Content = pl ? "🧩 Resztki AppData" : "🧩 Orphan AppData";
         BtnShredFile.Content = pl ? "🔥 Niszczarka" : "🔥 Shred File";
+        BtnRecycleSpaceItem.Content = pl ? "🗑 Do Kosza" : "🗑 Recycle Bin";
+        BtnGoogleSpaceItem.Content = pl ? "🔍 Co to jest?" : "🔍 What is this?";
+        TxtSpaceAdvice.Text = pl
+            ? "Kliknij dowolny wiersz powyżej, aby zobaczyć ocenę bezpieczeństwa, wiek danych i zalecaną akcję."
+            : "Click any row above to see safety advice, age, and recommended action.";
         BtnTray.Content = pl ? "Zasobnik" : "Tray";
         BtnPreviewDup.Content = pl ? "👁 Podgląd" : "👁 Preview";
         BtnQuarantineDup.Content = pl ? "🛡 Kwarantanna" : "🛡 Quarantine";
@@ -459,8 +464,83 @@ public partial class MainWindow : Window
 
     private void BtnOpenLargeFile_Click(object sender, RoutedEventArgs e)
     {
-        if (GridLargeFiles.SelectedItem is LargeFileItem item && File.Exists(item.FullPath))
-            try { Process.Start("explorer.exe", $"/select,\"{item.FullPath}\""); } catch { }
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
+        try
+        {
+            if (File.Exists(item.FullPath))
+                Process.Start("explorer.exe", $"/select,\"{item.FullPath}\"");
+            else if (Directory.Exists(item.FullPath))
+                Process.Start("explorer.exe", $"\"{item.FullPath}\"");
+        }
+        catch { }
+    }
+
+    private void GridLargeFiles_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
+        bool pl = LocalizationService.CurrentCode == "pl";
+        int days = Math.Max(0, (int)(DateTime.Now - item.Modified).TotalDays);
+        string ageText = days >= 365
+            ? (pl ? $"{days / 365.0:0.0} roku temu" : $"{days / 365.0:0.0} year(s) ago")
+            : (pl ? $"{days} dni temu" : $"{days} day(s) ago");
+
+        string advice;
+        if (days > 365)
+            advice = pl
+                ? $"🟢 {item.FileName} ({item.SizeDisplay}) • Niezmieniany od {ageText}. Prawdopodobnie stara pozostałość — możesz bezpiecznie przenieść do Kosza (zawsze da się przywrócić)."
+                : $"🟢 {item.FileName} ({item.SizeDisplay}) • Untouched for {ageText}. Likely safe leftover — you can move it to Recycle Bin (recoverable).";
+        else if (days > 90)
+            advice = pl
+                ? $"🟡 {item.FileName} ({item.SizeDisplay}) • Ostatnia zmiana: {ageText}. Sprawdź zawartość przyciskiem 'Otwórz lokalizację' lub 'Co to jest?' przed usunięciem."
+                : $"🟡 {item.FileName} ({item.SizeDisplay}) • Last changed {ageText}. Check with 'Open Folder' or 'What is this?' before deleting.";
+        else
+            advice = pl
+                ? $"⚠ {item.FileName} ({item.SizeDisplay}) • Niedawno używany ({ageText})! Może należeć do aktywnej aplikacji portable lub Microsoft Store — nie usuwaj bez sprawdzenia."
+                : $"⚠ {item.FileName} ({item.SizeDisplay}) • Recently modified ({ageText})! May belong to an active portable or Store app — verify first.";
+
+        TxtSpaceAdvice.Text = advice;
+    }
+
+    private void BtnRecycleSpaceItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item)
+        {
+            MessageBox.Show("Wybierz najpierw plik lub folder z listy.", "Do Kosza", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+        bool isDir = Directory.Exists(item.FullPath);
+        if (!isDir && !File.Exists(item.FullPath)) return;
+
+        bool pl = LocalizationService.CurrentCode == "pl";
+        string prompt = pl
+            ? $"Przenieść {(isDir ? "cały folder" : "plik")} do Kosza (możesz go później przywrócić)?\n\n{item.FileName} ({item.SizeDisplay})\n{item.FullPath}"
+            : $"Move {(isDir ? "folder" : "file")} to Recycle Bin (recoverable)?\n\n{item.FileName} ({item.SizeDisplay})\n{item.FullPath}";
+        if (MessageBox.Show(prompt, pl ? "Przenieś do Kosza" : "Move to Recycle Bin", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+
+        try
+        {
+            if (isDir)
+                Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(item.FullPath, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+            else
+                Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(item.FullPath, Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs, Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin);
+
+            long life = MigrationAndSpaceService.AddLifetimeFreedBytes(item.SizeBytes);
+            TxtFooterLeft.Text = $"Lifetime freed: {life / (1024.0 * 1024.0):0.0} MB • Portable .NET 4.8";
+            _largeFiles.Remove(item);
+            GridLargeFiles.Items.Refresh();
+            TxtProgressStatus.Text = pl ? $"Przeniesiono do Kosza: {item.FileName} ({item.SizeDisplay})" : $"Moved to Recycle Bin: {item.FileName} ({item.SizeDisplay})";
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(ex.Message, "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private void BtnGoogleSpaceItem_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridLargeFiles.SelectedItem is not LargeFileItem item) return;
+        string q = $"{item.FileName} AppData Roaming Windows safe to delete";
+        try { Process.Start(new ProcessStartInfo($"https://www.google.com/search?q={Uri.EscapeDataString(q)}") { UseShellExecute = true }); } catch { }
     }
 
     private async void BtnCleanEmptyDirs_Click(object sender, RoutedEventArgs e)
