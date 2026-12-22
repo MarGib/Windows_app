@@ -171,12 +171,15 @@ public static class DiskProService
                 catch { }
                 if (bytes < 50 * 1024) continue;
 
+                var mod = Directory.GetLastWriteTime(dir);
+                double ageDays = (DateTime.Now - mod).TotalDays;
+                string tag = ageDays > 365 ? "Stary >1r (bezpieczny?)" : ageDays > 90 ? "Nieaktywny >90d" : "Niedawno używany!";
                 results.Add(new LargeFileItem
                 {
                     FileName = name,
-                    Extension = "Orphan?",
+                    Extension = tag,
                     SizeBytes = bytes,
-                    Modified = Directory.GetLastWriteTime(dir),
+                    Modified = mod,
                     FullPath = dir
                 });
             }

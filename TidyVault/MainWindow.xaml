@@ -164,6 +164,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,6">
                                 <Button x:Name="BtnApplyOrg" DockPanel.Dock="Right" Content="✓ Apply Folder Sort" Style="{StaticResource PrimaryButton}" Padding="10,4" Click="BtnApplyOrganize_Click" />
@@ -186,6 +187,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,6">
                                 <WrapPanel DockPanel.Dock="Right">
@@ -243,6 +245,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,6">
                                 <Button x:Name="BtnCalcSizes" DockPanel.Dock="Right" Content="↻ Calculate Sizes" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCalcBackupSizes_Click" />
@@ -287,6 +290,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,6">
                                 <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
@@ -315,6 +319,7 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
                             </Grid.RowDefinitions>
                             <StackPanel Grid.Row="0" Margin="0,0,0,7">
                                 <TextBlock x:Name="TxtSpaceHeader" Text="Largest Files Analyzer (Top 50 Space Hogs)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,0,5" />
@@ -324,20 +329,25 @@
                                     <Button x:Name="BtnTopFolders" Content="📁 Top Foldery" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindTopFolders_Click" />
                                     <Button x:Name="BtnOrphanAppData" Content="🧩 Resztki AppData" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindOrphanAppData_Click" />
                                     <Button x:Name="BtnShredFile" Content="🔥 Niszczarka" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShredSelectedFile_Click" />
+                                    <Button x:Name="BtnRecycleSpaceItem" Content="🗑 Do Kosza" Style="{StaticResource PrimaryButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRecycleSpaceItem_Click" />
+                                    <Button x:Name="BtnGoogleSpaceItem" Content="🔍 Co to jest?" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnGoogleSpaceItem_Click" />
                                     <Button x:Name="BtnOpenLarge" Content="Open Folder" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnOpenLargeFile_Click" />
                                     <Button x:Name="BtnCleanEmpty" Content="🧹 Empty Dirs" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnCleanEmptyDirs_Click" />
                                     <Button x:Name="BtnCleanLnk" Content="🔗 Broken .lnk" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnCleanBrokenShortcuts_Click" />
                                 </WrapPanel>
                             </StackPanel>
-                            <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto">
+                            <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged">
                                 <DataGrid.Columns>
-                                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="240" />
-                                    <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="78" />
+                                    <DataGridTextColumn Header="File Name" Binding="{Binding FileName}" Width="210" />
+                                    <DataGridTextColumn Header="Type" Binding="{Binding Extension}" Width="145" />
                                     <DataGridTextColumn Header="Size" Binding="{Binding SizeDisplay}" Width="95" />
-                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="116" />
+                                    <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedText}" Width="106" />
                                     <DataGridTextColumn Header="Full Path" Binding="{Binding FullPath}" Width="*" />
                                 </DataGrid.Columns>
                             </DataGrid>
+                            <Border Grid.Row="2" Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource BorderControl}" BorderThickness="1" CornerRadius="7" Padding="10,6" Margin="0,6,0,0">
+                                <TextBlock x:Name="TxtSpaceAdvice" Text="Kliknij dowolny wiersz powyżej, aby zobaczyć ocenę bezpieczeństwa, wiek danych i zalecaną akcję." FontSize="11.5" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap" />
+                            </Border>
                         </Grid>
                     </Border>
                 </Grid>
