@@ -163,7 +163,7 @@
                             <DataGrid x:Name="GridDuplicates" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto" MouseDoubleClick="GridDuplicates_MouseDoubleClick">
                                 <DataGrid.ContextMenu>
                                     <ContextMenu>
-                                        <MenuItem x:Name="MiDupPreview" Header="Preview file" InputGestureText="Enter" Click="BtnPreviewDuplicate_Click" />
+                                        <MenuItem x:Name="MiDupPreview" Header="Preview file" InputGestureText="Space" Click="BtnPreviewDuplicate_Click" />
                                         <MenuItem x:Name="MiDupOpenFolder" Header="Open containing folder" Click="MiDupOpenFolder_Click" />
                                         <MenuItem x:Name="MiDupSelectGroup" Header="Select all duplicates in this group" Click="MiDupSelectGroup_Click" />
                                         <MenuItem x:Name="MiDupCopyPath" Header="Copy full path" Click="MiDupCopyPath_Click" />
@@ -234,7 +234,7 @@
                                 <DataGrid x:Name="GridOrganize" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem x:Name="MiOrgPreview" Header="Preview file" InputGestureText="Enter" Click="MiOrgPreview_Click" />
+                                            <MenuItem x:Name="MiOrgPreview" Header="Preview file" InputGestureText="Space" Click="MiOrgPreview_Click" />
                                             <MenuItem x:Name="MiOrgOpen" Header="Open source folder" Click="MiOrgOpen_Click" />
                                             <Separator />
                                             <MenuItem x:Name="MiOrgSkip" Header="Toggle skip / include" InputGestureText="Space" Click="MiOrgSkip_Click" />
@@ -269,7 +269,7 @@
                                 <DataGrid x:Name="GridRename" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
                                     <DataGrid.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem x:Name="MiRenPreview" Header="Preview file" InputGestureText="Enter" Click="MiRenPreview_Click" />
+                                            <MenuItem x:Name="MiRenPreview" Header="Preview file" InputGestureText="Space" Click="MiRenPreview_Click" />
                                             <MenuItem x:Name="MiRenEdit" Header="Edit suggested name..." Click="MiRenEdit_Click" />
                                             <MenuItem x:Name="MiRenOpen" Header="Open containing folder" Click="MiRenOpen_Click" />
                                             <Separator />
@@ -459,7 +459,7 @@
                                 <DataGrid x:Name="GridLargeFiles" Grid.Row="1" HorizontalScrollBarVisibility="Auto" SelectionChanged="GridLargeFiles_SelectionChanged" MouseDoubleClick="GridLargeFiles_MouseDoubleClick">
                                     <DataGrid.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem x:Name="MiSpaceInspect" Header="👁 Inspect folder contents" InputGestureText="Enter" Click="BtnInspectSpaceItem_Click" />
+                                            <MenuItem x:Name="MiSpaceInspect" Header="👁 Inspect folder contents" InputGestureText="Space" Click="BtnInspectSpaceItem_Click" />
                                             <MenuItem x:Name="MiSpaceOpen" Header="📂 Open in Explorer" Click="BtnOpenLargeFile_Click" />
                                             <MenuItem x:Name="MiSpaceGoogle" Header="🔍 What is this? (Google)" Click="BtnGoogleSpaceItem_Click" />
                                             <MenuItem x:Name="MiSpaceCopy" Header="📋 Copy full path" Click="BtnCopySpacePath_Click" />
