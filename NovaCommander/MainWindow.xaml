@@ -3,8 +3,8 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="NovaCommander — Dual-Pane File Manager"
         Icon="Assets/app.ico"
-        Width="1360" Height="820"
-        MinWidth="1020" MinHeight="640"
+        Width="1380" Height="840"
+        MinWidth="1040" MinHeight="640"
         WindowStartupLocation="CenterScreen"
         PreviewKeyDown="Window_PreviewKeyDown"
         Foreground="{DynamicResource TextPrimary}"
@@ -15,43 +15,46 @@
         <Grid Margin="10,8,10,6">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <!-- ROW 0: HEADER -->
+            <!-- ROW 0: HEADER & COMMAND BAR -->
             <Grid Grid.Row="0" Margin="0,0,0,6">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
                 </Grid.ColumnDefinitions>
 
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <Image Source="Assets/app.ico" Width="32" Height="32" Margin="0,0,10,0" RenderOptions.BitmapScalingMode="HighQuality" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0">
+                    <Image Source="Assets/app.ico" Width="32" Height="32" Margin="0,0,9,0" RenderOptions.BitmapScalingMode="HighQuality" />
                     <StackPanel VerticalAlignment="Center">
                         <WrapPanel VerticalAlignment="Center">
                             <TextBlock Text="NovaCommander" FontSize="17" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" Margin="0,0,8,0" />
                             <Border Background="{DynamicResource BgBadge}" BorderBrush="{DynamicResource AccentBlue}" BorderThickness="1" CornerRadius="6" Padding="7,1" VerticalAlignment="Center">
-                                <TextBlock x:Name="TxtActiveBadge" Text="Dual-Pane • Ready" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" />
+                                <TextBlock x:Name="TxtActiveBadge" Text="v2.0 • Ready" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" />
                             </Border>
                         </WrapPanel>
-                        <TextBlock x:Name="TxtSubtitle" Text="Dual-pane file manager • Tabs • Background Queue • FTP/FTPS/SFTP • Quick Look" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" TextTrimming="CharacterEllipsis" />
+                        <TextBlock x:Name="TxtSubtitle" Text="Dual-pane • Tabs • Queue • Search • Sync • Editor • FTP/SFTP • Quick Look" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" />
                     </StackPanel>
                 </StackPanel>
 
                 <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
-                    <Button x:Name="BtnSites" Content="🌐 Sites (FTP/SFTP)" Style="{StaticResource PrimaryButton}" Margin="0,0,4,0" Click="BtnSites_Click" />
+                    <Button x:Name="BtnSites" Content="🌐 FTP/SFTP" Style="{StaticResource PrimaryButton}" Margin="0,0,4,0" Click="BtnSites_Click" />
+                    <Button x:Name="BtnSearch" Content="🔍 Search" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnSearch_Click" ToolTip="Ctrl+Shift+F" />
+                    <Button x:Name="BtnSync" Content="⇄ Sync" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnSync_Click" />
                     <Button x:Name="BtnCompare" Content="≠ Compare" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnCompare_Click" />
-                    <Button x:Name="BtnMultiRename" Content="⇄ Multi-Rename" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnMultiRename_Click" />
+                    <Button x:Name="BtnMultiRename" Content="⇄ Rename" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnMultiRename_Click" />
                     <Button x:Name="BtnFolderSizes" Content="◔ Sizes" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnFolderSizes_Click" />
-                    <Button x:Name="BtnHash" Content="# SHA-256" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnHash_Click" />
-                    <Button x:Name="BtnZip" Content="📦 Pack ZIP" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnPackZip_Click" />
-                    <Button x:Name="BtnUnzip" Content="📂 Unpack" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnUnpackZip_Click" />
-                    <Button x:Name="BtnTerminal" Content=">_ Terminal" Style="{StaticResource ActionButton}" Margin="0,0,6,0" Click="BtnTerminal_Click" />
-                    <ComboBox x:Name="CmbLanguage" Width="74" Height="27" Margin="0,0,4,0" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="CmbLanguage_SelectionChanged">
+                    <Button x:Name="BtnHash" Content="# Hash" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnHash_Click" />
+                    <Button x:Name="BtnZip" Content="📦 ZIP" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnPackZip_Click" />
+                    <Button x:Name="BtnUnzip" Content="📂 Unzip" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnUnpackZip_Click" />
+                    <Button x:Name="BtnHidden" Content=".*" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnToggleHidden_Click" ToolTip="Show/Hide hidden files (Ctrl+H)" />
+                    <Button x:Name="BtnPreviewPane" Content="◫ Preview" Style="{StaticResource ActionButton}" Margin="0,0,4,0" Click="BtnTogglePreviewPane_Click" ToolTip="Toggle live inline preview pane (Ctrl+Q)" />
+                    <Button x:Name="BtnTerminal" Content=">_" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Click="BtnTerminal_Click" ToolTip="Open PowerShell here" />
+                    <ComboBox x:Name="CmbLanguage" Width="70" Height="27" Margin="0,0,4,0" Style="{StaticResource DarkComboBoxStyle}" SelectionChanged="CmbLanguage_SelectionChanged">
                         <ComboBox.ItemTemplate>
                             <DataTemplate>
                                 <StackPanel Orientation="Horizontal">
@@ -65,12 +68,13 @@
                 </WrapPanel>
             </Grid>
 
-            <!-- ROW 2: DUAL PANES -->
-            <Grid Grid.Row="2">
+            <!-- ROW 1: DUAL PANES + OPTIONAL INLINE PREVIEW -->
+            <Grid Grid.Row="1">
                 <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" MinWidth="360" />
+                    <ColumnDefinition Width="*" MinWidth="340" />
                     <ColumnDefinition Width="7" />
-                    <ColumnDefinition Width="*" MinWidth="360" />
+                    <ColumnDefinition Width="*" MinWidth="340" />
+                    <ColumnDefinition x:Name="PreviewCol" Width="0" />
                 </Grid.ColumnDefinitions>
 
                 <!-- LEFT PANEL -->
@@ -80,39 +84,58 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <!-- Tabs -->
                         <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                            <Button DockPanel.Dock="Right" Content="+" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnLeftAddTab_Click" ToolTip="New tab (Left)" />
+                            <Button DockPanel.Dock="Right" Content="+" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnLeftAddTab_Click" ToolTip="New tab (Ctrl+T)" />
                             <WrapPanel x:Name="LeftTabsBar" VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- Drive Chips -->
-                        <WrapPanel x:Name="LeftDrivesBar" Grid.Row="1" Margin="0,0,0,4" />
+                        <!-- Drives + Bookmarks -->
+                        <DockPanel Grid.Row="1" Margin="0,0,0,3">
+                            <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnLeftBookmark_Click" ToolTip="Bookmark / Favorites" />
+                            <WrapPanel x:Name="LeftDrivesBar" />
+                        </DockPanel>
 
-                        <!-- Path + Filter -->
-                        <DockPanel Grid.Row="2" Margin="0,0,0,5">
-                            <TextBox x:Name="TxtLeftFilter" DockPanel.Dock="Right" Width="115" Style="{StaticResource SearchFieldStyle}" Padding="6,3" Margin="4,0,0,0" TextChanged="TxtLeftFilter_TextChanged" ToolTip="Filter (Ctrl+F)" />
-                            <Button DockPanel.Dock="Right" Content="=" Style="{StaticResource ActionButton}" Padding="7,3" Margin="3,0,0,0" Click="BtnSyncLeftToRight_Click" ToolTip="Open same folder in Right panel" />
-                            <Button DockPanel.Dock="Right" Content="↻" Style="{StaticResource ActionButton}" Padding="7,3" Margin="3,0,0,0" Click="BtnLeftRefresh_Click" ToolTip="Refresh (F5)" />
-                            <Button DockPanel.Dock="Left" Content="↑" Style="{StaticResource ActionButton}" Padding="7,3" Margin="0,0,4,0" Click="BtnLeftUp_Click" ToolTip="Parent folder (Backspace)" />
+                        <!-- Breadcrumbs -->
+                        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,3">
+                            <StackPanel x:Name="LeftBreadcrumbs" Orientation="Horizontal" />
+                        </ScrollViewer>
+
+                        <!-- Nav + Path + Filter -->
+                        <DockPanel Grid.Row="3" Margin="0,0,0,5">
+                            <TextBox x:Name="TxtLeftFilter" DockPanel.Dock="Right" Width="105" Style="{StaticResource SearchFieldStyle}" Padding="6,3" Margin="3,0,0,0" TextChanged="TxtLeftFilter_TextChanged" ToolTip="Filter (Ctrl+F)" />
+                            <Button DockPanel.Dock="Right" Content="=" Style="{StaticResource ActionButton}" Padding="6,3" Margin="3,0,0,0" Click="BtnSyncLeftToRight_Click" ToolTip="Sync opposite panel" />
+                            <Button DockPanel.Dock="Right" Content="↻" Style="{StaticResource ActionButton}" Padding="6,3" Margin="3,0,0,0" Click="BtnLeftRefresh_Click" ToolTip="Refresh (Ctrl+R)" />
+                            <Button DockPanel.Dock="Left" Content="←" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,2,0" Click="BtnLeftBack_Click" ToolTip="Back (Alt+Left)" />
+                            <Button DockPanel.Dock="Left" Content="→" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,2,0" Click="BtnLeftForward_Click" ToolTip="Forward (Alt+Right)" />
+                            <Button DockPanel.Dock="Left" Content="↑" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,3,0" Click="BtnLeftUp_Click" ToolTip="Parent (Backspace)" />
                             <TextBox x:Name="TxtLeftPath" Style="{StaticResource SearchFieldStyle}" KeyDown="TxtLeftPath_KeyDown" />
                         </DockPanel>
 
-                        <!-- Grid -->
-                        <DataGrid x:Name="GridLeft" Grid.Row="3" MouseDoubleClick="GridLeft_MouseDoubleClick" GotFocus="GridLeft_GotFocus" SelectionChanged="GridLeft_SelectionChanged">
+                        <!-- Grid (with Drag & Drop) -->
+                        <DataGrid x:Name="GridLeft" Grid.Row="4" AllowDrop="True"
+                                  PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
+                                  PreviewMouseMove="Grid_PreviewMouseMove"
+                                  Drop="GridLeft_Drop" DragOver="Grid_DragOver"
+                                  MouseDoubleClick="GridLeft_MouseDoubleClick"
+                                  GotFocus="GridLeft_GotFocus"
+                                  SelectionChanged="GridLeft_SelectionChanged">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem x:Name="MiLQuickLook" Header="👁 Quick Look" InputGestureText="Space" Click="BtnQuickLook_Click" />
+                                    <MenuItem x:Name="MiLEdit" Header="✎ Edit file" InputGestureText="F4" Click="BtnF4Edit_Click" />
                                     <MenuItem x:Name="MiLOpen" Header="↗ Open / Enter" Click="MiOpen_Click" />
-                                    <MenuItem x:Name="MiLReveal" Header="📂 Open in Explorer" Click="MiReveal_Click" />
+                                    <MenuItem x:Name="MiLReveal" Header="📂 Reveal in Explorer" Click="MiReveal_Click" />
                                     <Separator />
-                                    <MenuItem x:Name="MiLCopy" Header="➡ Copy to opposite panel" InputGestureText="F5" Click="BtnF5Copy_Click" />
-                                    <MenuItem x:Name="MiLMove" Header="➜ Move to opposite panel" InputGestureText="F6" Click="BtnF6Move_Click" />
+                                    <MenuItem x:Name="MiLCopy" Header="➡ Copy to opposite" InputGestureText="F5" Click="BtnF5Copy_Click" />
+                                    <MenuItem x:Name="MiLMove" Header="➜ Move to opposite" InputGestureText="F6" Click="BtnF6Move_Click" />
                                     <MenuItem x:Name="MiLRename" Header="✎ Rename" InputGestureText="F2" Click="BtnF2Rename_Click" />
+                                    <MenuItem x:Name="MiLDup" Header="⧉ Duplicate here" InputGestureText="Ctrl+D" Click="BtnDuplicateHere_Click" />
                                     <MenuItem x:Name="MiLPack" Header="📦 Pack to ZIP" Click="BtnPackZip_Click" />
                                     <MenuItem x:Name="MiLHash" Header="# Checksums (SHA-256 / MD5)" Click="BtnHash_Click" />
                                     <MenuItem x:Name="MiLCopyPath" Header="📋 Copy full path" Click="MiCopyPath_Click" />
@@ -136,33 +159,32 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="" Binding="{Binding IconGlyph}" Width="30" />
-                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="150" />
-                                <DataGridTextColumn Header="Ext" Binding="{Binding Extension}" Width="56" />
-                                <DataGridTemplateColumn Header="Size" Width="96" SortMemberPath="SizeBytes">
+                                <DataGridTextColumn Header="" Binding="{Binding IconGlyph}" Width="28" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="140" />
+                                <DataGridTextColumn Header="Ext" Binding="{Binding Extension}" Width="52" />
+                                <DataGridTemplateColumn Header="Size" Width="92" SortMemberPath="SizeBytes">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Grid MinWidth="80">
+                                            <Grid MinWidth="78">
                                                 <ProgressBar Value="{Binding SizeRatio, Mode=OneWay}" Maximum="100" Height="16" Background="Transparent" Foreground="#2838BDF8" />
                                                 <TextBlock Text="{Binding SizeDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0,0,3,0" FontSize="11.5" />
                                             </Grid>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedDisplay}" Width="118" />
-                                <DataGridTextColumn Header="Attr" Binding="{Binding AttributesText}" Width="44" />
+                                <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedDisplay}" Width="116" />
+                                <DataGridTextColumn Header="Attr" Binding="{Binding AttributesText}" Width="40" />
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <!-- Footer -->
-                        <DockPanel Grid.Row="4" Margin="2,5,2,0">
+                        <DockPanel Grid.Row="5" Margin="2,4,2,0">
                             <TextBlock x:Name="TxtLeftFree" DockPanel.Dock="Right" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
                             <TextBlock x:Name="TxtLeftStatus" Text="0 items" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" />
                         </DockPanel>
                     </Grid>
                 </Border>
 
-                <!-- DRAGGABLE SPLITTER -->
                 <GridSplitter Grid.Column="1" Width="7" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE" />
 
                 <!-- RIGHT PANEL -->
@@ -172,39 +194,58 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                             <RowDefinition Height="Auto" />
                         </Grid.RowDefinitions>
 
                         <!-- Tabs -->
                         <DockPanel Grid.Row="0" Margin="0,0,0,4">
-                            <Button DockPanel.Dock="Right" Content="+" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnRightAddTab_Click" ToolTip="New tab (Right)" />
+                            <Button DockPanel.Dock="Right" Content="+" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnRightAddTab_Click" ToolTip="New tab (Ctrl+T)" />
                             <WrapPanel x:Name="RightTabsBar" VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- Drive Chips -->
-                        <WrapPanel x:Name="RightDrivesBar" Grid.Row="1" Margin="0,0,0,4" />
+                        <!-- Drives + Bookmarks -->
+                        <DockPanel Grid.Row="1" Margin="0,0,0,3">
+                            <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnRightBookmark_Click" ToolTip="Bookmark / Favorites" />
+                            <WrapPanel x:Name="RightDrivesBar" />
+                        </DockPanel>
 
-                        <!-- Path + Filter -->
-                        <DockPanel Grid.Row="2" Margin="0,0,0,5">
-                            <TextBox x:Name="TxtRightFilter" DockPanel.Dock="Right" Width="115" Style="{StaticResource SearchFieldStyle}" Padding="6,3" Margin="4,0,0,0" TextChanged="TxtRightFilter_TextChanged" ToolTip="Filter (Ctrl+F)" />
-                            <Button DockPanel.Dock="Right" Content="=" Style="{StaticResource ActionButton}" Padding="7,3" Margin="3,0,0,0" Click="BtnSyncRightToLeft_Click" ToolTip="Open same folder in Left panel" />
-                            <Button DockPanel.Dock="Right" Content="↻" Style="{StaticResource ActionButton}" Padding="7,3" Margin="3,0,0,0" Click="BtnRightRefresh_Click" ToolTip="Refresh (F5)" />
-                            <Button DockPanel.Dock="Left" Content="↑" Style="{StaticResource ActionButton}" Padding="7,3" Margin="0,0,4,0" Click="BtnRightUp_Click" ToolTip="Parent folder (Backspace)" />
+                        <!-- Breadcrumbs -->
+                        <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,3">
+                            <StackPanel x:Name="RightBreadcrumbs" Orientation="Horizontal" />
+                        </ScrollViewer>
+
+                        <!-- Nav + Path + Filter -->
+                        <DockPanel Grid.Row="3" Margin="0,0,0,5">
+                            <TextBox x:Name="TxtRightFilter" DockPanel.Dock="Right" Width="105" Style="{StaticResource SearchFieldStyle}" Padding="6,3" Margin="3,0,0,0" TextChanged="TxtRightFilter_TextChanged" ToolTip="Filter (Ctrl+F)" />
+                            <Button DockPanel.Dock="Right" Content="=" Style="{StaticResource ActionButton}" Padding="6,3" Margin="3,0,0,0" Click="BtnSyncRightToLeft_Click" ToolTip="Sync opposite panel" />
+                            <Button DockPanel.Dock="Right" Content="↻" Style="{StaticResource ActionButton}" Padding="6,3" Margin="3,0,0,0" Click="BtnRightRefresh_Click" ToolTip="Refresh (Ctrl+R)" />
+                            <Button DockPanel.Dock="Left" Content="←" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,2,0" Click="BtnRightBack_Click" ToolTip="Back (Alt+Left)" />
+                            <Button DockPanel.Dock="Left" Content="→" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,2,0" Click="BtnRightForward_Click" ToolTip="Forward (Alt+Right)" />
+                            <Button DockPanel.Dock="Left" Content="↑" Style="{StaticResource ActionButton}" Padding="6,3" Margin="0,0,3,0" Click="BtnRightUp_Click" ToolTip="Parent (Backspace)" />
                             <TextBox x:Name="TxtRightPath" Style="{StaticResource SearchFieldStyle}" KeyDown="TxtRightPath_KeyDown" />
                         </DockPanel>
 
-                        <!-- Grid -->
-                        <DataGrid x:Name="GridRight" Grid.Row="3" MouseDoubleClick="GridRight_MouseDoubleClick" GotFocus="GridRight_GotFocus" SelectionChanged="GridRight_SelectionChanged">
+                        <!-- Grid (with Drag & Drop) -->
+                        <DataGrid x:Name="GridRight" Grid.Row="4" AllowDrop="True"
+                                  PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
+                                  PreviewMouseMove="Grid_PreviewMouseMove"
+                                  Drop="GridRight_Drop" DragOver="Grid_DragOver"
+                                  MouseDoubleClick="GridRight_MouseDoubleClick"
+                                  GotFocus="GridRight_GotFocus"
+                                  SelectionChanged="GridRight_SelectionChanged">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem x:Name="MiRQuickLook" Header="👁 Quick Look" InputGestureText="Space" Click="BtnQuickLook_Click" />
+                                    <MenuItem x:Name="MiREdit" Header="✎ Edit file" InputGestureText="F4" Click="BtnF4Edit_Click" />
                                     <MenuItem x:Name="MiROpen" Header="↗ Open / Enter" Click="MiOpen_Click" />
-                                    <MenuItem x:Name="MiRReveal" Header="📂 Open in Explorer" Click="MiReveal_Click" />
+                                    <MenuItem x:Name="MiRReveal" Header="📂 Reveal in Explorer" Click="MiReveal_Click" />
                                     <Separator />
-                                    <MenuItem x:Name="MiRCopy" Header="⬅ Copy to opposite panel" InputGestureText="F5" Click="BtnF5Copy_Click" />
-                                    <MenuItem x:Name="MiRMove" Header="← Move to opposite panel" InputGestureText="F6" Click="BtnF6Move_Click" />
+                                    <MenuItem x:Name="MiRCopy" Header="⬅ Copy to opposite" InputGestureText="F5" Click="BtnF5Copy_Click" />
+                                    <MenuItem x:Name="MiRMove" Header="← Move to opposite" InputGestureText="F6" Click="BtnF6Move_Click" />
                                     <MenuItem x:Name="MiRRename" Header="✎ Rename" InputGestureText="F2" Click="BtnF2Rename_Click" />
+                                    <MenuItem x:Name="MiRDup" Header="⧉ Duplicate here" InputGestureText="Ctrl+D" Click="BtnDuplicateHere_Click" />
                                     <MenuItem x:Name="MiRPack" Header="📦 Pack to ZIP" Click="BtnPackZip_Click" />
                                     <MenuItem x:Name="MiRHash" Header="# Checksums (SHA-256 / MD5)" Click="BtnHash_Click" />
                                     <MenuItem x:Name="MiRCopyPath" Header="📋 Copy full path" Click="MiCopyPath_Click" />
@@ -228,38 +269,58 @@
                                 </Style>
                             </DataGrid.RowStyle>
                             <DataGrid.Columns>
-                                <DataGridTextColumn Header="" Binding="{Binding IconGlyph}" Width="30" />
-                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="150" />
-                                <DataGridTextColumn Header="Ext" Binding="{Binding Extension}" Width="56" />
-                                <DataGridTemplateColumn Header="Size" Width="96" SortMemberPath="SizeBytes">
+                                <DataGridTextColumn Header="" Binding="{Binding IconGlyph}" Width="28" />
+                                <DataGridTextColumn Header="Name" Binding="{Binding Name}" Width="*" MinWidth="140" />
+                                <DataGridTextColumn Header="Ext" Binding="{Binding Extension}" Width="52" />
+                                <DataGridTemplateColumn Header="Size" Width="92" SortMemberPath="SizeBytes">
                                     <DataGridTemplateColumn.CellTemplate>
                                         <DataTemplate>
-                                            <Grid MinWidth="80">
+                                            <Grid MinWidth="78">
                                                 <ProgressBar Value="{Binding SizeRatio, Mode=OneWay}" Maximum="100" Height="16" Background="Transparent" Foreground="#28818CF8" />
                                                 <TextBlock Text="{Binding SizeDisplay}" VerticalAlignment="Center" HorizontalAlignment="Right" Padding="0,0,3,0" FontSize="11.5" />
                                             </Grid>
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
-                                <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedDisplay}" Width="118" />
-                                <DataGridTextColumn Header="Attr" Binding="{Binding AttributesText}" Width="44" />
+                                <DataGridTextColumn Header="Modified" Binding="{Binding ModifiedDisplay}" Width="116" />
+                                <DataGridTextColumn Header="Attr" Binding="{Binding AttributesText}" Width="40" />
                             </DataGrid.Columns>
                         </DataGrid>
 
                         <!-- Footer -->
-                        <DockPanel Grid.Row="4" Margin="2,5,2,0">
+                        <DockPanel Grid.Row="5" Margin="2,4,2,0">
                             <TextBlock x:Name="TxtRightFree" DockPanel.Dock="Right" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}" />
                             <TextBlock x:Name="TxtRightStatus" Text="0 items" FontSize="10.5" Foreground="{DynamicResource TextSecondary}" />
                         </DockPanel>
                     </Grid>
                 </Border>
+
+                <!-- INLINE LIVE PREVIEW PANE (Ctrl+Q) -->
+                <Border x:Name="PreviewPaneBorder" Grid.Column="3" Style="{StaticResource CardStyle}" Margin="7,0,0,0" Visibility="Collapsed">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <TextBlock x:Name="TxtPreviewTitle" Text="Live Preview" FontSize="12" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" TextTrimming="CharacterEllipsis" Margin="0,0,0,6" />
+                        <Grid Grid.Row="1">
+                            <Image x:Name="ImgLivePreview" Stretch="Uniform" Visibility="Collapsed" />
+                            <TextBox x:Name="TxtLivePreview" IsReadOnly="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto" Background="{DynamicResource BgInput}" Foreground="{DynamicResource TextPrimary}" FontFamily="Consolas" FontSize="11" BorderThickness="0" Padding="8" Visibility="Collapsed" />
+                        </Grid>
+                        <TextBlock x:Name="TxtPreviewMeta" Grid.Row="2" Text="" FontSize="10.5" Foreground="{DynamicResource TextMuted}" Margin="0,6,0,0" TextWrapping="Wrap" />
+                    </Grid>
+                </Border>
             </Grid>
 
-            <!-- ROW 3: COLLAPSIBLE BACKGROUND TRANSFER QUEUE -->
-            <Border x:Name="QueueBorder" Grid.Row="3" Style="{StaticResource CardStyle}" Margin="0,6,0,0" Padding="8,6" Visibility="Collapsed">
+            <!-- ROW 2: COLLAPSIBLE BACKGROUND TRANSFER QUEUE -->
+            <Border x:Name="QueueBorder" Grid.Row="2" Style="{StaticResource CardStyle}" Margin="0,6,0,0" Padding="8,6" Visibility="Collapsed">
                 <StackPanel>
                     <DockPanel Margin="0,0,0,4">
-                        <Button DockPanel.Dock="Right" Content="×" Style="{StaticResource DriveChipButton}" Click="BtnHideQueue_Click" ToolTip="Hide transfer queue" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="Clear" Style="{StaticResource DriveChipButton}" Click="BtnClearDoneJobs_Click" ToolTip="Clear completed transfers" />
+                            <Button Content="×" Style="{StaticResource DriveChipButton}" Click="BtnHideQueue_Click" ToolTip="Hide transfer queue" />
+                        </StackPanel>
                         <TextBlock x:Name="TxtQueueTitle" Text="Background Transfer Queue" FontSize="11" FontWeight="Bold" Foreground="{DynamicResource AccentGreen}" />
                     </DockPanel>
                     <ItemsControl x:Name="ListTransfers">
@@ -269,7 +330,7 @@
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="240" />
                                         <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="240" />
+                                        <ColumnDefinition Width="250" />
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="{Binding Title}" FontSize="11" Foreground="{DynamicResource TextPrimary}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
@@ -283,11 +344,11 @@
                 </StackPanel>
             </Border>
 
-            <!-- ROW 4: ICONIC FUNCTION KEY BAR -->
-            <UniformGrid Grid.Row="4" Rows="1" Margin="-2,6,-2,0">
+            <!-- ROW 3: ICONIC FUNCTION KEY BAR -->
+            <UniformGrid Grid.Row="3" Rows="1" Margin="-2,6,-2,0">
                 <Button x:Name="BtnF2" Content="F2 Rename" Style="{StaticResource FKeyButton}" Click="BtnF2Rename_Click" />
                 <Button x:Name="BtnF3" Content="F3 View" Style="{StaticResource FKeyButton}" Click="BtnQuickLook_Click" />
-                <Button x:Name="BtnF4" Content="F4 New File" Style="{StaticResource FKeyButton}" Click="BtnF4NewFile_Click" />
+                <Button x:Name="BtnF4" Content="F4 Edit" Style="{StaticResource FKeyButton}" Click="BtnF4Edit_Click" />
                 <Button x:Name="BtnF5" Content="F5 Copy" Style="{StaticResource FKeyButton}" Click="BtnF5Copy_Click" />
                 <Button x:Name="BtnF6" Content="F6 Move" Style="{StaticResource FKeyButton}" Click="BtnF6Move_Click" />
                 <Button x:Name="BtnF7" Content="F7 MkDir" Style="{StaticResource FKeyButton}" Click="BtnF7MkDir_Click" />
@@ -295,8 +356,8 @@
                 <Button x:Name="BtnSpaceQL" Content="Space Quick Look" Style="{StaticResource FKeyButton}" Click="BtnQuickLook_Click" />
             </UniformGrid>
 
-            <!-- ROW 5: FOOTER -->
-            <Grid Grid.Row="5" Margin="2,5,2,0">
+            <!-- ROW 4: FOOTER -->
+            <Grid Grid.Row="4" Margin="2,5,2,0">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
@@ -310,14 +371,14 @@
                     <Run Text="  •  " />
                     <Hyperlink NavigateUri="https://margib.blogspot.com" RequestNavigate="Hyperlink_RequestNavigate" Foreground="{DynamicResource AccentBlue}" TextDecorations="None">margib.blogspot.com</Hyperlink>
                 </TextBlock>
-                <TextBlock x:Name="TxtFooterRight" Grid.Column="2" Text="Tab: Switch Panel  •  Space: Quick Look  •  Ctrl+F: Filter" FontSize="10.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
+                <TextBlock x:Name="TxtFooterRight" Grid.Column="2" Text="Tab: Switch  •  Space: Quick Look  •  Ctrl+Q: Preview  •  Ctrl+Shift+F: Search" FontSize="10.5" Foreground="{DynamicResource TextMuted}" HorizontalAlignment="Right" VerticalAlignment="Center" />
             </Grid>
         </Grid>
 
         <!-- TOAST -->
         <Border x:Name="ToastBorder" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom"
                 Margin="0,0,18,68" Background="{DynamicResource BgPopup}" BorderBrush="{DynamicResource AccentBlue}"
-                BorderThickness="1.2" CornerRadius="9" Padding="13,8" MaxWidth="420">
+                BorderThickness="1.2" CornerRadius="9" Padding="13,8" MaxWidth="440">
             <Border.Effect>
                 <DropShadowEffect Color="#000000" BlurRadius="16" ShadowDepth="4" Opacity="0.35" />
             </Border.Effect>
