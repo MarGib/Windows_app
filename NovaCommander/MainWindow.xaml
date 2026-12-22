@@ -241,7 +241,7 @@
                         </DockPanel>
 
                         <!-- Grid (with Drag & Drop) -->
-                        <DataGrid x:Name="GridLeft" Grid.Row="4" AllowDrop="True"
+                        <DataGrid x:Name="GridLeft" Grid.Row="4" AllowDrop="True" Focusable="True" KeyboardNavigation.TabNavigation="Once"
                                   PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
                                   PreviewMouseMove="Grid_PreviewMouseMove"
                                   Drop="GridLeft_Drop" DragOver="Grid_DragOver"
@@ -268,10 +268,6 @@
                             </DataGrid.ContextMenu>
                             <DataGrid.RowStyle>
                                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                                    <Setter Property="ToolTip" Value="" />
-                                    <Setter Property="ToolTipService.InitialShowDelay" Value="1800" />
-                                    <Setter Property="ToolTipService.ShowDuration" Value="15000" />
-                                    <EventSetter Event="ToolTipOpening" Handler="Row_ToolTipOpening" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CompareTag}" Value="unique">
                                             <Setter Property="Background" Value="{DynamicResource CmpUniqueBg}" />
@@ -355,7 +351,7 @@
                         </DockPanel>
 
                         <!-- Grid (with Drag & Drop) -->
-                        <DataGrid x:Name="GridRight" Grid.Row="4" AllowDrop="True"
+                        <DataGrid x:Name="GridRight" Grid.Row="4" AllowDrop="True" Focusable="True" KeyboardNavigation.TabNavigation="Once"
                                   PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
                                   PreviewMouseMove="Grid_PreviewMouseMove"
                                   Drop="GridRight_Drop" DragOver="Grid_DragOver"
@@ -382,10 +378,6 @@
                             </DataGrid.ContextMenu>
                             <DataGrid.RowStyle>
                                 <Style TargetType="DataGridRow" BasedOn="{StaticResource {x:Type DataGridRow}}">
-                                    <Setter Property="ToolTip" Value="" />
-                                    <Setter Property="ToolTipService.InitialShowDelay" Value="1800" />
-                                    <Setter Property="ToolTipService.ShowDuration" Value="15000" />
-                                    <EventSetter Event="ToolTipOpening" Handler="Row_ToolTipOpening" />
                                     <Style.Triggers>
                                         <DataTrigger Binding="{Binding CompareTag}" Value="unique">
                                             <Setter Property="Background" Value="{DynamicResource CmpUniqueBg}" />
