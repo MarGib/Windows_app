@@ -33,6 +33,141 @@
         <SolidColorBrush x:Key="CmpNewerBg" Color="#14382A" />
         <SolidColorBrush x:Key="CmpDiffBg" Color="#3E2D12" />
 
+        <!-- File-Type Semantic Colors (Dark Mode defaults) -->
+        <SolidColorBrush x:Key="TypeDirFg" Color="#FBBF24" />
+        <SolidColorBrush x:Key="TypeDirBg" Color="#3A2D12" />
+        <SolidColorBrush x:Key="TypeExeFg" Color="#4ADE80" />
+        <SolidColorBrush x:Key="TypeExeBg" Color="#14382A" />
+        <SolidColorBrush x:Key="TypePdfFg" Color="#F87171" />
+        <SolidColorBrush x:Key="TypePdfBg" Color="#3E1B1F" />
+        <SolidColorBrush x:Key="TypeImgFg" Color="#38BDF8" />
+        <SolidColorBrush x:Key="TypeImgBg" Color="#12324A" />
+        <SolidColorBrush x:Key="TypeDocFg" Color="#60A5FA" />
+        <SolidColorBrush x:Key="TypeDocBg" Color="#172C4D" />
+        <SolidColorBrush x:Key="TypeZipFg" Color="#C084FC" />
+        <SolidColorBrush x:Key="TypeZipBg" Color="#2F1B4A" />
+        <SolidColorBrush x:Key="TypeAudioFg" Color="#F472B6" />
+        <SolidColorBrush x:Key="TypeAudioBg" Color="#3D1A32" />
+        <SolidColorBrush x:Key="TypeVideoFg" Color="#FB923C" />
+        <SolidColorBrush x:Key="TypeVideoBg" Color="#3F2414" />
+        <SolidColorBrush x:Key="TypeCodeFg" Color="#2DD4BF" />
+        <SolidColorBrush x:Key="TypeCodeBg" Color="#123634" />
+        <SolidColorBrush x:Key="TypeLnkFg" Color="#94A3B8" />
+        <SolidColorBrush x:Key="TypeLnkBg" Color="#1E293B" />
+
+        <!-- Crisp Color-Coded File-Type Badge (never clips!) -->
+        <DataTemplate x:Key="FileTypeBadgeTemplate">
+            <Border x:Name="Badge" CornerRadius="4" Padding="4,1" MinWidth="30" HorizontalAlignment="Center" VerticalAlignment="Center" Background="{DynamicResource BgBadge}">
+                <TextBlock x:Name="Glyph" Text="{Binding IconGlyph}" FontSize="8.8" FontWeight="Bold" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource TextSecondary}" />
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding FileKind}" Value="dir">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeDirBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeDirFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="remote">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeImgBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeImgFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="exe">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeExeBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeExeFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="pdf">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypePdfBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypePdfFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="img">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeImgBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeImgFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="doc">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeDocBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeDocFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="sheet">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeDocBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeDocFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="zip">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeZipBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeZipFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="audio">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeAudioBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeAudioFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="video">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeVideoBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeVideoFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="code">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeCodeBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeCodeFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="text">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeCodeBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeCodeFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="lnk">
+                    <Setter TargetName="Badge" Property="Background" Value="{DynamicResource TypeLnkBg}" />
+                    <Setter TargetName="Glyph" Property="Foreground" Value="{DynamicResource TypeLnkFg}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
+        <!-- Semantic Colorized File/Folder Name -->
+        <DataTemplate x:Key="ColorizedNameTemplate">
+            <TextBlock x:Name="Txt" Text="{Binding Name}" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding FileKind}" Value="dir">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeDirFg}" />
+                    <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="remote">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeImgFg}" />
+                    <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="exe">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeExeFg}" />
+                    <Setter TargetName="Txt" Property="FontWeight" Value="SemiBold" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="pdf">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypePdfFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="img">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeImgFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="doc">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeDocFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="sheet">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeDocFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="zip">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeZipFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="audio">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeAudioFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="video">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeVideoFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="code">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeCodeFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="text">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeCodeFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding FileKind}" Value="lnk">
+                    <Setter TargetName="Txt" Property="Foreground" Value="{DynamicResource TypeLnkFg}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=DataGridRow}}" Value="True">
+                    <Setter TargetName="Txt" Property="Foreground" Value="#FFFFFF" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+
         <LinearGradientBrush x:Key="WindowBgGradient" StartPoint="0,0" EndPoint="1,1">
             <GradientStop Color="#070D1A" Offset="0" />
             <GradientStop Color="#0C1528" Offset="0.5" />

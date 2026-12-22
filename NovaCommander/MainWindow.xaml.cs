@@ -136,9 +136,10 @@ public partial class MainWindow : Window
             b.Click += async (_, _) => await NavigateAsync(isLeft, path);
             bar.Children.Add(b);
         }
-        AddQuick("Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        AddQuick("Downloads", Path.Combine(user, "Downloads"));
-        AddQuick("Docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        bool pl = LocalizationService.CurrentCode == "pl";
+        AddQuick(pl ? "Pulpit" : "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        AddQuick(pl ? "Pobrane" : "Downloads", Path.Combine(user, "Downloads"));
+        AddQuick(pl ? "Dokumenty" : "Docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         string oneDrive = Path.Combine(user, "OneDrive");
         if (Directory.Exists(oneDrive)) AddQuick("OneDrive", oneDrive);
     }
@@ -729,8 +730,9 @@ public partial class MainWindow : Window
     private void ApplyLanguage()
     {
         bool pl = LocalizationService.CurrentCode == "pl";
-        TxtSubtitle.Text = pl ? "Dwupanelowy • Karty • Kolejka • Szukaj • Sync • Edytor • FTP/SFTP • Quick Look" : "Dual-pane • Tabs • Queue • Search • Sync • Editor • FTP/SFTP • Quick Look";
-        BtnSites.Content = pl ? "🌐 FTP/SFTP" : "🌐 FTP/SFTP";
+        TxtSubtitle.Text = pl ? "Dwupanelowy menedżer • Karty • Kolejka • Edytor • FTP/SFTP" : "Dual-pane manager • Tabs • Queue • Editor • FTP/SFTP";
+        TxtActiveBadge.Text = pl ? "v2.0 • Gotowy" : "v2.0 • Ready";
+        BtnSites.Content = "🌐 FTP/SFTP";
         BtnSearch.Content = pl ? "🔍 Szukaj" : "🔍 Search";
         BtnSync.Content = "⇄ Sync";
         BtnCompare.Content = pl ? "≠ Porównaj" : "≠ Compare";
@@ -753,6 +755,27 @@ public partial class MainWindow : Window
         TxtFooterRight.Text = pl
             ? "Tab: Zmień  •  Spacja: Quick Look  •  Ctrl+Q: Podgląd  •  Ctrl+Shift+F: Szukaj"
             : "Tab: Switch  •  Space: Quick Look  •  Ctrl+Q: Preview  •  Ctrl+Shift+F: Search";
+
+        // Localize ContextMenus in both panels
+        void LocMenu(MenuItem ql, MenuItem ed, MenuItem op, MenuItem rev, MenuItem cp, MenuItem mv, MenuItem rn, MenuItem dup, MenuItem pk, MenuItem hs, MenuItem cpath, MenuItem del, string arrowCopy, string arrowMove)
+        {
+            ql.Header = pl ? "👁 Quick Look" : "👁 Quick Look";
+            ed.Header = pl ? "✎ Edytuj plik" : "✎ Edit file";
+            op.Header = pl ? "↗ Otwórz / Wejdź" : "↗ Open / Enter";
+            rev.Header = pl ? "📂 Pokaż w Eksploratorze" : "📂 Reveal in Explorer";
+            cp.Header = pl ? $"{arrowCopy} Kopiuj do drugiego panelu" : $"{arrowCopy} Copy to opposite";
+            mv.Header = pl ? $"{arrowMove} Przenieś do drugiego panelu" : $"{arrowMove} Move to opposite";
+            rn.Header = pl ? "✎ Zmień nazwę" : "✎ Rename";
+            dup.Header = pl ? "⧉ Duplikuj tutaj" : "⧉ Duplicate here";
+            pk.Header = pl ? "📦 Spakuj do ZIP" : "📦 Pack to ZIP";
+            hs.Header = pl ? "# Sumy kontrolne (SHA-256 / MD5)" : "# Checksums (SHA-256 / MD5)";
+            cpath.Header = pl ? "📋 Kopiuj pełną ścieżkę" : "📋 Copy full path";
+            del.Header = pl ? "🗑 Przenieś do Kosza" : "🗑 Move to Recycle Bin";
+        }
+        LocMenu(MiLQuickLook, MiLEdit, MiLOpen, MiLReveal, MiLCopy, MiLMove, MiLRename, MiLDup, MiLPack, MiLHash, MiLCopyPath, MiLDelete, "➡", "➜");
+        LocMenu(MiRQuickLook, MiREdit, MiROpen, MiRReveal, MiRCopy, MiRMove, MiRRename, MiRDup, MiRPack, MiRHash, MiRCopyPath, MiRDelete, "⬅", "←");
+        BuildDriveBar(LeftDrivesBar, true);
+        BuildDriveBar(RightDrivesBar, false);
 
         void SetCols(DataGrid g)
         {
@@ -828,6 +851,26 @@ public partial class MainWindow : Window
             res["CmpUniqueBg"] = new SolidColorBrush(Color.FromRgb(0xDB, 0xEA, 0xFE));
             res["CmpNewerBg"] = new SolidColorBrush(Color.FromRgb(0xDC, 0xFC, 0xE7));
             res["CmpDiffBg"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xF3, 0xC7));
+            res["TypeDirFg"] = new SolidColorBrush(Color.FromRgb(0xB4, 0x53, 0x09));
+            res["TypeDirBg"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xF3, 0xC7));
+            res["TypeExeFg"] = new SolidColorBrush(Color.FromRgb(0x15, 0x80, 0x3D));
+            res["TypeExeBg"] = new SolidColorBrush(Color.FromRgb(0xDC, 0xFC, 0xE7));
+            res["TypePdfFg"] = new SolidColorBrush(Color.FromRgb(0xB9, 0x1C, 0x1C));
+            res["TypePdfBg"] = new SolidColorBrush(Color.FromRgb(0xFE, 0xE2, 0xE2));
+            res["TypeImgFg"] = new SolidColorBrush(Color.FromRgb(0x03, 0x69, 0xA1));
+            res["TypeImgBg"] = new SolidColorBrush(Color.FromRgb(0xE0, 0xF2, 0xFE));
+            res["TypeDocFg"] = new SolidColorBrush(Color.FromRgb(0x1D, 0x4E, 0xD8));
+            res["TypeDocBg"] = new SolidColorBrush(Color.FromRgb(0xDB, 0xEA, 0xFE));
+            res["TypeZipFg"] = new SolidColorBrush(Color.FromRgb(0x7E, 0x22, 0xCE));
+            res["TypeZipBg"] = new SolidColorBrush(Color.FromRgb(0xF3, 0xE8, 0xFF));
+            res["TypeAudioFg"] = new SolidColorBrush(Color.FromRgb(0xBE, 0x18, 0x5D));
+            res["TypeAudioBg"] = new SolidColorBrush(Color.FromRgb(0xFC, 0xE7, 0xF3));
+            res["TypeVideoFg"] = new SolidColorBrush(Color.FromRgb(0xC2, 0x41, 0x0C));
+            res["TypeVideoBg"] = new SolidColorBrush(Color.FromRgb(0xFF, 0xED, 0xD5));
+            res["TypeCodeFg"] = new SolidColorBrush(Color.FromRgb(0x0F, 0x76, 0x6E));
+            res["TypeCodeBg"] = new SolidColorBrush(Color.FromRgb(0xCC, 0xFB, 0xF1));
+            res["TypeLnkFg"] = new SolidColorBrush(Color.FromRgb(0x64, 0x74, 0x8B));
+            res["TypeLnkBg"] = new SolidColorBrush(Color.FromRgb(0xE2, 0xE8, 0xF0));
             BtnToggleTheme.Content = "☾";
         }
         else
@@ -851,6 +894,26 @@ public partial class MainWindow : Window
             res["CmpUniqueBg"] = new SolidColorBrush(Color.FromRgb(0x1A, 0x32, 0x52));
             res["CmpNewerBg"] = new SolidColorBrush(Color.FromRgb(0x14, 0x38, 0x2A));
             res["CmpDiffBg"] = new SolidColorBrush(Color.FromRgb(0x3E, 0x2D, 0x12));
+            res["TypeDirFg"] = new SolidColorBrush(Color.FromRgb(0xFB, 0xBF, 0x24));
+            res["TypeDirBg"] = new SolidColorBrush(Color.FromRgb(0x3A, 0x2D, 0x12));
+            res["TypeExeFg"] = new SolidColorBrush(Color.FromRgb(0x4A, 0xDE, 0x80));
+            res["TypeExeBg"] = new SolidColorBrush(Color.FromRgb(0x14, 0x38, 0x2A));
+            res["TypePdfFg"] = new SolidColorBrush(Color.FromRgb(0xF8, 0x71, 0x71));
+            res["TypePdfBg"] = new SolidColorBrush(Color.FromRgb(0x3E, 0x1B, 0x1F));
+            res["TypeImgFg"] = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8));
+            res["TypeImgBg"] = new SolidColorBrush(Color.FromRgb(0x12, 0x32, 0x4A));
+            res["TypeDocFg"] = new SolidColorBrush(Color.FromRgb(0x60, 0xA5, 0xFA));
+            res["TypeDocBg"] = new SolidColorBrush(Color.FromRgb(0x17, 0x2C, 0x4D));
+            res["TypeZipFg"] = new SolidColorBrush(Color.FromRgb(0xC0, 0x84, 0xFC));
+            res["TypeZipBg"] = new SolidColorBrush(Color.FromRgb(0x2F, 0x1B, 0x4A));
+            res["TypeAudioFg"] = new SolidColorBrush(Color.FromRgb(0xF4, 0x72, 0xB6));
+            res["TypeAudioBg"] = new SolidColorBrush(Color.FromRgb(0x3D, 0x1A, 0x32));
+            res["TypeVideoFg"] = new SolidColorBrush(Color.FromRgb(0xFB, 0x92, 0x3C));
+            res["TypeVideoBg"] = new SolidColorBrush(Color.FromRgb(0x3F, 0x24, 0x14));
+            res["TypeCodeFg"] = new SolidColorBrush(Color.FromRgb(0x2D, 0xD4, 0xBF));
+            res["TypeCodeBg"] = new SolidColorBrush(Color.FromRgb(0x12, 0x36, 0x34));
+            res["TypeLnkFg"] = new SolidColorBrush(Color.FromRgb(0x94, 0xA3, 0xB8));
+            res["TypeLnkBg"] = new SolidColorBrush(Color.FromRgb(0x1E, 0x29, 0x3B));
             BtnToggleTheme.Content = "◐";
         }
         UpdateActiveBorder();
