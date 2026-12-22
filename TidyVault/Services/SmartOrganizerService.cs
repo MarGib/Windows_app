@@ -248,8 +248,8 @@ public static class SmartOrganizerService
                 {
                     using var s = coreEntry.Open();
                     var doc = XDocument.Load(s);
-                    var title = doc.Descendants().FirstOrDefault(e => e.Name?.LocalName == "title")?.Value?.Trim();
-                    if (!string.IsNullOrWhiteSpace(title) && title.Length >= 3)
+                    var title = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "title")?.Value?.Trim();
+                    if (!string.IsNullOrWhiteSpace(title) && title!.Length >= 3)
                         return (title.Length > 48 ? title.Substring(0, 48) : title, "Office document title");
                 }
                 if (ext == ".docx")
