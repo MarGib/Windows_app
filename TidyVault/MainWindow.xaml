@@ -52,6 +52,7 @@
                     </ComboBox.ItemTemplate>
                 </ComboBox>
                 <Button x:Name="BtnToggleTheme" Content="◐" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="8,5" Click="BtnToggleTheme_Click" ToolTip="Dark / Light theme" />
+                <Button x:Name="BtnTray" Content="Tray" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="9,5" Click="BtnToTray_Click" ToolTip="Minimize to system tray" />
                 <Button x:Name="BtnScanHeader" Content="↻ Scan System" Style="{StaticResource ActionButton}" Margin="0,0,5,0" Padding="10,5" Click="BtnScanCleaner_Click" />
                 <Button x:Name="BtnCleanHeader" Content="🧹 Clean Selected" Style="{StaticResource PrimaryButton}" Padding="10,5" Click="BtnCleanSelected_Click" />
             </WrapPanel>
@@ -101,18 +102,21 @@
                             <RowDefinition Height="Auto" />
                             <RowDefinition Height="*" />
                         </Grid.RowDefinitions>
-                        <DockPanel Grid.Row="0" Margin="0,0,0,8">
-                            <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-                                <Button x:Name="BtnBrowseDup" Content="📂 Browse" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBrowseDupFolder_Click" />
-                                <Button x:Name="BtnFindDupes" Content="↻ Find Duplicates" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnFindDuplicates_Click" />
-                                <Button x:Name="BtnSimilarPhotos" Content="🖼 Similar Photos" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindSimilarPhotos_Click" />
-                                <Button x:Name="BtnMoveDupesRecycle" Content="🗑 Move to Recycle Bin" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDeleteDuplicates_Click" />
-                            </WrapPanel>
-                            <DockPanel VerticalAlignment="Center" Margin="0,0,8,0">
+                        <StackPanel Grid.Row="0" Margin="0,0,0,8">
+                            <DockPanel Margin="0,0,0,6">
                                 <TextBlock x:Name="TxtDupFolderLabel" DockPanel.Dock="Left" Text="FOLDER:" FontSize="10.5" FontWeight="Bold" Foreground="{DynamicResource AccentBlue}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                 <TextBox x:Name="TxtDupFolder" Style="{StaticResource SearchFieldStyle}" MinWidth="160" />
                             </DockPanel>
-                        </DockPanel>
+                            <WrapPanel VerticalAlignment="Center">
+                                <Button x:Name="BtnBrowseDup" Content="📂 Browse" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBrowseDupFolder_Click" />
+                                <Button x:Name="BtnFindDupes" Content="↻ Find Duplicates" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnFindDuplicates_Click" />
+                                <Button x:Name="BtnSimilarPhotos" Content="🖼 Similar Photos" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnFindSimilarPhotos_Click" />
+                                <Button x:Name="BtnPreviewDup" Content="👁 Preview" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnPreviewDuplicate_Click" />
+                                <Button x:Name="BtnQuarantineDup" Content="🛡 Quarantine" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnQuarantineDuplicates_Click" />
+                                <Button x:Name="BtnRestoreQ" Content="↶ Restore Q." Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnRestoreQuarantine_Click" />
+                                <Button x:Name="BtnMoveDupesRecycle" Content="🗑 Move to Recycle Bin" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnDeleteDuplicates_Click" />
+                            </WrapPanel>
+                        </StackPanel>
                         <DataGrid x:Name="GridDuplicates" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
                             <DataGrid.Columns>
                                 <DataGridCheckBoxColumn Header="✓" Binding="{Binding IsSelected, UpdateSourceTrigger=PropertyChanged}" Width="40" />
@@ -184,8 +188,12 @@
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
                             <DockPanel Grid.Row="0" Margin="0,0,0,6">
-                                <Button x:Name="BtnApplyRename" DockPanel.Dock="Right" Content="✓ Apply Smart Rename" Style="{StaticResource ActionButton}" Padding="10,4" Click="BtnApplySmartRename_Click" />
-                                <TextBlock x:Name="TxtOrgRenameTitle" Text="Content-Aware Smart Rename (generic names: image1, scan1, document1, untitled...)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" />
+                                <WrapPanel DockPanel.Dock="Right">
+                                    <Button x:Name="BtnBatchRename" Content="🔢 Batch" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnBatchRename_Click" />
+                                    <Button x:Name="BtnShrinkImages" Content="🖼 Shrink" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnShrinkImages_Click" />
+                                    <Button x:Name="BtnApplyRename" Content="✓ Apply Smart Rename" Style="{StaticResource ActionButton}" Padding="10,4" Click="BtnApplySmartRename_Click" />
+                                </WrapPanel>
+                                <TextBlock x:Name="TxtOrgRenameTitle" Text="Content-Aware Smart Rename (generic names: image1, scan1, document1, untitled...)" FontSize="13" FontWeight="Bold" Foreground="{DynamicResource TextPrimary}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             </DockPanel>
                             <DataGrid x:Name="GridRename" Grid.Row="1" IsReadOnly="False" HorizontalScrollBarVisibility="Auto">
                                 <DataGrid.Columns>
@@ -221,6 +229,8 @@
                                 <Button x:Name="BtnRunBackup" Content="💾 Run Backup" Style="{StaticResource PrimaryButton}" Padding="10,4" Margin="0,0,5,0" Click="BtnRunBackup_Click" />
                                 <Button x:Name="BtnSaveZip" Content="🗜 Save ZIP" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnSaveBackupZip_Click" />
                                 <Button x:Name="BtnEncryptBackup" Content="🔐 AES-256" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnEncryptBackup_Click" ToolTip="Encrypt any ZIP backup archive with AES-256 password (.tvenc)" />
+                                <Button x:Name="BtnDecryptBackup" Content="🔓 Decrypt" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnDecryptBackup_Click" ToolTip="Decrypt a .tvenc archive back to .zip" />
+                                <Button x:Name="BtnWinSettings" Content="⚙ Settings" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportWinSettings_Click" ToolTip="Export Windows user PATH, wallpaper &amp; theme" />
                                 <Button x:Name="BtnVerifyBackup" Content="✓ Weryfikuj" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnVerifyBackup_Click" ToolTip="Verify backup integrity against manifest.csv" />
                                 <Button x:Name="BtnMigrationHtml" Content="📄 Raport HTML" Style="{StaticResource ActionButton}" Padding="9,4" Margin="0,0,5,0" Click="BtnExportMigrationHtml_Click" />
                                 <Button x:Name="BtnRestoreBackup" Content="↻ Restore Backup" Style="{StaticResource ActionButton}" Padding="9,4" Click="BtnRestoreBackup_Click" />
