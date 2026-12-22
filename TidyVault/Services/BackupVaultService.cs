@@ -69,19 +69,22 @@ public static class BackupVaultService
         });
     }
 
-    public static Task<(int CopiedFiles, long CopiedBytes, string BackupPath)> RunBackupAsync(
+    public static Task<(int CopiedFiles, int SkippedUnchanged, long CopiedBytes, string BackupPath)> RunBackupAsync(
         List<BackupFolderOption> selected,
         string destinationRoot,
         bool includeBookmarks,
+        bool incremental = false,
         IProgress<(int Pct, string Status)>? progress = null)
     {
         return Task.Run(() =>
         {
             string stamp = DateTime.Now.ToString("yyyy-MM-dd_HHmmss");
-            string backupDir = Path.Combine(destinationRoot, $"TidyVault_Backup_{stamp}");
+            string backupDir = incremental
+                ? Path.Combine(destinationRoot, "TidyVault_Mirror")
+                : Path.Combine(destinationRoot, $"TidyVault_Backup_{stamp}");
             Directory.CreateDirectory(backupDir);
 
-            int copied = 0;
+            int copied = 0, skippedUnchanged = 0;
             long copiedBytes = 0;
             var manifest = new StringBuilder();
             manifest.AppendLine("Folder,RelativePath,SizeBytes,Modified");
@@ -91,8 +94,28 @@ public static class BackupVaultService
 
             foreach (var opt in selected)
             {
-                if (!Directory.Exists(opt.SourcePath)) continue;
-                string targetFolder = Path.Combine(backupDir, opt.Name);
+                if (!Directory.Exists(opt.SourcePath) && !File.Exists(opt.SourcePath)) continue;
+                string safeFolderName = opt.Name.Replace(":", "").Replace("/", "_").Replace("\\", "_").Trim();
+                string targetFolder = Path.Combine(backupDir, safeFolderName);
+
+                if (File.Exists(opt.SourcePath))
+                {
+                    try
+                    {
+                        Directory.CreateDirectory(targetFolder);
+                        string dest = Path.Combine(targetFolder, Path.GetFileName(opt.SourcePath));
+                        var fi = new FileInfo(opt.SourcePath);
+                        if (!incremental || !IsSameFile(fi, dest))
+                        {
+                            File.Copy(opt.SourcePath, dest, overwrite: true);
+                            copied++; copiedBytes += fi.Length;
+                        }
+                        else skippedUnchanged++;
+                    }
+                    catch { }
+                    continue;
+                }
+
                 var stack = new Stack<string>();
                 stack.Push(opt.SourcePath);
 
@@ -108,17 +131,24 @@ public static class BackupVaultService
                         {
                             string rel = file.Substring(opt.SourcePath.Length).TrimStart('\\', '/');
                             string destFile = Path.Combine(targetFolder, rel);
-                            Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
-                            File.Copy(file, destFile, overwrite: true);
                             var fi = new FileInfo(file);
-                            copied++;
-                            copiedBytes += fi.Length;
-                            manifest.AppendLine($"\"{opt.Name}\",\"{rel.Replace("\"", "\"\"")}\",{fi.Length},{fi.LastWriteTime:yyyy-MM-dd HH:mm:ss}");
+                            if (incremental && IsSameFile(fi, destFile))
+                            {
+                                skippedUnchanged++;
+                            }
+                            else
+                            {
+                                Directory.CreateDirectory(Path.GetDirectoryName(destFile)!);
+                                File.Copy(file, destFile, overwrite: true);
+                                copied++;
+                                copiedBytes += fi.Length;
+                            }
+                            manifest.AppendLine($"\"{safeFolderName}\",\"{rel.Replace("\"", "\"\"")}\",{fi.Length},{fi.LastWriteTime:yyyy-MM-dd HH:mm:ss}");
                         }
                         catch { }
 
                         if (processed % 15 == 0 || processed == totalFiles)
-                            progress?.Report((Math.Min(98, (processed * 100) / totalFiles), $"Backing up ({copied} files): {Path.GetFileName(file)}"));
+                            progress?.Report((Math.Min(98, (processed * 100) / totalFiles), $"Backup ({copied} new, {skippedUnchanged} unchanged): {Path.GetFileName(file)}"));
                     }
 
                     string[] subs = Array.Empty<string>();
@@ -153,9 +183,26 @@ public static class BackupVaultService
             }
 
             File.WriteAllText(Path.Combine(backupDir, "manifest.csv"), manifest.ToString(), Encoding.UTF8);
-            progress?.Report((100, $"Backup complete: {copied} file(s) ({copiedBytes / (1024.0 * 1024.0):0.0} MB)."));
-            return (copied, copiedBytes, backupDir);
+            progress?.Report((100, $"Done: {copied} copied ({copiedBytes / (1024.0 * 1024.0):0.0} MB), {skippedUnchanged} unchanged skipped."));
+            return (copied, skippedUnchanged, copiedBytes, backupDir);
         });
+    }
+
+    public static Task<string> CreateZipFromFolderAsync(string sourceDir, string zipPath)
+    {
+        return Task.Run(() =>
+        {
+            if (File.Exists(zipPath)) File.Delete(zipPath);
+            System.IO.Compression.ZipFile.CreateFromDirectory(sourceDir, zipPath, System.IO.Compression.CompressionLevel.Optimal, includeBaseDirectory: false);
+            return zipPath;
+        });
+    }
+
+    private static bool IsSameFile(FileInfo src, string destPath)
+    {
+        if (!File.Exists(destPath)) return false;
+        var dst = new FileInfo(destPath);
+        return dst.Length == src.Length && Math.Abs((dst.LastWriteTimeUtc - src.LastWriteTimeUtc).TotalSeconds) < 2;
     }
 
     public static Task<(int RestoredFiles, int Skipped)> RestoreBackupAsync(
