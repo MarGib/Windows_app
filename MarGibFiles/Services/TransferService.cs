@@ -63,8 +63,10 @@ public static class TransferService
 
             if (totalBytes <= 0) totalBytes = 1;
             long doneBytes = 0;
+            long lastUiMs = 0;
             var sw = Stopwatch.StartNew();
             byte[] buf = new byte[Math.Max(64, BufferSizeKb) * 1024]; // configurable streaming buffer
+            string destRootFull = Path.GetFullPath(destFolder).TrimEnd('\\') + "\\";
 
             try
             {
@@ -76,6 +78,11 @@ public static class TransferService
                         job.IsFailed = true;
                         break;
                     }
+
+                    // Guard against copying/moving a file onto an ancestor/self loop
+                    string srcFull = Path.GetFullPath(src);
+                    if (destRootFull.StartsWith(srcFull.TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase))
+                        continue;
 
                     Directory.CreateDirectory(Path.GetDirectoryName(dst)!);
                     string targetPath = dst;
@@ -99,12 +106,21 @@ public static class TransferService
                             if (job.Cts.IsCancellationRequested) break;
                             outStream.Write(buf, 0, read);
                             doneBytes += read;
-                            if (sw.ElapsedMilliseconds > 80)
+                            if (sw.ElapsedMilliseconds - lastUiMs >= 80)
+                            {
+                                lastUiMs = sw.ElapsedMilliseconds;
                                 UpdateJob(job, doneBytes, totalBytes, sw, Path.GetFileName(src));
+                            }
                         }
                     }
 
-                    if (!job.Cts.IsCancellationRequested && isMove)
+                    if (job.Cts.IsCancellationRequested)
+                    {
+                        try { if (File.Exists(targetPath)) File.Delete(targetPath); } catch { }
+                        break;
+                    }
+
+                    if (isMove)
                     {
                         try { File.Delete(src); } catch { }
                     }
@@ -140,9 +156,16 @@ public static class TransferService
     private static void UpdateJob(TransferJob job, long done, long total, Stopwatch sw, string curName)
     {
         double sec = Math.Max(0.1, sw.Elapsed.TotalSeconds);
-        double mbps = (done / (1024.0 * 1024.0)) / sec;
+        double bytesPerSec = done / sec;
+        double mbps = bytesPerSec / (1024.0 * 1024.0);
+        string eta = "";
+        if (bytesPerSec > 1024 && total > done)
+        {
+            var rem = TimeSpan.FromSeconds((total - done) / bytesPerSec);
+            eta = rem.TotalHours >= 1 ? $" • ETA {(int)rem.TotalHours}h {rem.Minutes:00}m" : $" • ETA {rem.Minutes:00}:{rem.Seconds:00}";
+        }
         job.Percent = Math.Min(100, (done * 100.0) / total);
         job.SpeedText = $"{mbps:0.0} MB/s";
-        job.DetailText = $"{FileEntryItem.FormatBytes(done)} / {FileEntryItem.FormatBytes(total)} • {curName}";
+        job.DetailText = $"{FileEntryItem.FormatBytes(done)} / {FileEntryItem.FormatBytes(total)}{eta} • {curName}";
     }
 }

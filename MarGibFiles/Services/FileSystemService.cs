@@ -245,11 +245,15 @@ public static class FileSystemService
         return Task.Run(() =>
         {
             Directory.CreateDirectory(destDir);
+            string fullRoot = Path.GetFullPath(destDir).TrimEnd(Path.DirectorySeparatorChar) + Path.DirectorySeparatorChar;
             using var zip = ZipFile.OpenRead(zipPath);
             foreach (var entry in zip.Entries)
             {
                 if (string.IsNullOrEmpty(entry.Name)) continue;
-                string outPath = Path.Combine(destDir, entry.FullName.Replace('/', '\\'));
+                string outPath = Path.GetFullPath(Path.Combine(destDir, entry.FullName.Replace('/', '\\')));
+                // Prevent Zip-Slip path traversal outside destination folder
+                if (!outPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
+                    continue;
                 Directory.CreateDirectory(Path.GetDirectoryName(outPath)!);
                 entry.ExtractToFile(outPath, overwrite: true);
             }
