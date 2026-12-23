@@ -140,7 +140,7 @@ public static class QuickLookService
         outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
         // Top Stage: Real WASAPI Loopback Rainbow Equalizer + Oscilloscope (Winamp-style!)
-        const int barCount = 28;
+        const int barCount = 56;
         var bars = new Rectangle[barCount];
         var caps = new Rectangle[barCount];
         var heights = new double[barCount];
@@ -217,18 +217,18 @@ public static class QuickLookService
             for (int i = 0; i < barCount; i++)
             {
                 var c = HueToRgb(i * (300.0 / barCount)); // Rainbow red→orange→yellow→green→cyan→blue→violet
-                var colHost = new Grid { Margin = new Thickness(2, 0, 2, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = 132 };
+                var colHost = new Grid { Margin = new Thickness(1, 0, 1, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = 132 };
                 var r = new Rectangle
                 {
                     Height = 6,
-                    RadiusX = 2.5, RadiusY = 2.5,
+                    RadiusX = 1.2, RadiusY = 1.2,
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    Fill = new LinearGradientBrush(c, Color.FromArgb(145, c.R, c.G, c.B), 90)
+                    Fill = new LinearGradientBrush(c, Color.FromArgb(150, c.R, c.G, c.B), 90)
                 };
                 var cap = new Rectangle
                 {
-                    Height = 3,
-                    RadiusX = 1.5, RadiusY = 1.5,
+                    Height = 2,
+                    RadiusX = 1, RadiusY = 1,
                     VerticalAlignment = VerticalAlignment.Bottom,
                     Margin = new Thickness(0, 0, 0, 6),
                     Fill = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC)),

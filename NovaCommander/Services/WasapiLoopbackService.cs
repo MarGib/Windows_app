@@ -12,7 +12,7 @@ public sealed class WasapiLoopbackService : IDisposable
     private readonly object _lock = new();
 
     public float[] Waveform { get; } = new float[128];
-    public float[] Spectrum { get; } = new float[28];
+    public float[] Spectrum { get; } = new float[56];
     public bool IsActive { get; private set; }
 
     public void Start()
