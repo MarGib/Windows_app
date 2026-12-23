@@ -139,68 +139,141 @@ public static class QuickLookService
         outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         outer.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        // Top Stage: Animated 28-bar Equalizer (for Audio) or Live Video Frame
+        // Top Stage: Real WASAPI Loopback Rainbow Equalizer + Oscilloscope (Winamp-style!)
         const int barCount = 28;
         var bars = new Rectangle[barCount];
+        var caps = new Rectangle[barCount];
         var heights = new double[barCount];
-        var targets = new double[barCount];
+        var capHeights = new double[barCount];
+        var waveBuf = new float[128];
+        var specBuf = new float[barCount];
+        Polyline? scopeLine = null;
+        int vizMode = 2; // 0 = Bars, 1 = Wave, 2 = Both
+        WasapiLoopbackService? wasapi = isAudio ? new WasapiLoopbackService() : null;
+        wasapi?.Start();
 
         if (isAudio)
         {
-            var stage = new Grid { Margin = new Thickness(20, 18, 20, 6) };
+            var stage = new Grid { Margin = new Thickness(20, 14, 20, 6) };
             stage.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             stage.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-            // Track badge + title
-            var head = new StackPanel { Margin = new Thickness(0, 0, 0, 12) };
+            // Track badge + title + Viz Mode toggle
+            var headDock = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
+            var btnViz = new Button
+            {
+                Content = "🌈 Both",
+                Style = (Style)owner.FindResource("ActionButton"),
+                Padding = new Thickness(9, 3, 9, 3),
+                FontSize = 11,
+                VerticalAlignment = VerticalAlignment.Center
+            };
+            DockPanel.SetDock(btnViz, Dock.Right);
+            headDock.Children.Add(btnViz);
+
+            var head = new StackPanel();
             head.Children.Add(new TextBlock
             {
                 Text = System.IO.Path.GetFileNameWithoutExtension(fi.Name),
-                FontSize = 16, FontWeight = FontWeights.Bold,
+                FontSize = 15.5, FontWeight = FontWeights.Bold,
                 Foreground = System.Windows.Media.Brushes.White,
                 TextTrimming = TextTrimming.CharacterEllipsis
             });
             head.Children.Add(new TextBlock
             {
-                Text = $"{fi.Extension.TrimStart('.').ToUpperInvariant()}  •  {(pl ? "Odtwarzacz NovaCommander" : "NovaCommander Audio Player")}",
-                FontSize = 11, Foreground = new SolidColorBrush(Color.FromRgb(0xF4, 0x72, 0xB6)),
+                Text = $"{fi.Extension.TrimStart('.').ToUpperInvariant()}  •  {(pl ? "WASAPI Live • Winamp Spectrum & Oscilloscope" : "WASAPI Live • Spectrum & Oscilloscope")}",
+                FontSize = 10.5, Foreground = new SolidColorBrush(Color.FromRgb(0x38, 0xBD, 0xF8)),
                 Margin = new Thickness(0, 2, 0, 0)
             });
-            Grid.SetRow(head, 0);
-            stage.Children.Add(head);
+            headDock.Children.Add(head);
+            Grid.SetRow(headDock, 0);
+            stage.Children.Add(headDock);
 
             // Hidden audio MediaElement
             media.Width = 0; media.Height = 0;
             stage.Children.Add(media);
 
-            // Animated Equalizer Canvas
-            var eqGrid = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Height = 128 };
+            // Viz stage container
+            var vizHost = new Grid { Height = 138, VerticalAlignment = VerticalAlignment.Bottom };
+            var eqGrid = new Grid { VerticalAlignment = VerticalAlignment.Bottom, Height = 132 };
             for (int i = 0; i < barCount; i++)
                 eqGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+            // Classic rainbow hue-to-RGB helper
+            static Color HueToRgb(double h)
+            {
+                h = (h % 360 + 360) % 360;
+                double c = 1, x = c * (1 - Math.Abs((h / 60) % 2 - 1));
+                double r = 0, g = 0, b = 0;
+                if (h < 60) { r = c; g = x; }
+                else if (h < 120) { r = x; g = c; }
+                else if (h < 180) { g = c; b = x; }
+                else if (h < 240) { g = x; b = c; }
+                else if (h < 300) { r = x; b = c; }
+                else { r = c; b = x; }
+                return Color.FromRgb((byte)(r * 255), (byte)(g * 255), (byte)(b * 255));
+            }
+
             for (int i = 0; i < barCount; i++)
             {
-                // Smooth cyan -> indigo -> pink gradient across spectrum
-                double t = i / (double)(barCount - 1);
-                var c = Color.FromRgb(
-                    (byte)(0x38 + (0xF4 - 0x38) * t),
-                    (byte)(0xBD + (0x72 - 0xBD) * t),
-                    (byte)(0xF8 + (0xB6 - 0xF8) * t));
+                var c = HueToRgb(i * (300.0 / barCount)); // Rainbow red→orange→yellow→green→cyan→blue→violet
+                var colHost = new Grid { Margin = new Thickness(2, 0, 2, 0), VerticalAlignment = VerticalAlignment.Bottom, Height = 132 };
                 var r = new Rectangle
                 {
-                    Height = 8,
-                    RadiusX = 3, RadiusY = 3,
-                    Margin = new Thickness(2, 0, 2, 0),
+                    Height = 6,
+                    RadiusX = 2.5, RadiusY = 2.5,
                     VerticalAlignment = VerticalAlignment.Bottom,
-                    Fill = new LinearGradientBrush(c, Color.FromArgb(140, c.R, c.G, c.B), 90)
+                    Fill = new LinearGradientBrush(c, Color.FromArgb(145, c.R, c.G, c.B), 90)
                 };
-                Grid.SetColumn(r, i);
-                eqGrid.Children.Add(r);
+                var cap = new Rectangle
+                {
+                    Height = 3,
+                    RadiusX = 1.5, RadiusY = 1.5,
+                    VerticalAlignment = VerticalAlignment.Bottom,
+                    Margin = new Thickness(0, 0, 0, 6),
+                    Fill = new SolidColorBrush(Color.FromRgb(0xF8, 0xFA, 0xFC)),
+                    Opacity = 0.92
+                };
+                colHost.Children.Add(r);
+                colHost.Children.Add(cap);
+                Grid.SetColumn(colHost, i);
+                eqGrid.Children.Add(colHost);
                 bars[i] = r;
-                heights[i] = 10;
+                caps[i] = cap;
+                heights[i] = 6;
+                capHeights[i] = 6;
             }
-            Grid.SetRow(eqGrid, 1);
-            stage.Children.Add(eqGrid);
+            vizHost.Children.Add(eqGrid);
+
+            // Rainbow Line Oscilloscope overlay
+            var rainbowBrush = new LinearGradientBrush { StartPoint = new System.Windows.Point(0, 0.5), EndPoint = new System.Windows.Point(1, 0.5) };
+            rainbowBrush.GradientStops.Add(new GradientStop(Color.FromRgb(0xFF, 0x4D, 0x6D), 0.0));
+            rainbowBrush.GradientStops.Add(new GradientStop(Color.FromRgb(0xFB, 0xBF, 0x24), 0.25));
+            rainbowBrush.GradientStops.Add(new GradientStop(Color.FromRgb(0x4A, 0xDE, 0x80), 0.5));
+            rainbowBrush.GradientStops.Add(new GradientStop(Color.FromRgb(0x38, 0xBD, 0xF8), 0.75));
+            rainbowBrush.GradientStops.Add(new GradientStop(Color.FromRgb(0xC0, 0x84, 0xFC), 1.0));
+
+            scopeLine = new Polyline
+            {
+                Stroke = rainbowBrush,
+                StrokeThickness = 2.4,
+                StrokeLineJoin = PenLineJoin.Round,
+                IsHitTestVisible = false,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch
+            };
+            vizHost.Children.Add(scopeLine);
+
+            btnViz.Click += (_, _) =>
+            {
+                vizMode = (vizMode + 1) % 3;
+                eqGrid.Visibility = vizMode == 1 ? Visibility.Collapsed : Visibility.Visible;
+                scopeLine.Visibility = vizMode == 0 ? Visibility.Collapsed : Visibility.Visible;
+                btnViz.Content = vizMode == 0 ? "▮ Bars" : vizMode == 1 ? "〜 Wave" : "🌈 Both";
+            };
+
+            Grid.SetRow(vizHost, 1);
+            stage.Children.Add(vizHost);
             Grid.SetRow(stage, 0);
             outer.Children.Add(stage);
         }
@@ -252,9 +325,8 @@ public static class QuickLookService
         Grid.SetRow(deck, 1);
         outer.Children.Add(deck);
 
-        // Smooth ~30 FPS timer for Equalizer animation + seek progress
-        double phase = 0;
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(45) };
+        // Smooth ~33 FPS timer driving real WASAPI Loopback FFT Bars + Oscilloscope Line
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(30) };
         timer.Tick += (_, _) =>
         {
             if (media.NaturalDuration.HasTimeSpan && !isDraggingSeek)
@@ -266,21 +338,33 @@ public static class QuickLookService
                 txtTot.Text = $"{media.NaturalDuration.TimeSpan:mm\\:ss}";
             }
 
-            if (isAudio)
+            if (isAudio && wasapi != null)
             {
-                phase += 0.24;
+                wasapi.CopySnapshot(waveBuf, specBuf);
                 for (int i = 0; i < barCount; i++)
                 {
-                    if (isPlaying)
-                    {
-                        double wave = Math.Abs(Math.Sin(phase + i * 0.42)) * 68.0
-                                    + Math.Abs(Math.Cos(phase * 0.7 - i * 0.28)) * 32.0;
-                        targets[i] = Math.Max(8, Math.Min(122, wave * (0.65 + rng.NextDouble() * 0.5)));
-                    }
-                    else targets[i] = 6;
-
-                    heights[i] += (targets[i] - heights[i]) * (isPlaying ? 0.35 : 0.14);
+                    double target = isPlaying ? Math.Max(5, Math.Min(126, specBuf[i] * 130.0)) : 5;
+                    heights[i] += (target - heights[i]) * (target > heights[i] ? 0.65 : 0.22);
                     bars[i].Height = Math.Max(5, heights[i]);
+
+                    if (heights[i] >= capHeights[i]) capHeights[i] = heights[i];
+                    else capHeights[i] = Math.Max(heights[i], capHeights[i] - 2.6);
+                    caps[i].Margin = new Thickness(0, 0, 0, capHeights[i] + 2);
+                }
+
+                if (scopeLine != null)
+                {
+                    double w = scopeLine.ActualWidth > 10 ? scopeLine.ActualWidth : 520;
+                    double h = scopeLine.ActualHeight > 10 ? scopeLine.ActualHeight : 138;
+                    double mid = h * 0.5;
+                    var pts = new PointCollection(waveBuf.Length);
+                    for (int i = 0; i < waveBuf.Length; i++)
+                    {
+                        double x = (i / (double)(waveBuf.Length - 1)) * w;
+                        double y = mid - Math.Max(-1f, Math.Min(1f, waveBuf[i] * 2.2f)) * (h * 0.44);
+                        pts.Add(new System.Windows.Point(x, y));
+                    }
+                    scopeLine.Points = pts;
                 }
             }
         };
@@ -307,7 +391,7 @@ public static class QuickLookService
             else if (e.Key == Key.Right && media.NaturalDuration.HasTimeSpan) { media.Position = TimeSpan.FromSeconds(Math.Min(media.NaturalDuration.TimeSpan.TotalSeconds, media.Position.TotalSeconds + 5)); e.Handled = true; }
         };
 
-        win.Closed += (_, _) => { timer.Stop(); try { media.Stop(); media.Close(); } catch { } };
+        win.Closed += (_, _) => { timer.Stop(); wasapi?.Dispose(); try { media.Stop(); media.Close(); } catch { } };
         media.Play();
         timer.Start();
         return outer;
