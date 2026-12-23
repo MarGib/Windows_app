@@ -148,7 +148,7 @@ public static class QuickLookService
         var waveBuf = new float[128];
         var specBuf = new float[barCount];
         Polyline? scopeLine = null;
-        int vizMode = 2; // 0 = Bars, 1 = Wave, 2 = Both
+        int vizMode = 0; // 0 = Bars (default), 1 = Wave, 2 = Both
         WasapiLoopbackService? wasapi = isAudio ? new WasapiLoopbackService() : null;
         wasapi?.Start();
 
@@ -162,7 +162,7 @@ public static class QuickLookService
             var headDock = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
             var btnViz = new Button
             {
-                Content = "🌈 Both",
+                Content = "▮ Bars",
                 Style = (Style)owner.FindResource("ActionButton"),
                 Padding = new Thickness(9, 3, 9, 3),
                 FontSize = 11,
@@ -259,6 +259,7 @@ public static class QuickLookService
                 StrokeThickness = 2.4,
                 StrokeLineJoin = PenLineJoin.Round,
                 IsHitTestVisible = false,
+                Visibility = Visibility.Collapsed,
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
                 VerticalAlignment = VerticalAlignment.Stretch
             };
