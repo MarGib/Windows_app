@@ -218,11 +218,13 @@
                             <WrapPanel x:Name="LeftTabsBar" VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- Drives + Bookmarks -->
-                        <DockPanel Grid.Row="1" Margin="0,0,0,3">
-                            <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnLeftBookmark_Click" ToolTip="Bookmark / Favorites" />
-                            <WrapPanel x:Name="LeftDrivesBar" />
-                        </DockPanel>
+                        <!-- Drives + Quick Locations Pill Strip -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="4,3" Margin="0,0,0,4">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Margin="4,0,0,0" Click="BtnLeftBookmark_Click" ToolTip="Bookmark / Favorites" />
+                                <WrapPanel x:Name="LeftDrivesBar" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
 
                         <!-- Breadcrumbs -->
                         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,3">
@@ -242,6 +244,8 @@
 
                         <!-- Grid (with Drag & Drop) -->
                         <DataGrid x:Name="GridLeft" Grid.Row="4" AllowDrop="True" Focusable="True" KeyboardNavigation.TabNavigation="Once"
+                                  EnableRowVirtualization="True" EnableColumnVirtualization="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                   PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
                                   PreviewMouseMove="Grid_PreviewMouseMove"
                                   Drop="GridLeft_Drop" DragOver="Grid_DragOver"
@@ -328,11 +332,13 @@
                             <WrapPanel x:Name="RightTabsBar" VerticalAlignment="Center" />
                         </DockPanel>
 
-                        <!-- Drives + Bookmarks -->
-                        <DockPanel Grid.Row="1" Margin="0,0,0,3">
-                            <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Click="BtnRightBookmark_Click" ToolTip="Bookmark / Favorites" />
-                            <WrapPanel x:Name="RightDrivesBar" />
-                        </DockPanel>
+                        <!-- Drives + Quick Locations Pill Strip -->
+                        <Border Grid.Row="1" Background="{DynamicResource BgInput}" BorderBrush="{DynamicResource BorderSubtle}" BorderThickness="1" CornerRadius="7" Padding="4,3" Margin="0,0,0,4">
+                            <DockPanel>
+                                <Button DockPanel.Dock="Right" Content="★" Style="{StaticResource DriveChipButton}" Padding="7,1" Margin="4,0,0,0" Click="BtnRightBookmark_Click" ToolTip="Bookmark / Favorites" />
+                                <WrapPanel x:Name="RightDrivesBar" VerticalAlignment="Center" />
+                            </DockPanel>
+                        </Border>
 
                         <!-- Breadcrumbs -->
                         <ScrollViewer Grid.Row="2" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="0,0,0,3">
@@ -352,6 +358,8 @@
 
                         <!-- Grid (with Drag & Drop) -->
                         <DataGrid x:Name="GridRight" Grid.Row="4" AllowDrop="True" Focusable="True" KeyboardNavigation.TabNavigation="Once"
+                                  EnableRowVirtualization="True" EnableColumnVirtualization="False"
+                                  VirtualizingPanel.IsVirtualizing="True" VirtualizingPanel.VirtualizationMode="Recycling"
                                   PreviewMouseLeftButtonDown="Grid_PreviewMouseLeftButtonDown"
                                   PreviewMouseMove="Grid_PreviewMouseMove"
                                   Drop="GridRight_Drop" DragOver="Grid_DragOver"

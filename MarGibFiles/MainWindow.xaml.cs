@@ -168,24 +168,43 @@ public partial class MainWindow : Window
         bar.Children.Clear();
         foreach (var root in _cachedDrives)
         {
-            var btn = new Button { Content = $"💾 {root.TrimEnd('\\')}", Style = (Style)FindResource("DriveChipButton") };
+            var btn = new Button
+            {
+                Content = $"🖴 {root.TrimEnd('\\')}",
+                Style = (Style)FindResource("DriveChipButton"),
+                Foreground = (Brush)FindResource("AccentBlue"),
+                Padding = new Thickness(7, 2, 7, 2)
+            };
             btn.Click += async (_, _) => await NavigateAsync(isLeft, root);
             bar.Children.Add(btn);
         }
+        // Subtle separator between drives and quick locations
+        bar.Children.Add(new Border
+        {
+            Width = 1, Height = 14, Margin = new Thickness(5, 0, 6, 0),
+            Background = (Brush)FindResource("BorderControl"),
+            VerticalAlignment = VerticalAlignment.Center
+        });
         string user = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        void AddQuick(string label, string path)
+        void AddQuick(string icon, string label, string path)
         {
             if (!Directory.Exists(path)) return;
-            var b = new Button { Content = label, Style = (Style)FindResource("DriveChipButton") };
+            var b = new Button
+            {
+                Content = $"{icon} {label}",
+                Style = (Style)FindResource("DriveChipButton"),
+                Padding = new Thickness(7, 2, 7, 2),
+                Margin = new Thickness(0, 0, 3, 0)
+            };
             b.Click += async (_, _) => await NavigateAsync(isLeft, path);
             bar.Children.Add(b);
         }
         bool pl = LocalizationService.CurrentCode == "pl";
-        AddQuick(pl ? "Pulpit" : "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
-        AddQuick(pl ? "Pobrane" : "Downloads", Path.Combine(user, "Downloads"));
-        AddQuick(pl ? "Dokumenty" : "Docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
+        AddQuick("🖥", pl ? "Pulpit" : "Desktop", Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory));
+        AddQuick("⬇", pl ? "Pobrane" : "Downloads", Path.Combine(user, "Downloads"));
+        AddQuick("📄", pl ? "Dokumenty" : "Docs", Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments));
         string oneDrive = Path.Combine(user, "OneDrive");
-        if (Directory.Exists(oneDrive)) AddQuick("OneDrive", oneDrive);
+        if (Directory.Exists(oneDrive)) AddQuick("☁", "OneDrive", oneDrive);
     }
 
     private void RenderBreadcrumbs(bool isLeft)
@@ -1306,23 +1325,26 @@ public partial class MainWindow : Window
 
     private void SavePreferences()
     {
-        try
+        var lines = new List<string>
         {
-            Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-            var lines = new List<string>
+            $"theme={(_isLightTheme ? "light" : "dark")}",
+            $"hidden={(_showHidden ? "1" : "0")}",
+            $"confirmDelete={(_confirmDelete ? "1" : "0")}",
+            $"tooltipDelay={_tooltipDelayMs}",
+            $"bufferKb={TransferService.BufferSizeKb}",
+            $"fontSize={_listFontSize}"
+        };
+        if (!_leftTabs[_leftTabIdx].IsRemote) lines.Add($"left={_leftTabs[_leftTabIdx].Path}");
+        if (!_rightTabs[_rightTabIdx].IsRemote) lines.Add($"right={_rightTabs[_rightTabIdx].Path}");
+        _ = Task.Run(() =>
+        {
+            try
             {
-                $"theme={(_isLightTheme ? "light" : "dark")}",
-                $"hidden={(_showHidden ? "1" : "0")}",
-                $"confirmDelete={(_confirmDelete ? "1" : "0")}",
-                $"tooltipDelay={_tooltipDelayMs}",
-                $"bufferKb={TransferService.BufferSizeKb}",
-                $"fontSize={_listFontSize}"
-            };
-            if (!_leftTabs[_leftTabIdx].IsRemote) lines.Add($"left={_leftTabs[_leftTabIdx].Path}");
-            if (!_rightTabs[_rightTabIdx].IsRemote) lines.Add($"right={_rightTabs[_rightTabIdx].Path}");
-            File.WriteAllLines(SettingsPath, lines);
-        }
-        catch { }
+                Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
+                File.WriteAllLines(SettingsPath, lines);
+            }
+            catch { }
+        });
     }
 
     private void ApplyTheme(bool isLight, bool save)

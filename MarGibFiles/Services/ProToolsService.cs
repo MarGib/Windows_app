@@ -51,20 +51,26 @@ public static class ProToolsService
         }
     }
 
-    // #16 User Color Tags
+    // #16 User Color Tags (in-memory cached so folder navigation never re-reads disk)
+    private static Dictionary<string, string>? _tagsCache;
+
     public static Dictionary<string, string> LoadTags()
     {
+        if (_tagsCache != null) return _tagsCache;
         var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         try
         {
-            if (!File.Exists(TagsPath)) return map;
-            foreach (var raw in File.ReadAllLines(TagsPath, Encoding.UTF8))
+            if (File.Exists(TagsPath))
             {
-                int sep = raw.LastIndexOf('|');
-                if (sep > 0) map[raw.Substring(0, sep)] = raw.Substring(sep + 1).Trim();
+                foreach (var raw in File.ReadAllLines(TagsPath, Encoding.UTF8))
+                {
+                    int sep = raw.LastIndexOf('|');
+                    if (sep > 0) map[raw.Substring(0, sep)] = raw.Substring(sep + 1).Trim();
+                }
             }
         }
         catch { }
+        _tagsCache = map;
         return map;
     }
 
