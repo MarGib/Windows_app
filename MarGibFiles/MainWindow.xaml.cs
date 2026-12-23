@@ -265,6 +265,7 @@ public partial class MainWindow : Window
         tab.Path = path;
         tab.RemoteSite = remote;
         tab.SessionPassword = password;
+        if (remote == null && Directory.Exists(path)) SavePreferences();
         await RefreshPanelAsync(isLeft);
     }
 
@@ -566,6 +567,7 @@ public partial class MainWindow : Window
             tab.BackStack.Push(tab.Path);
             tab.ForwardStack.Clear();
             tab.Path = p.FullName;
+            SavePreferences();
             await RefreshPanelAsync(isLeft, focusGrid: true, selectName: leavingName);
         }
     }
@@ -586,6 +588,7 @@ public partial class MainWindow : Window
             tab.BackStack.Push(tab.Path);
             tab.ForwardStack.Clear();
             tab.Path = item.FullPath;
+            SavePreferences();
             await RefreshPanelAsync(isLeft, focusGrid: true);
             return;
         }
