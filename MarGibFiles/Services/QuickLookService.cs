@@ -258,6 +258,166 @@ public static class QuickLookService
         return cues;
     }
 
+    private static int DetectMp4RotationDegrees(string path)
+    {
+        try
+        {
+            string ext = System.IO.Path.GetExtension(path).ToLowerInvariant();
+            if (ext is not ".mp4" and not ".mov" and not ".m4v" and not ".3gp") return 0;
+
+            using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            return FindMoovRotation(fs, 0, fs.Length);
+        }
+        catch { return 0; }
+    }
+
+    private static uint ReadUInt32BE(Stream s)
+    {
+        int b0 = s.ReadByte(), b1 = s.ReadByte(), b2 = s.ReadByte(), b3 = s.ReadByte();
+        if (b3 < 0) return 0;
+        return ((uint)b0 << 24) | ((uint)b1 << 16) | ((uint)b2 << 8) | (uint)b3;
+    }
+
+    private static long ReadInt64BE(Stream s)
+    {
+        long hi = ReadUInt32BE(s);
+        long lo = ReadUInt32BE(s);
+        return (hi << 32) | (lo & 0xFFFFFFFFL);
+    }
+
+    private static int ReadInt32BE(Stream s) => unchecked((int)ReadUInt32BE(s));
+
+    private static string ReadFourCC(Stream s)
+    {
+        var buf = new byte[4];
+        if (s.Read(buf, 0, 4) < 4) return "";
+        return Encoding.ASCII.GetString(buf);
+    }
+
+    private static int FindMoovRotation(FileStream fs, long start, long end)
+    {
+        long pos = start;
+        while (pos + 8 <= end)
+        {
+            fs.Position = pos;
+            uint sz32 = ReadUInt32BE(fs);
+            string type = ReadFourCC(fs);
+            long hdr = 8;
+            long size = sz32;
+            if (sz32 == 1)
+            {
+                if (pos + 16 > end) break;
+                size = ReadInt64BE(fs);
+                hdr = 16;
+            }
+            else if (sz32 == 0)
+            {
+                size = end - pos;
+            }
+            if (size < hdr || pos + size > end) break;
+
+            if (type == "moov")
+                return FindTrakRotation(fs, pos + hdr, pos + size);
+
+            pos += size;
+        }
+        return 0;
+    }
+
+    private static int FindTrakRotation(FileStream fs, long start, long end)
+    {
+        long pos = start;
+        while (pos + 8 <= end)
+        {
+            fs.Position = pos;
+            uint sz32 = ReadUInt32BE(fs);
+            string type = ReadFourCC(fs);
+            long hdr = 8;
+            long size = sz32;
+            if (sz32 == 1) { if (pos + 16 > end) break; size = ReadInt64BE(fs); hdr = 16; }
+            else if (sz32 == 0) size = end - pos;
+            if (size < hdr || pos + size > end) break;
+
+            if (type == "trak")
+            {
+                int rot = ReadTrakBox(fs, pos + hdr, pos + size);
+                if (rot >= 0) return rot;
+            }
+            pos += size;
+        }
+        return 0;
+    }
+
+    private static int ReadTrakBox(FileStream fs, long start, long end)
+    {
+        bool isVideoTrack = false;
+        int rotation = 0;
+        long pos = start;
+        while (pos + 8 <= end)
+        {
+            fs.Position = pos;
+            uint sz32 = ReadUInt32BE(fs);
+            string type = ReadFourCC(fs);
+            long hdr = 8;
+            long size = sz32;
+            if (sz32 == 1) { if (pos + 16 > end) break; size = ReadInt64BE(fs); hdr = 16; }
+            else if (sz32 == 0) size = end - pos;
+            if (size < hdr || pos + size > end) break;
+
+            long payload = pos + hdr;
+            if (type == "tkhd" && payload + 60 <= pos + size)
+            {
+                fs.Position = payload;
+                int version = fs.ReadByte();
+                // matrix starts after: version(1)+flags(3) + creation/mod/trackId/reserved/duration + reserved(8)+layer(2)+altGroup(2)+volume(2)+reserved(2)
+                long matrixOffset = payload + (version == 1 ? 52 : 40);
+                if (matrixOffset + 16 <= pos + size)
+                {
+                    fs.Position = matrixOffset;
+                    double a = ReadInt32BE(fs) / 65536.0;
+                    double b = ReadInt32BE(fs) / 65536.0;
+                    if (Math.Abs(a) > 0.001 || Math.Abs(b) > 0.001)
+                    {
+                        int deg = (int)Math.Round(Math.Atan2(b, a) * (180.0 / Math.PI));
+                        deg = ((deg % 360) + 360) % 360;
+                        // Snap to nearest 90° increment
+                        rotation = (((deg + 45) / 90) * 90) % 360;
+                    }
+                }
+            }
+            else if (type == "mdia")
+            {
+                if (HasVideoHandler(fs, payload, pos + size)) isVideoTrack = true;
+            }
+            pos += size;
+        }
+        return isVideoTrack ? rotation : -1;
+    }
+
+    private static bool HasVideoHandler(FileStream fs, long start, long end)
+    {
+        long pos = start;
+        while (pos + 8 <= end)
+        {
+            fs.Position = pos;
+            uint sz32 = ReadUInt32BE(fs);
+            string type = ReadFourCC(fs);
+            long hdr = 8;
+            long size = sz32;
+            if (sz32 == 1) { if (pos + 16 > end) break; size = ReadInt64BE(fs); hdr = 16; }
+            else if (sz32 == 0) size = end - pos;
+            if (size < hdr || pos + size > end) break;
+
+            if (type == "hdlr" && pos + hdr + 12 <= pos + size)
+            {
+                fs.Position = pos + hdr + 8; // version(1)+flags(3)+pre_defined(4)
+                return ReadFourCC(fs) == "vide";
+            }
+            pos += size;
+        }
+        return false;
+    }
+
     private static UIElement BuildMediaPlayer(Window owner, Window win, string path, FileInfo fi, bool isAudio, bool pl, Action toggleFullscreen)
     {
         bool isPlaying = true;
@@ -266,6 +426,7 @@ public static class QuickLookService
         bool isDraggingSeek = false;
         bool showSubs = true;
         double prevVol = 0.85;
+        int rotationDeg = isAudio ? 0 : DetectMp4RotationDegrees(path);
         var subs = isAudio ? new List<SubCue>() : LoadSubtitlesForMedia(path);
 
         var media = new MediaElement
@@ -277,6 +438,8 @@ public static class QuickLookService
             Volume = 0.85,
             ScrubbingEnabled = true
         };
+        if (!isAudio && rotationDeg != 0)
+            media.LayoutTransform = new RotateTransform(rotationDeg);
 
         var outer = new Grid { Background = new LinearGradientBrush(Color.FromRgb(0x07, 0x0D, 0x1A), Color.FromRgb(0x0F, 0x17, 0x2A), 90) };
         outer.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
@@ -407,6 +570,9 @@ public static class QuickLookService
         var btnRow = new DockPanel();
         var rightControls = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
 
+        Button? bRotate = null;
+        Action<int>? applyRotation = null;
+
         if (!isAudio)
         {
             var speeds = new[] { 0.5, 0.75, 1.0, 1.25, 1.5, 2.0 };
@@ -414,6 +580,24 @@ public static class QuickLookService
             var bSpeed = new Button { Content = "1×", Style = (Style)owner.FindResource("ActionButton"), Margin = new Thickness(0, 0, 6, 0), Padding = new Thickness(8, 4, 8, 4) };
             bSpeed.Click += (_, _) => { spIdx = (spIdx + 1) % speeds.Length; media.SpeedRatio = speeds[spIdx]; bSpeed.Content = $"{speeds[spIdx]}×"; };
             rightControls.Children.Add(bSpeed);
+
+            bRotate = new Button
+            {
+                Content = rotationDeg == 0 ? "↻" : $"↻ {rotationDeg}°",
+                Style = (Style)owner.FindResource(rotationDeg == 0 ? "ActionButton" : "PrimaryButton"),
+                Margin = new Thickness(0, 0, 6, 0),
+                Padding = new Thickness(8, 4, 8, 4),
+                ToolTip = pl ? "Obróć wideo (R / Shift+R)" : "Rotate video (R / Shift+R)"
+            };
+            applyRotation = delta =>
+            {
+                rotationDeg = ((rotationDeg + delta) % 360 + 360) % 360;
+                media.LayoutTransform = rotationDeg == 0 ? Transform.Identity : new RotateTransform(rotationDeg);
+                bRotate.Content = rotationDeg == 0 ? "↻" : $"↻ {rotationDeg}°";
+                bRotate.Style = (Style)owner.FindResource(rotationDeg == 0 ? "ActionButton" : "PrimaryButton");
+            };
+            bRotate.Click += (_, _) => applyRotation(90);
+            rightControls.Children.Add(bRotate);
 
             if (subs.Count > 0)
             {
@@ -530,6 +714,7 @@ public static class QuickLookService
         win.PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.P || e.Key == Key.K || (!isAudio && e.Key == Key.Space)) { TogglePlay(); e.Handled = true; }
+            else if (e.Key == Key.R && !isAudio && applyRotation != null) { applyRotation(Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? -90 : 90); e.Handled = true; }
             else if (e.Key == Key.F && !isAudio) { toggleFullscreen(); e.Handled = true; }
             else if (e.Key == Key.C && !isAudio && subs.Count > 0) { showSubs = !showSubs; if (!showSubs && txtSub != null) txtSub.Text = ""; e.Handled = true; }
             else if (e.Key == Key.Left) { SeekTo(media.Position.TotalSeconds - (Keyboard.Modifiers.HasFlag(ModifierKeys.Shift) ? 60 : 10)); e.Handled = true; }
