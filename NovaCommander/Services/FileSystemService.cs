@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
@@ -36,6 +37,20 @@ public static class FileSystemService
         return $"[{item.IconGlyph}] {item.Name}\n{(pl ? "Rozmiar" : "Size")}: {item.SizeDisplay} ({item.SizeBytes:N0} B)\n{(pl ? "Zmodyfikowano" : "Modified")}: {item.ModifiedDisplay}\n{(pl ? "Atrybuty" : "Attributes")}: {item.AttributesText}\n{item.FullPath}\n\n{(pl ? "Spacja — Quick Look  •  F4 — edytuj" : "Space — Quick Look  •  F4 — edit")}";
     }
 
+    private static readonly ConcurrentDictionary<string, long> DirSizeCache = new(StringComparer.OrdinalIgnoreCase);
+
+    public static void InvalidateFolderSize(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return;
+        DirSizeCache.TryRemove(path, out _);
+        try
+        {
+            var parent = Directory.GetParent(path)?.FullName;
+            if (parent != null) DirSizeCache.TryRemove(parent, out _);
+        }
+        catch { }
+    }
+
     public static List<FileEntryItem> ListDirectory(string path, bool showHidden = false)
     {
         var list = new List<FileEntryItem>();
@@ -61,11 +76,13 @@ public static class FileSystemService
             {
                 if (!showHidden && (d.Attributes & FileAttributes.Hidden) != 0) continue;
                 tags.TryGetValue(d.FullName, out string? tag);
+                DirSizeCache.TryGetValue(d.FullName, out long cachedSize);
                 list.Add(new FileEntryItem
                 {
                     Name = d.Name,
                     FullPath = d.FullName,
                     IsDirectory = true,
+                    SizeBytes = cachedSize,
                     Modified = d.LastWriteTime,
                     AttributesText = FormatAttrs(d.Attributes),
                     TagColor = tag ?? ""
@@ -92,12 +109,14 @@ public static class FileSystemService
                 });
             }
 
-            foreach (var f in files)
-                f.SizeRatio = f.SizeBytes > 0 ? Math.Max(2, (f.SizeBytes * 100.0) / maxFile) : 0;
-
             list.AddRange(files);
         }
         catch { }
+
+        long maxAll = Math.Max(1, list.Where(x => !x.IsParentEntry).Select(x => x.SizeBytes).DefaultIfEmpty(1).Max());
+        foreach (var it in list)
+            if (!it.IsParentEntry && it.SizeBytes > 0)
+                it.SizeRatio = Math.Max(2, (it.SizeBytes * 100.0) / maxAll);
 
         return list;
     }
@@ -125,14 +144,30 @@ public static class FileSystemService
         catch { return ""; }
     }
 
-    public static Task CalculateFolderSizesAsync(IEnumerable<FileEntryItem> entries, CancellationToken ct = default)
+    public static Task CalculateFolderSizesAsync(
+        IEnumerable<FileEntryItem> entries,
+        CancellationToken ct = default,
+        Action? onBatchUpdated = null,
+        bool force = false)
     {
         var dirs = entries.Where(e => e.IsDirectory && !e.IsParentEntry && !e.IsRemote).ToList();
+        if (dirs.Count == 0) return Task.CompletedTask;
+
         return Task.Run(() =>
         {
+            long maxBytes = Math.Max(1, entries.Where(x => !x.IsParentEntry).Select(x => x.SizeBytes).DefaultIfEmpty(1).Max());
+            bool anyUpdated = false;
+
             foreach (var d in dirs)
             {
                 if (ct.IsCancellationRequested) break;
+                if (!force && DirSizeCache.TryGetValue(d.FullPath, out long cached))
+                {
+                    if (d.SizeBytes != cached) { d.SizeBytes = cached; anyUpdated = true; }
+                    if (cached > maxBytes) maxBytes = cached;
+                    continue;
+                }
+
                 long sum = 0;
                 var stack = new Stack<string>();
                 stack.Push(d.FullPath);
@@ -141,16 +176,29 @@ public static class FileSystemService
                     string cur = stack.Pop();
                     try
                     {
-                        foreach (var f in Directory.GetFiles(cur))
-                        {
-                            try { sum += new FileInfo(f).Length; } catch { }
-                        }
-                        foreach (var sub in Directory.GetDirectories(cur))
-                            stack.Push(sub);
+                        var di = new DirectoryInfo(cur);
+                        foreach (var fi in di.EnumerateFiles())
+                            sum += fi.Length;
+                        foreach (var sub in di.EnumerateDirectories())
+                            stack.Push(sub.FullName);
                     }
                     catch { }
                 }
+
+                if (ct.IsCancellationRequested) break;
+                DirSizeCache[d.FullPath] = sum;
                 d.SizeBytes = sum;
+                if (sum > maxBytes) maxBytes = sum;
+                anyUpdated = true;
+                onBatchUpdated?.Invoke();
+            }
+
+            if (anyUpdated && !ct.IsCancellationRequested)
+            {
+                foreach (var it in entries)
+                    if (!it.IsParentEntry && it.SizeBytes > 0)
+                        it.SizeRatio = Math.Max(2, (it.SizeBytes * 100.0) / maxBytes);
+                onBatchUpdated?.Invoke();
             }
         }, ct);
     }

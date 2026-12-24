@@ -51,6 +51,8 @@ public partial class MainWindow : Window
 
     private List<FileEntryItem> _leftItems = new();
     private List<FileEntryItem> _rightItems = new();
+    private System.Threading.CancellationTokenSource? _leftSizeCts;
+    private System.Threading.CancellationTokenSource? _rightSizeCts;
 
     private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(3.0) };
     private readonly DispatcherTimer _autoSyncTimer = new() { Interval = TimeSpan.FromSeconds(60) };
@@ -326,6 +328,23 @@ public partial class MainWindow : Window
         }
         if (focusGrid)
             FocusGridRow(grid);
+
+        // Automatically compute folder sizes in background (cached & instantly cancelled on navigation)
+        if (!tab.IsRemote && items.Any(x => x.IsDirectory && !x.IsParentEntry && x.SizeBytes == 0))
+        {
+            if (isLeft) { _leftSizeCts?.Cancel(); _leftSizeCts = new System.Threading.CancellationTokenSource(); }
+            else { _rightSizeCts?.Cancel(); _rightSizeCts = new System.Threading.CancellationTokenSource(); }
+            var ct = (isLeft ? _leftSizeCts : _rightSizeCts)!.Token;
+            var snapshot = items;
+            _ = FileSystemService.CalculateFolderSizesAsync(snapshot, ct, () =>
+            {
+                Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
+                {
+                    if (!ct.IsCancellationRequested)
+                        UpdatePanelFooter(isLeft);
+                }));
+            });
+        }
     }
 
     private void FocusGridRow(DataGrid grid)
@@ -342,7 +361,6 @@ public partial class MainWindow : Window
             if (grid.SelectedIndex < 0) grid.SelectedIndex = 0;
             var item = grid.SelectedItem;
             if (item != null) grid.ScrollIntoView(item);
-            grid.UpdateLayout();
             grid.CurrentCell = new DataGridCellInfo(grid.Items[grid.SelectedIndex], grid.Columns[1]);
             grid.Focus();
             FocusManager.SetFocusedElement(this, grid);
@@ -392,12 +410,16 @@ public partial class MainWindow : Window
         bool pl = LocalizationService.CurrentCode == "pl";
 
         int realCount = items.Count(x => !x.IsParentEntry);
+        long totalBytes = items.Where(x => !x.IsParentEntry).Sum(x => x.SizeBytes);
         var sel = GetSelectedItems(grid);
         long selBytes = sel.Sum(x => x.SizeBytes);
 
         txtStatus.Text = sel.Count > 0
-            ? (pl ? $"Zazn.: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})" : $"Sel: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})")
-            : (pl ? $"{realCount} elem." : $"{realCount} items");
+            ? (pl ? $"Zazn.: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})  •  Razem: {FileEntryItem.FormatBytes(totalBytes)}"
+                  : $"Sel: {sel.Count}/{realCount} ({FileEntryItem.FormatBytes(selBytes)})  •  Total: {FileEntryItem.FormatBytes(totalBytes)}")
+            : (totalBytes > 0
+                ? (pl ? $"{realCount} elem.  •  Razem: {FileEntryItem.FormatBytes(totalBytes)}" : $"{realCount} items  •  Total: {FileEntryItem.FormatBytes(totalBytes)}")
+                : (pl ? $"{realCount} elem." : $"{realCount} items"));
         if (tab.IsRemote) txtFree.Text = tab.RemoteSite!.Protocol;
         else
         {
@@ -761,14 +783,19 @@ public partial class MainWindow : Window
         if (ActiveTab.IsRemote || OppositeTab.IsRemote) { ShowToast("Use local ↔ FTP or local ↔ local."); return; }
 
         QueueBorder.Visibility = Visibility.Visible;
+        string srcDir = ActiveTab.Path;
+        string dstDir = OppositeTab.Path;
         await TransferService.RunLocalCopyOrMoveAsync(
-            items, OppositeTab.Path, isMove,
+            items, dstDir, isMove,
             job => Dispatcher.Invoke(() => { TransferService.Jobs.Insert(0, job); TxtActiveBadge.Text = $"Queue: {TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed)}"; }),
             () => Dispatcher.Invoke(async () =>
             {
-                await RefreshPanelAsync(true); await RefreshPanelAsync(false);
+                FileSystemService.InvalidateFolderSize(srcDir);
+                FileSystemService.InvalidateFolderSize(dstDir);
+                await Task.WhenAll(RefreshPanelAsync(true), RefreshPanelAsync(false));
                 int active = TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed);
-                TxtActiveBadge.Text = active > 0 ? $"Queue: {active}" : "v2.0 • Ready";
+                bool pl = LocalizationService.CurrentCode == "pl";
+                TxtActiveBadge.Text = active > 0 ? $"Queue: {active}" : (pl ? "v3.0 • Gotowy" : "v3.0 • Ready");
             }));
     }
 
