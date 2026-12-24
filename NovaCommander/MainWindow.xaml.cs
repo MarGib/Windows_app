@@ -41,6 +41,13 @@ public partial class MainWindow : Window
     private bool _confirmDelete = true;
     private int _tooltipDelayMs = 1800;
     private double _listFontSize = 12;
+    private string _defaultSort = "date_desc";
+    private string _leftSortMember = "Modified";
+    private System.ComponentModel.ListSortDirection _leftSortDir = System.ComponentModel.ListSortDirection.Descending;
+    private string _leftSortedPath = "";
+    private string _rightSortMember = "Modified";
+    private System.ComponentModel.ListSortDirection _rightSortDir = System.ComponentModel.ListSortDirection.Descending;
+    private string _rightSortedPath = "";
     private Point _dragStartPoint;
     private List<string> _cachedDrives = new() { @"C:\" };
 
@@ -308,6 +315,30 @@ public partial class MainWindow : Window
         else items = await FileSystemService.ListDirectoryAsync(tab.Path, _showHidden);
 
         if (isLeft) _leftItems = items; else _rightItems = items;
+
+        // If navigated to a DIFFERENT folder -> apply configured default sort; otherwise PRESERVE user's active sort!
+        string curPath = tab.IsRemote ? $"{tab.RemoteSite!.Host}:{tab.Path}" : tab.Path;
+        if (isLeft)
+        {
+            if (!curPath.Equals(_leftSortedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                (_leftSortMember, _leftSortDir) = ParseSortPreset(_defaultSort);
+                _leftSortedPath = curPath;
+            }
+            SortPanelList(ref _leftItems, _leftSortMember, _leftSortDir);
+            UpdateSortHeaderArrows(GridLeft, _leftSortMember, _leftSortDir);
+        }
+        else
+        {
+            if (!curPath.Equals(_rightSortedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                (_rightSortMember, _rightSortDir) = ParseSortPreset(_defaultSort);
+                _rightSortedPath = curPath;
+            }
+            SortPanelList(ref _rightItems, _rightSortMember, _rightSortDir);
+            UpdateSortHeaderArrows(GridRight, _rightSortMember, _rightSortDir);
+        }
+
         ApplyFilter(isLeft);
         UpdatePanelFooter(isLeft);
 
@@ -344,8 +375,10 @@ public partial class MainWindow : Window
             {
                 Dispatcher.BeginInvoke(DispatcherPriority.Background, new Action(() =>
                 {
-                    if (!ct.IsCancellationRequested)
-                        UpdatePanelFooter(isLeft);
+                    if (ct.IsCancellationRequested) return;
+                    if (isLeft && _leftSortMember == "SizeBytes") { SortPanelList(ref _leftItems, _leftSortMember, _leftSortDir); ApplyFilter(true); }
+                    else if (!isLeft && _rightSortMember == "SizeBytes") { SortPanelList(ref _rightItems, _rightSortMember, _rightSortDir); ApplyFilter(false); }
+                    UpdatePanelFooter(isLeft);
                 }));
             });
         }
@@ -392,6 +425,79 @@ public partial class MainWindow : Window
             bool pl = LocalizationService.CurrentCode == "pl";
             row.ToolTip = FileSystemService.BuildHoverTooltip(item, pl);
         }
+    }
+
+    private static (string Member, System.ComponentModel.ListSortDirection Dir) ParseSortPreset(string preset) => preset switch
+    {
+        "date_asc" => ("Modified", System.ComponentModel.ListSortDirection.Ascending),
+        "name_asc" => ("Name", System.ComponentModel.ListSortDirection.Ascending),
+        "size_desc" => ("SizeBytes", System.ComponentModel.ListSortDirection.Descending),
+        "ext_asc" => ("Extension", System.ComponentModel.ListSortDirection.Ascending),
+        _ => ("Modified", System.ComponentModel.ListSortDirection.Descending)
+    };
+
+    private static void SortPanelList(ref List<FileEntryItem> items, string member, System.ComponentModel.ListSortDirection dir)
+    {
+        bool desc = dir == System.ComponentModel.ListSortDirection.Descending;
+        var parent = items.Where(x => x.IsParentEntry).ToList();
+        var rest = items.Where(x => !x.IsParentEntry);
+
+        IEnumerable<FileEntryItem> ordered = member switch
+        {
+            "SizeBytes" => desc
+                ? rest.OrderByDescending(x => x.SizeBytes).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+                : rest.OrderBy(x => x.SizeBytes).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance),
+            "Modified" => desc
+                ? rest.OrderByDescending(x => x.Modified).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+                : rest.OrderBy(x => x.Modified).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance),
+            "Extension" => desc
+                ? rest.OrderByDescending(x => x.IsDirectory).ThenByDescending(x => x.Extension, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+                : rest.OrderByDescending(x => x.IsDirectory).ThenBy(x => x.Extension, StringComparer.OrdinalIgnoreCase).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance),
+            "FileKind" => desc
+                ? rest.OrderByDescending(x => x.FileKind).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+                : rest.OrderBy(x => x.FileKind).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance),
+            _ => desc
+                ? rest.OrderByDescending(x => x.IsDirectory).ThenByDescending(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+                : rest.OrderByDescending(x => x.IsDirectory).ThenBy(x => x.Name, ProToolsService.NaturalSortComparer.Instance)
+        };
+        items = parent.Concat(ordered).ToList();
+    }
+
+    private static void UpdateSortHeaderArrows(DataGrid grid, string member, System.ComponentModel.ListSortDirection dir)
+    {
+        foreach (var col in grid.Columns)
+        {
+            string m = col.SortMemberPath ?? "";
+            if (string.IsNullOrEmpty(m) && col is DataGridBoundColumn bc && bc.Binding is System.Windows.Data.Binding b)
+                m = b.Path?.Path ?? "";
+            col.SortDirection = m.Equals(member, StringComparison.OrdinalIgnoreCase) ? dir : null;
+        }
+    }
+
+    private void GridLeft_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+        string m = e.Column.SortMemberPath ?? "Name";
+        var dir = (_leftSortMember == m && _leftSortDir == System.ComponentModel.ListSortDirection.Ascending)
+            ? System.ComponentModel.ListSortDirection.Descending
+            : System.ComponentModel.ListSortDirection.Ascending;
+        _leftSortMember = m; _leftSortDir = dir;
+        SortPanelList(ref _leftItems, m, dir);
+        UpdateSortHeaderArrows(GridLeft, m, dir);
+        ApplyFilter(true);
+    }
+
+    private void GridRight_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        e.Handled = true;
+        string m = e.Column.SortMemberPath ?? "Name";
+        var dir = (_rightSortMember == m && _rightSortDir == System.ComponentModel.ListSortDirection.Ascending)
+            ? System.ComponentModel.ListSortDirection.Descending
+            : System.ComponentModel.ListSortDirection.Ascending;
+        _rightSortMember = m; _rightSortDir = dir;
+        SortPanelList(ref _rightItems, m, dir);
+        UpdateSortHeaderArrows(GridRight, m, dir);
+        ApplyFilter(false);
     }
 
     private void ApplyFilter(bool isLeft)
@@ -1204,7 +1310,8 @@ public partial class MainWindow : Window
             ConfirmDelete = _confirmDelete,
             TooltipDelayMs = _tooltipDelayMs,
             BufferSizeKb = TransferService.BufferSizeKb,
-            FontSize = _listFontSize
+            FontSize = _listFontSize,
+            DefaultSort = _defaultSort
         };
         if (!DialogsService.ShowSetupDialog(this, cfg)) return;
         _showHidden = cfg.ShowHidden;
@@ -1212,6 +1319,8 @@ public partial class MainWindow : Window
         _tooltipDelayMs = cfg.TooltipDelayMs;
         TransferService.BufferSizeKb = cfg.BufferSizeKb;
         _listFontSize = cfg.FontSize;
+        _defaultSort = cfg.DefaultSort;
+        _leftSortedPath = ""; _rightSortedPath = "";
         GridLeft.FontSize = _listFontSize;
         GridRight.FontSize = _listFontSize;
         ApplyTheme(cfg.IsLightTheme, save: true);
@@ -1386,6 +1495,7 @@ public partial class MainWindow : Window
             if (map.TryGetValue("tooltipDelay", out var td) && int.TryParse(td, out int ms) && ms >= 200) _tooltipDelayMs = ms;
             if (map.TryGetValue("bufferKb", out var bk) && int.TryParse(bk, out int kb) && kb >= 64) TransferService.BufferSizeKb = kb;
             if (map.TryGetValue("fontSize", out var fs) && double.TryParse(fs, out double fsv) && fsv >= 10 && fsv <= 18) { _listFontSize = fsv; GridLeft.FontSize = fsv; GridRight.FontSize = fsv; }
+            if (map.TryGetValue("defaultSort", out var ds) && !string.IsNullOrWhiteSpace(ds)) _defaultSort = ds;
             if (map.TryGetValue("left", out var lp) && Directory.Exists(lp)) _leftTabs[0].Path = lp;
             if (map.TryGetValue("right", out var rp) && Directory.Exists(rp)) _rightTabs[0].Path = rp;
         }
@@ -1401,7 +1511,8 @@ public partial class MainWindow : Window
             $"confirmDelete={(_confirmDelete ? "1" : "0")}",
             $"tooltipDelay={_tooltipDelayMs}",
             $"bufferKb={TransferService.BufferSizeKb}",
-            $"fontSize={_listFontSize}"
+            $"fontSize={_listFontSize}",
+            $"defaultSort={_defaultSort}"
         };
         if (!_leftTabs[_leftTabIdx].IsRemote) lines.Add($"left={_leftTabs[_leftTabIdx].Path}");
         if (!_rightTabs[_rightTabIdx].IsRemote) lines.Add($"right={_rightTabs[_rightTabIdx].Path}");

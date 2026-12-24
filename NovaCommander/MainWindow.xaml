@@ -251,7 +251,8 @@
                                   Drop="GridLeft_Drop" DragOver="Grid_DragOver"
                                   MouseDoubleClick="GridLeft_MouseDoubleClick"
                                   GotFocus="GridLeft_GotFocus"
-                                  SelectionChanged="GridLeft_SelectionChanged">
+                                  SelectionChanged="GridLeft_SelectionChanged"
+                                  Sorting="GridLeft_Sorting">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem x:Name="MiLQuickLook" Header="👁 Quick Look" InputGestureText="Space" Click="BtnQuickLook_Click" />
@@ -365,7 +366,8 @@
                                   Drop="GridRight_Drop" DragOver="Grid_DragOver"
                                   MouseDoubleClick="GridRight_MouseDoubleClick"
                                   GotFocus="GridRight_GotFocus"
-                                  SelectionChanged="GridRight_SelectionChanged">
+                                  SelectionChanged="GridRight_SelectionChanged"
+                                  Sorting="GridRight_Sorting">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem x:Name="MiRQuickLook" Header="👁 Quick Look" InputGestureText="Space" Click="BtnQuickLook_Click" />

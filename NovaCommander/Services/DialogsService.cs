@@ -386,6 +386,7 @@ public static class DialogsService
         public int TooltipDelayMs { get; set; } = 1800;
         public int BufferSizeKb { get; set; } = 256;
         public double FontSize { get; set; } = 12;
+        public string DefaultSort { get; set; } = "date_desc"; // date_desc, date_asc, name_asc, size_desc, ext_asc
     }
 
     public static bool ShowSetupDialog(Window owner, AppSetup cfg)
@@ -394,7 +395,7 @@ public static class DialogsService
         var win = new Window
         {
             Title = pl ? "Konfiguracja — NovaCommander" : "Setup / Options — NovaCommander",
-            Width = 440, Height = 365, ResizeMode = ResizeMode.NoResize,
+            Width = 440, Height = 425, ResizeMode = ResizeMode.NoResize,
             WindowStartupLocation = WindowStartupLocation.CenterOwner, Owner = owner,
             Background = (System.Windows.Media.Brush)owner.FindResource("BgPopup")
         };
@@ -416,8 +417,20 @@ public static class DialogsService
         sp.Children.Add(tbDelay);
 
         sp.Children.Add(new TextBlock { Text = pl ? "Rozmiar czcionki listy plików:" : "File list font size:", Foreground = (System.Windows.Media.Brush)owner.FindResource("TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 3) });
-        var cmbFont = new ComboBox { ItemsSource = new double[] { 11, 11.5, 12, 13, 14 }, SelectedItem = cfg.FontSize, Height = 28 };
+        var cmbFont = new ComboBox { ItemsSource = new double[] { 11, 11.5, 12, 13, 14 }, SelectedItem = cfg.FontSize, Height = 28, Margin = new Thickness(0, 0, 0, 10) };
         sp.Children.Add(cmbFont);
+
+        sp.Children.Add(new TextBlock { Text = pl ? "Domyślne sortowanie nowych katalogów:" : "Default sort for new folders:", Foreground = (System.Windows.Media.Brush)owner.FindResource("TextSecondary"), FontSize = 11.5, Margin = new Thickness(0, 0, 0, 3) });
+        var sortOpts = new[]
+        {
+            new { Id = "date_desc", Label = pl ? "Data (od najnowszych)" : "Date (newest first)" },
+            new { Id = "date_asc", Label = pl ? "Data (od najstarszych)" : "Date (oldest first)" },
+            new { Id = "name_asc", Label = pl ? "Nazwa (A → Z)" : "Name (A → Z)" },
+            new { Id = "size_desc", Label = pl ? "Rozmiar (od największych)" : "Size (largest first)" },
+            new { Id = "ext_asc", Label = pl ? "Rozszerzenie (A → Z)" : "Extension (A → Z)" }
+        };
+        var cmbSort = new ComboBox { ItemsSource = sortOpts, DisplayMemberPath = "Label", SelectedValuePath = "Id", SelectedValue = cfg.DefaultSort, Height = 28 };
+        sp.Children.Add(cmbSort);
 
         var row = new StackPanel { Orientation = System.Windows.Controls.Orientation.Horizontal, HorizontalAlignment = System.Windows.HorizontalAlignment.Right, Margin = new Thickness(0, 16, 0, 0) };
         var ok = new Button { Content = pl ? "✓ Zapisz" : "✓ Save", IsDefault = true, Style = (Style)owner.FindResource("PrimaryButton"), Padding = new Thickness(16, 5, 16, 5), Margin = new Thickness(0, 0, 6, 0) };
@@ -430,6 +443,7 @@ public static class DialogsService
             if (cmbBuf.SelectedItem is int kb) cfg.BufferSizeKb = kb;
             if (int.TryParse(tbDelay.Text, out int ms) && ms >= 200 && ms <= 10000) cfg.TooltipDelayMs = ms;
             if (cmbFont.SelectedItem is double fs) cfg.FontSize = fs;
+            if (cmbSort.SelectedValue is string ds) cfg.DefaultSort = ds;
             win.DialogResult = true;
         };
         row.Children.Add(ok); row.Children.Add(cancel);
