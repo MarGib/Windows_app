@@ -290,7 +290,7 @@ public partial class MainWindow : Window
         await RefreshPanelAsync(isLeft);
     }
 
-    private async Task RefreshPanelAsync(bool isLeft, bool focusGrid = false, string? selectName = null)
+    private async Task RefreshPanelAsync(bool isLeft, bool focusGrid = false, string? selectName = null, int? selectIndex = null)
     {
         var tab = isLeft ? _leftTabs[_leftTabIdx] : _rightTabs[_rightTabIdx];
         var tbPath = isLeft ? TxtLeftPath : TxtRightPath;
@@ -321,6 +321,10 @@ public partial class MainWindow : Window
                     if (grid.Items[i] is FileEntryItem fe && fe.Name.Equals(selectName, StringComparison.OrdinalIgnoreCase))
                     { targetIdx = i; break; }
                 }
+            }
+            else if (selectIndex.HasValue)
+            {
+                targetIdx = Math.Max(0, Math.Min(selectIndex.Value, grid.Items.Count - 1));
             }
             grid.SelectedIndex = targetIdx;
             grid.CurrentCell = new DataGridCellInfo(grid.Items[targetIdx], grid.Columns[1]);
@@ -783,6 +787,9 @@ public partial class MainWindow : Window
         if (ActiveTab.IsRemote || OppositeTab.IsRemote) { ShowToast("Use local ↔ FTP or local ↔ local."); return; }
 
         QueueBorder.Visibility = Visibility.Visible;
+        bool wasLeftActive = _leftActive;
+        int prevActiveIdx = Math.Max(0, ActiveGrid.SelectedIndex);
+        string? prevActiveName = (ActiveGrid.SelectedItem as FileEntryItem)?.Name;
         string srcDir = ActiveTab.Path;
         string dstDir = OppositeTab.Path;
         TransferJob? addedJob = null;
@@ -798,7 +805,19 @@ public partial class MainWindow : Window
             {
                 FileSystemService.InvalidateFolderSize(srcDir);
                 FileSystemService.InvalidateFolderSize(dstDir);
-                await Task.WhenAll(RefreshPanelAsync(true), RefreshPanelAsync(false));
+                int oppIdx = Math.Max(0, (wasLeftActive ? GridRight : GridLeft).SelectedIndex);
+                if (isMove)
+                {
+                    await Task.WhenAll(
+                        RefreshPanelAsync(wasLeftActive, focusGrid: true, selectIndex: prevActiveIdx),
+                        RefreshPanelAsync(!wasLeftActive, focusGrid: false, selectIndex: oppIdx));
+                }
+                else
+                {
+                    await Task.WhenAll(
+                        RefreshPanelAsync(wasLeftActive, focusGrid: true, selectName: prevActiveName, selectIndex: prevActiveIdx),
+                        RefreshPanelAsync(!wasLeftActive, focusGrid: false, selectIndex: oppIdx));
+                }
                 int active = TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed);
                 bool pl = LocalizationService.CurrentCode == "pl";
                 TxtActiveBadge.Text = active > 0 ? $"Queue: {active}" : (pl ? "v3.0 • Gotowy" : "v3.0 • Ready");
@@ -831,8 +850,10 @@ public partial class MainWindow : Window
             ? (pl ? $"TRWALE usunąć {items.Count} element(ów)?\nTej operacji nie można cofnąć!" : $"PERMANENTLY delete {items.Count} item(s)?\nThis cannot be undone!")
             : (pl ? $"Przenieść {items.Count} element(ów) do Kosza?" : $"Move {items.Count} item(s) to Recycle Bin?");
         if ((permanent || _confirmDelete) && !DialogsService.ShowConfirm(this, title, msg, isDanger: permanent)) return;
+        int prevIdx = Math.Max(0, ActiveGrid.SelectedIndex);
         var res = FileSystemService.DeleteItems(items, permanent);
-        await RefreshPanelAsync(_leftActive);
+        FileSystemService.InvalidateFolderSize(ActiveTab.Path);
+        await RefreshPanelAsync(_leftActive, focusGrid: true, selectIndex: prevIdx);
         ShowToast($"Deleted {res.Deleted} item(s).");
     }
 
