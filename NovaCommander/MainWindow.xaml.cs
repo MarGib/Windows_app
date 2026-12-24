@@ -98,10 +98,11 @@ public partial class MainWindow : Window
         LoadPreferences();
         ApplyLanguage();
 
+        WindowChromeHelper.AttachWorkAreaFix(this);
         Closing += (_, _) => SavePreferences();
         StateChanged += (_, _) =>
         {
-            RootFrame.Margin = WindowState == WindowState.Maximized ? new Thickness(7) : new Thickness(0);
+            RootFrame.Margin = new Thickness(0);
             BtnWinMax.Content = WindowState == WindowState.Maximized ? "❐" : "☐";
         };
 
