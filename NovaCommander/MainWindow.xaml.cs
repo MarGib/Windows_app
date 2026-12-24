@@ -785,9 +785,15 @@ public partial class MainWindow : Window
         QueueBorder.Visibility = Visibility.Visible;
         string srcDir = ActiveTab.Path;
         string dstDir = OppositeTab.Path;
+        TransferJob? addedJob = null;
         await TransferService.RunLocalCopyOrMoveAsync(
             items, dstDir, isMove,
-            job => Dispatcher.Invoke(() => { TransferService.Jobs.Insert(0, job); TxtActiveBadge.Text = $"Queue: {TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed)}"; }),
+            job => Dispatcher.Invoke(() =>
+            {
+                addedJob = job;
+                TransferService.Jobs.Insert(0, job);
+                TxtActiveBadge.Text = $"Queue: {TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed)}";
+            }),
             () => Dispatcher.Invoke(async () =>
             {
                 FileSystemService.InvalidateFolderSize(srcDir);
@@ -796,6 +802,18 @@ public partial class MainWindow : Window
                 int active = TransferService.Jobs.Count(j => !j.IsDone && !j.IsFailed);
                 bool pl = LocalizationService.CurrentCode == "pl";
                 TxtActiveBadge.Text = active > 0 ? $"Queue: {active}" : (pl ? "v3.0 • Gotowy" : "v3.0 • Ready");
+
+                // Auto-dismiss completed job after 15 s & auto-collapse drawer when empty
+                if (addedJob != null)
+                {
+                    var jRef = addedJob;
+                    _ = Task.Delay(15000).ContinueWith(_ => Dispatcher.Invoke(() =>
+                    {
+                        TransferService.Jobs.Remove(jRef);
+                        if (TransferService.Jobs.Count == 0)
+                            QueueBorder.Visibility = Visibility.Collapsed;
+                    }));
+                }
             }));
     }
 
@@ -1111,6 +1129,7 @@ public partial class MainWindow : Window
     {
         foreach (var done in TransferService.Jobs.Where(j => j.IsDone || j.IsFailed).ToList())
             TransferService.Jobs.Remove(done);
+        if (TransferService.Jobs.Count == 0) QueueBorder.Visibility = Visibility.Collapsed;
     }
     private void BtnHideQueue_Click(object sender, RoutedEventArgs e) => QueueBorder.Visibility = Visibility.Collapsed;
 
@@ -1224,6 +1243,8 @@ public partial class MainWindow : Window
         BtnF8.Content = LocalizationService.T("F8");
         BtnSpaceQL.Content = LocalizationService.T("Space");
         RunAuthorPrefix.Text = LocalizationService.T("AuthorPrefix");
+        TxtQueueTitle.Text = pl ? "Kolejka transferów w tle (auto-znikanie po 15 s)" : "Background Transfer Queue (auto-clears after 15 s)";
+        BtnClearQueue.Content = pl ? "Wyczyść" : "Clear";
         TxtFooterLeft.Text = LocalizationService.T("FooterTag");
         TxtFooterRight.Text = pl
             ? "Tab: Zmień  •  Spacja: Quick Look  •  Ctrl+Q: Podgląd  •  Ctrl+Shift+F: Szukaj"
