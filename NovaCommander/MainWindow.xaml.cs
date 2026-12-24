@@ -833,7 +833,7 @@ public partial class MainWindow : Window
             string dir = Path.GetDirectoryName(item.FullPath)!;
             string dst = Path.Combine(dir, Path.GetFileNameWithoutExtension(item.Name) + "_copy" + Path.GetExtension(item.Name));
             File.Copy(item.FullPath, dst, overwrite: false);
-            await RefreshPanelAsync(_leftActive);
+            await RefreshPanelAsync(_leftActive, focusGrid: true, selectName: Path.GetFileName(dst));
             ShowToast($"Duplicated → {Path.GetFileName(dst)}");
         }
         catch (Exception ex) { ShowToast(ex.Message); }
@@ -847,24 +847,31 @@ public partial class MainWindow : Window
     {
         if (ActiveTab.IsRemote || ActiveGrid.SelectedItem is not FileEntryItem item || item.IsParentEntry) return;
         string? newName = DialogsService.PromptText(this, "Rename", item.Name, item.Name);
-        if (string.IsNullOrWhiteSpace(newName) || newName == item.Name) return;
+        if (string.IsNullOrWhiteSpace(newName) || newName == item.Name) { FocusGridRow(ActiveGrid); return; }
         try
         {
-            string dest = Path.Combine(Path.GetDirectoryName(item.FullPath)!, newName!.Trim());
+            string cleanName = newName!.Trim();
+            string dest = Path.Combine(Path.GetDirectoryName(item.FullPath)!, cleanName);
             if (item.IsDirectory) Directory.Move(item.FullPath, dest); else File.Move(item.FullPath, dest);
-            await RefreshPanelAsync(_leftActive);
-            ShowToast($"Renamed → {newName}");
+            await RefreshPanelAsync(_leftActive, focusGrid: true, selectName: cleanName);
+            ShowToast($"Renamed → {cleanName}");
         }
-        catch (Exception ex) { ShowToast(ex.Message); }
+        catch (Exception ex) { ShowToast(ex.Message); FocusGridRow(ActiveGrid); }
     }
 
     private async void BtnF7MkDir_Click(object sender, RoutedEventArgs e)
     {
         if (ActiveTab.IsRemote) return;
         string? name = DialogsService.PromptText(this, "New Folder", "Folder name:", "New Folder");
-        if (string.IsNullOrWhiteSpace(name)) return;
-        try { Directory.CreateDirectory(Path.Combine(ActiveTab.Path, name!.Trim())); await RefreshPanelAsync(_leftActive); ShowToast($"Created: {name}"); }
-        catch (Exception ex) { ShowToast(ex.Message); }
+        if (string.IsNullOrWhiteSpace(name)) { FocusGridRow(ActiveGrid); return; }
+        try
+        {
+            string cleanName = name!.Trim();
+            Directory.CreateDirectory(Path.Combine(ActiveTab.Path, cleanName));
+            await RefreshPanelAsync(_leftActive, focusGrid: true, selectName: cleanName);
+            ShowToast($"Created: {cleanName}");
+        }
+        catch (Exception ex) { ShowToast(ex.Message); FocusGridRow(ActiveGrid); }
     }
 
     private async void BtnF5Copy_Click(object sender, RoutedEventArgs e) => await StartTransferAsync(false);
@@ -1295,11 +1302,12 @@ public partial class MainWindow : Window
     {
         if (ActiveTab.IsRemote) return;
         string? name = DialogsService.PromptText(this, "New File", "File name:", "notes.txt");
-        if (string.IsNullOrWhiteSpace(name)) return;
-        string p = Path.Combine(ActiveTab.Path, name!.Trim());
+        if (string.IsNullOrWhiteSpace(name)) { FocusGridRow(ActiveGrid); return; }
+        string cleanName = name!.Trim();
+        string p = Path.Combine(ActiveTab.Path, cleanName);
         if (!File.Exists(p)) File.WriteAllText(p, "");
         EditorService.OpenEditor(this, p);
-        await RefreshPanelAsync(_leftActive, focusGrid: true);
+        await RefreshPanelAsync(_leftActive, focusGrid: true, selectName: cleanName);
     }
 
     private async void BtnSetup_Click(object sender, RoutedEventArgs e)
