@@ -92,9 +92,17 @@ public static class QuickLookService
             }
             return b;
         }
+        Button? btnMax = null;
         if (!isAudio)
-            winBtns.Children.Add(MakeCap("☐", () => win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized));
+        {
+            btnMax = MakeCap("☐", () => win.WindowState = win.WindowState == WindowState.Maximized ? WindowState.Normal : WindowState.Maximized);
+            winBtns.Children.Add(btnMax);
+        }
         winBtns.Children.Add(MakeCap("✕", () => win.Close(), true));
+        win.StateChanged += (_, _) =>
+        {
+            if (btnMax != null) btnMax.Content = win.WindowState == WindowState.Maximized ? "❐" : "☐";
+        };
         DockPanel.SetDock(winBtns, Dock.Right);
         tbDock.Children.Add(winBtns);
         tbDock.Children.Add(new TextBlock
@@ -131,15 +139,14 @@ public static class QuickLookService
         void ToggleFullscreen(bool on)
         {
             isFullscreen = on;
+            titleBar.Visibility = Visibility.Visible;
             if (on)
             {
-                titleBar.Visibility = Visibility.Collapsed;
                 bottomBar.Visibility = Visibility.Collapsed;
                 win.WindowState = WindowState.Maximized;
             }
             else
             {
-                titleBar.Visibility = Visibility.Visible;
                 bottomBar.Visibility = Visibility.Visible;
                 win.WindowState = WindowState.Normal;
             }
