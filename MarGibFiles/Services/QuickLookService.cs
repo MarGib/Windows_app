@@ -48,6 +48,7 @@ public static class QuickLookService
             Owner = owner,
             Background = new SolidColorBrush(Color.FromRgb(0x09, 0x0F, 0x1D))
         };
+        WindowChromeHelper.AttachWorkAreaFix(win);
         System.Windows.Shell.WindowChrome.SetWindowChrome(win, new System.Windows.Shell.WindowChrome
         {
             CaptionHeight = 32,
