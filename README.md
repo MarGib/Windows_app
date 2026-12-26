@@ -7,16 +7,16 @@
 ![Runtime: .NET Framework 4.8](https://img.shields.io/badge/Runtime-.NET%204.8%20(Built--in)-success.svg)
 ![Free & Portable](https://img.shields.io/badge/Price-100%25%20Free%20%26%20Portable-brightgreen.svg)
 
-> **[⬇ MarGibFiles (~211 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe)** • **[⬇ TidyVault (~236 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe)** • **[⬇ BatteryHealthMonitor (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar (~216 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
+> **[⬇ MarGibFiles (~332 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe)** • **[⬇ TidyVault (~236 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe)** • **[⬇ BatteryHealthMonitor (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar (~216 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
 > **100% free, open-source, ultra-tiny portable utilities for Windows 10/11** — zero installer, zero ads, zero paid libraries, zero extra runtimes.
 
-Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. **All five tools together take ~1.1 MB!**
+Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. **All five tools together take ~1.2 MB!**
 
 ## Applications
 
 | App | What It Does | Size | Guide | Download |
 |---|---|---|---|---|
-| **[MarGibFiles](MarGibFiles/)** ⭐ | **Flagship dual-pane file manager**: tabs, **Back/Forward**, clickable breadcrumbs, **Drag & Drop**, **background transfer queue (`MB/s`)**, **built-in `F4` editor**, **live preview pane (`Ctrl+Q`)**, **macOS-style Quick Look (`Space`)**, **recursive Search + `Feed to Panel`**, **Sync**, **Compare**, **Multi-Rename**, **Checksums**, **ZIP**, **FTP/FTPS/SFTP** (zero paid libs / OpenSSH BSD), **10 languages**. | **~211 KB** | [README](MarGibFiles/README.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe) |
+| **[MarGibFiles](MarGibFiles/)** ⭐ | **Flagship dual-pane file manager**: tabs, **Back/Forward**, clickable breadcrumbs, **Drag & Drop**, **background transfer queue (`MB/s`)**, **built-in `F4` editor**, **live preview pane (`Ctrl+Q`)**, **macOS-style Quick Look (`Space`)**, **recursive Search + `Feed to Panel`**, **Sync**, **Compare**, **Multi-Rename**, **Checksums**, **ZIP**, **FTP/FTPS/SFTP** (zero paid libs / OpenSSH BSD), **10 languages**. | **~332 KB** | [README](MarGibFiles/README.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe) |
 | **[TidyVault](TidyVault/)** | **Deep Windows & browser cache cleaner** (risk pills, mini bars, DISM, old installers), **SHA-256 duplicate finder + `🌍 Everywhere` all-drive scan**, **similar photos (`dHash`)**, **smart organizer + content/EXIF auto-rename (`Undo`)**, **Backup & Restore Vault** (`AES-256`, OneDrive/USB, `manifest.csv`), **Apps/Winget migration**, **Orphan AppData inspector**, **Quick Look (`Space`)**, **right-click menus on all 7 tables**, **10 languages**. | **~236 KB** | [User Guide](docs/TidyVault-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe) |
 | **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a new battery would last (%)**, runtime & degradation forecasts, charger details, live power chart, **compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), Google replacement search, **system tray icon**, **10 languages**. | **~260 KB** | [User Guide](docs/BatteryHealthMonitor-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
@@ -45,11 +45,11 @@ Each application lives in its own folder and runs **directly out of the box** on
 - **[System Inspector — User Guide (EN)](docs/SystemInspector-Guide.md)** • **[Poradnik (PL)](docs/SystemInspector-Guide.pl.md)**
 - **[Wi-Fi & Bluetooth Radar — User Guide (EN)](docs/WifiBluetoothRadar-Guide.md)** • **[Poradnik (PL)](docs/WifiBluetoothRadar-Guide.pl.md)**
 - **[Custom Language Packs Guide](BatteryHealthMonitor/lang/README.md)** — add your own translation with a simple `.lang` file.
-- **[Ready-to-Run Portable Builds (`releases/`)](releases/README.md)** — direct `.exe` downloads, also published under **[Releases](https://github.com/MarGib/Windows_app/releases/latest)**.
+- **[Ready-to-Run Portable Builds (`releases/`)](releases/README.md)** — direct `.exe` downloads. BatteryHealthMonitor is also published under **[Releases](https://github.com/MarGib/Windows_app/releases/latest)**.
 
 ## Carry Them Everywhere on a USB Stick
 
-Because every app is a **standalone, zero-install portable `.exe`** (~211–260 KB each — **all five together are ~1.1 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
+Because every app is a **standalone, zero-install portable `.exe`** (~216–332 KB each — **all five together are ~1.2 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
 
 ## Build From Source
 

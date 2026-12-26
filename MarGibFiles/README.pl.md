@@ -4,10 +4,10 @@
 
 ![Licencja: GPL-3.0](https://img.shields.io/badge/Licencja-GPL--3.0-blue.svg)
 ![System: Windows 10/11](https://img.shields.io/badge/System-Windows%2010%2F11-0078D6.svg)
-![Rozmiar: ~211 KB](https://img.shields.io/badge/Rozmiar%20portable-~211%20KB-brightgreen.svg)
+![Rozmiar: ~332 KB](https://img.shields.io/badge/Rozmiar%20portable-~332%20KB-brightgreen.svg)
 ![Biblioteki: 100% Open Source](https://img.shields.io/badge/Biblioteki-100%25%20Open%20Source%20%2F%20Wbudowane-success.svg)
 
-> **[⬇ Pobierz MarGibFiles.exe (Portable, ~211 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe)** — **100% za darmo**, **Open Source (`GPL-3.0`)**, zero instalatora, zero płatnych bibliotek, działa błyskawicznie na wbudowanym w Windows 10/11 **`.NET Framework 4.8`**.  
+> **[⬇ Pobierz MarGibFiles.exe (Portable, ~332 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe)** — **100% za darmo**, **Open Source (`GPL-3.0`)**, zero instalatora, zero płatnych bibliotek, działa błyskawicznie na wbudowanym w Windows 10/11 **`.NET Framework 4.8`**.  
 > 📘 **[Pełna instrukcja (PL)](../docs/MarGibFiles-Guide.pl.md)** • **[User Guide (EN)](../docs/MarGibFiles-Guide.md)**
 
 ![MarGibFiles — animowany podgląd](screenshots/preview.gif)
