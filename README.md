@@ -7,16 +7,18 @@
 ![Runtime: .NET Framework 4.8](https://img.shields.io/badge/Runtime-.NET%204.8%20(Built--in)-success.svg)
 ![Free & Portable](https://img.shields.io/badge/Price-100%25%20Free%20%26%20Portable-brightgreen.svg)
 
-> **[⬇ MarGib Files (~332 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe)** • **[⬇ TidyVault (~236 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe)** • **[⬇ BatteryHealthMonitor (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar (~216 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
+> **[⬇ MarGib Files (~1 MB)](https://github.com/MarGib/MarGib-Files/raw/main/releases/MarGibFiles.exe)** • **[⬇ TidyVault (~236 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe)** • **[⬇ BatteryHealthMonitor (~260 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe)** • **[⬇ SystemInspector (~224 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe)** • **[⬇ WifiBluetoothRadar (~216 KB)](https://github.com/MarGib/Windows_app/raw/main/releases/WifiBluetoothRadar.exe)**  
 > **100% free, open-source, ultra-tiny portable utilities for Windows 10/11** — zero installer, zero ads, zero paid libraries, zero extra runtimes.
 
-Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. **All five tools together take ~1.2 MB!**
+Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. **All five tools together take ~2 MB!**
+
+> 🍎 On a Mac? See **[MacOS_app](https://github.com/MarGib/MacOS_app)**. MarGib Files is developed for both systems in **[its own repository](https://github.com/MarGib/MarGib-Files)**.
 
 ## Applications
 
 | App | What It Does | Size | Guide | Download |
 |---|---|---|---|---|
-| **[MarGib Files](https://github.com/MarGib/MarGib-Files)** ⭐ | **Flagship dual-pane file manager (Windows & macOS)**: tabs, **Back/Forward**, clickable breadcrumbs, **Drag & Drop**, **background transfer queue (`MB/s`)**, **built-in `F4` editor**, **live preview pane (`Ctrl+Q`)**, **macOS-style Quick Look (`Space`)**, **recursive Search + `Feed to Panel`**, **Sync**, **Compare**, **Multi-Rename**, **Checksums**, **ZIP**, **FTP/FTPS/SFTP** (zero paid libs / OpenSSH BSD), **10 languages**. *(Source moved to its own repository.)* | **~332 KB** | [README](https://github.com/MarGib/MarGib-Files/blob/main/windows/README.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/MarGibFiles.exe) |
+| **[MarGib Files](https://github.com/MarGib/MarGib-Files)** ⭐ | **Flagship dual-pane file manager (Windows & macOS)**: tabs, **Back/Forward**, clickable breadcrumbs, **Drag & Drop**, **background transfer queue (`MB/s`)**, **built-in `F4` editor**, **live preview pane (`Ctrl+Q`)**, **macOS-style Quick Look (`Space`)**, **recursive Search + `Feed to Panel`**, **Sync**, **Compare**, **Multi-Rename**, **Checksums**, **ZIP**, **FTP/FTPS/SFTP** (zero paid libs / OpenSSH BSD), **10 languages**. *(Source moved to its own repository.)* | **~1 MB** | [README](https://github.com/MarGib/MarGib-Files/blob/main/windows/README.md) | [⬇ .exe](https://github.com/MarGib/MarGib-Files/raw/main/releases/MarGibFiles.exe) |
 | **[TidyVault](TidyVault/)** | **Deep Windows & browser cache cleaner** (risk pills, mini bars, DISM, old installers), **SHA-256 duplicate finder + `🌍 Everywhere` all-drive scan**, **similar photos (`dHash`)**, **smart organizer + content/EXIF auto-rename (`Undo`)**, **Backup & Restore Vault** (`AES-256`, OneDrive/USB, `manifest.csv`), **Apps/Winget migration**, **Orphan AppData inspector**, **Quick Look (`Space`)**, **right-click menus on all 7 tables**, **10 languages**. | **~236 KB** | [User Guide](docs/TidyVault-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/TidyVault.exe) |
 | **[BatteryHealthMonitor](BatteryHealthMonitor/)** | Battery health & wear (%), **how much longer a new battery would last (%)**, runtime & degradation forecasts, charger details, live power chart, **compatibility lookup** (e.g. `ASUS Battery` → `C41N1904`), Google replacement search, **system tray icon**, **10 languages**. | **~260 KB** | [User Guide](docs/BatteryHealthMonitor-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/BatteryHealthMonitor.exe) |
 | **[SystemInspector](SystemInspector/)** | Ultra-fast hardware inspector (**~150 ms scan**, 170+ fields): SMBIOS, BIOS/UEFI/CMOS, RAM per module (**soldered vs upgradeable**), Drivers (+ Open Folder), **Processes Manager** (CPU%, IO, Parent, End Tree), **Diagnostics** (Disk Health/SMART, RAM test, Speed Test), **TCP Ports**, PowerToys-style **Tools & Wi-Fi**, **PNG/HTML/TXT/CSV** export. | **~224 KB** | [User Guide](docs/SystemInspector-Guide.md) | [⬇ .exe](https://github.com/MarGib/Windows_app/raw/main/releases/SystemInspector.exe) |
@@ -49,7 +51,7 @@ Each application lives in its own folder and runs **directly out of the box** on
 
 ## Carry Them Everywhere on a USB Stick
 
-Because every app is a **standalone, zero-install portable `.exe`** (~216–332 KB each — **all five together are ~1.2 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
+Because every app is a **standalone, zero-install portable `.exe`** (~216 KB to 1 MB each — **all five together are ~2 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
 
 ## Build From Source
 
