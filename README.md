@@ -12,7 +12,7 @@
 
 Each application lives in its own folder and runs **directly out of the box** on the built-in **`.NET Framework 4.8`** that ships with every Windows 10/11 PC. **All five tools together take ~5.5 MB!**
 
-> 🍎 On a Mac? See **[MacOS_app](https://github.com/MarGib/MacOS_app)**. MarGib Files is developed for both systems in **[its own repository](https://github.com/MarGib/MarGib-Files)**.
+> 🍎 On a Mac? See **[MacOS_app](https://github.com/MarGib/MacOS_app)**. MarGib Files is developed for Windows, macOS and Ubuntu in **[its own repository](https://github.com/MarGib/MarGib-Files)**.
 
 ## Applications
 
@@ -51,7 +51,7 @@ Each application lives in its own folder and runs **directly out of the box** on
 
 ## Carry Them Everywhere on a USB Stick
 
-Because every app is a **standalone, zero-install portable `.exe`** (~216 KB to 4.5 MB each — **all five together are ~5.4 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
+Because every app is a **standalone, zero-install portable `.exe`** (~216 KB to 4.5 MB each — **all five together are ~5.5 MB!**), you can copy them onto a **USB flash drive / pendrive** and carry your entire Windows toolkit everywhere. Plug it into any Windows 10/11 PC, double-click, and they launch **immediately** — no installer, no paid dependencies, no traces left behind.
 
 ## Build From Source
 
@@ -65,7 +65,7 @@ dotnet build WifiBluetoothRadar\WifiBluetoothRadar.csproj -c Release -o WifiBlue
 
 ## License
 
-Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** — 100% free and open source, using strictly built-in OS/.NET components and open-source standards (BSD OpenSSH).
+Licensed under the **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** — 100% free and open source, using built-in OS/.NET components, open standards (BSD OpenSSH) and, in MarGib Files, open-source libraries for archives and books.
 
 ---
 **Author:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)

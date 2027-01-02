@@ -12,7 +12,7 @@
 
 Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kliknięcia** na fabrycznie wbudowanym w Windows **`.NET Framework 4.8`**. **Wszystkie pięć aplikacji razem zajmuje ok. 5,5 MB!**
 
-> 🍎 Masz Maca? Zobacz **[MacOS_app](https://github.com/MarGib/MacOS_app)**. MarGib Files jest rozwijany dla obu systemów we **[własnym repozytorium](https://github.com/MarGib/MarGib-Files)**.
+> 🍎 Masz Maca? Zobacz **[MacOS_app](https://github.com/MarGib/MacOS_app)**. MarGib Files jest rozwijany dla Windows, macOS i Ubuntu we **[własnym repozytorium](https://github.com/MarGib/MarGib-Files)**.
 
 ## Aplikacje w repozytorium
 
@@ -51,7 +51,7 @@ Każda aplikacja znajduje się we własnym katalogu i działa **od pierwszego kl
 
 ## Wrzuć na pendrive i zabierz wszędzie
 
-Ponieważ każda aplikacja to **samodzielny, bezinstalacyjny plik portable `.exe`** (od ~216 KB do 4,5 MB każdy — **wszystkie pięć razem waży ok. 5,4 MB!**), wystarczy skopiować je na **pendrive’a** i mieć cały zestaw narzędzi zawsze przy sobie. Podłączasz do dowolnego komputera z Windows 10/11, klikasz dwukrotnie i **od razu działa** — bez instalacji, bez płatnych zależności, bez zostawiania śladów.
+Ponieważ każda aplikacja to **samodzielny, bezinstalacyjny plik portable `.exe`** (od ~216 KB do 4,5 MB każdy — **wszystkie pięć razem waży ok. 5,5 MB!**), wystarczy skopiować je na **pendrive’a** i mieć cały zestaw narzędzi zawsze przy sobie. Podłączasz do dowolnego komputera z Windows 10/11, klikasz dwukrotnie i **od razu działa** — bez instalacji, bez płatnych zależności, bez zostawiania śladów.
 
 ## Budowanie ze źródeł
 
@@ -65,7 +65,7 @@ dotnet build WifiBluetoothRadar\WifiBluetoothRadar.csproj -c Release -o WifiBlue
 
 ## Licencja
 
-Projekt jest udostępniany na licencji **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** — w 100% darmowy i otwartoźródłowy, oparty wyłącznie o wbudowane składniki Windows/.NET i otwarte standardy (OpenSSH na licencji BSD).
+Projekt jest udostępniany na licencji **[GNU General Public License v3.0 (GPL-3.0)](LICENSE)** — w 100% darmowy i otwartoźródłowy, oparty na wbudowanych składnikach Windows/.NET, otwartych standardach (OpenSSH na licencji BSD) i, w MarGib Files, otwartych bibliotekach do archiwów i książek.
 
 ---
 **Autor:** Mariusz Gibki (MarGib) • [GitHub](https://github.com/MarGib/Windows_app) • [Blog: margib.blogspot.com](https://margib.blogspot.com)
